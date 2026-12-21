@@ -10,10 +10,10 @@
 
 <p>
   <img src="https://img.shields.io/badge/Node.js-22%2B-339933?style=for-the-badge&logo=nodedotjs&logoColor=white" alt="Node.js 22+" />
-  <img src="https://img.shields.io/badge/Dependencies-ZERO-ff9d33?style=for-the-badge" alt="Zero Dependencies" />
+  <img src="https://img.shields.io/badge/Runtime%20Dependencies-ZERO-ff9d33?style=for-the-badge" alt="Zero Runtime Dependencies" />
   <img src="https://img.shields.io/badge/Graphics-Canvas%202D%20%2B%20Pixel%20SVG-21a7e2?style=for-the-badge" alt="Canvas 2D + Pixel SVG" />
   <img src="https://img.shields.io/badge/Audio-Web%20Audio%20Chiptune-9c5cff?style=for-the-badge" alt="Web Audio Chiptune" />
-  <img src="https://img.shields.io/badge/Tests-23%20Passing-46b85a?style=for-the-badge" alt="23 Tests Passing" />
+  <a href="https://github.com/MaverickEmanuel/Battle-Agents/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/MaverickEmanuel/Battle-Agents/ci.yml?branch=main&style=for-the-badge&label=CI" alt="CI status" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-ffda54?style=for-the-badge" alt="MIT License" /></a>
 </p>
 
@@ -64,24 +64,27 @@
 
 Play in **3 seconds** with zero installation, or launch the full Node.js server to unlock live prompt-catching and LAN Wi-Fi multiplayer.
 
-### 🕹️ Option 1 — Instant Zero-Install Play (Offline Practice)
+### 🕹️ Option 1 — Offline Solo Practice (single HTML file)
 
-Open [`Battle Agents.html`](Battle%20Agents.html) directly in Chrome, Safari, or Firefox — no server, no build step, no `npm install`.
+```bash
+git clone https://github.com/MaverickEmanuel/Battle-Agents.git
+cd Battle-Agents
+npm install && npm run build
+open dist/battle-agents.html   # or double-click it
+```
+
+The build produces one self-contained file that runs in Chrome, Safari, or Firefox with no server.
 
 - All **8 elemental fighters** are unlocked immediately for solo duels and Gauntlet practice.
 - Practice scores persist for your browser session without touching your main save.
 
-> [!TIP]
-> **Want a 1-click live demo on GitHub Pages?**
-> Enable **Settings → Pages → Deploy from branch** on your repository and share `https://<your-username>.github.io/<your-repo>/Battle%20Agents.html` — it runs 100% client-side as a single self-contained HTML file.
-
 ### 🚀 Option 2 — Full Mode (Prompt Catching + LAN Wi-Fi Multiplayer)
 
-Requires **Node.js 22+** (zero external npm packages needed).
+Requires **Node.js 22+**. The game server has zero runtime npm packages, so there is nothing to install to play.
 
 ```bash
-git clone <your-repo-url>
-cd BattleAgents
+git clone https://github.com/MaverickEmanuel/Battle-Agents.git
+cd Battle-Agents
 npm start
 ```
 
@@ -269,14 +272,16 @@ Built entirely from scratch using **Node.js 22 built-ins**, **Vanilla ES Modules
 
 - **24 Choreographed Elemental Animations** — Wind-up poses, bespoke projectiles, screen shake, floating damage badges, shield flashes, ghost `Fork` echoes, and victory fireworks.
 - **Procedural 8-Bit Audio Engine** — Synthesized lobby & battle chiptune BGM (`audio.js`) paired with per-element attack cues (`cues.js`, `element-audio.js`, `mystic-audio.js`) and live volume control.
-- **4 Standalone Interactive Labs** — Open any HTML file straight in Chrome to explore the game's craft:
+- **4 Standalone Interactive Labs** — Run `npm run build`, then open any file in `dist/` straight in Chrome to explore the game's craft:
 
-| Interactive Tool | What It Does | Rebuild Command |
+| Output (in `dist/`) | What It Does | Build Command |
 | :--- | :--- | :--- |
-| **[`Battle Agents.html`](Battle%20Agents.html)** | Self-contained offline solo practice with all 8 agents unlocked | `node build-practice.js` *(requires `esbuild`)* |
-| **[`Attack Lab.html`](Attack%20Lab.html)** | Interactive choreography lab to preview all **24 move animations** | `node showcase.js` |
-| **[`Art Review.html`](Art%20Review.html)** | Full-screen pixel sprite & valley arena gallery | `node review.js` |
-| **[`Sound Lab.html`](Sound%20Lab.html)** | Synthesized elemental SFX & audio cue tester | *(standalone)* |
+| **`battle-agents.html`** | Self-contained offline solo practice with all 8 agents unlocked | `npm run build:game` |
+| **`attack-lab.html`** | Interactive choreography lab to preview all **24 move animations** | `npm run build:game` |
+| **`art-review.html`** | Pixel sprite & valley arena gallery | `npm run build:art` |
+| **`sound-lab.html`** | Synthesized elemental SFX & audio cue tester (also writes `battle-sounds.wav`) | `npm run build:sound` |
+
+`npm run build` makes all of them.
 
 ---
 
@@ -290,10 +295,10 @@ Built entirely from scratch using **Node.js 22 built-ins**, **Vanilla ES Modules
 3. **Guest Prompt Catching:** Guests who want their own Codex / Claude Code / Antigravity prompts to catch wild agents on the host can clone the repo (without `save.json`) and run the pairing command displayed under their prompt counter:
    ```bash
    # Standard guest tracker (Codex, Claude Code & Antigravity)
-   node guest.js http://<host-ip>:4321 <your-pairing-key>
+   node server/guest.js http://<host-ip>:4321 <your-pairing-key>
 
    # Or the full standalone CLI tracker with status output
-   node track.js http://<host-ip>:4321 <your-pairing-key>
+   node server/track.js http://<host-ip>:4321 <your-pairing-key>
    ```
    Use only one tracker per player. Guest profiles tie to their browser cookie, and rooms reset cleanly when the host stops.
 
@@ -305,26 +310,29 @@ Built entirely from scratch using **Node.js 22 built-ins**, **Vanilla ES Modules
 <br />
 
 ```text
-BattleAgents/
-├── server.js              # Zero-dependency Node HTTP server, rooms, API & save persistence
-├── app.js                 # Browser UI controller, turn choreography, modals & hotkeys
-├── index.html / style.css # Retro pixel UI shell & responsive layout
-├── agents.js              # 8 fighter definitions, move pools & base stats
-├── turns.js               # Strict alternating turns, speed initiative, Guard, Fork & switching
-├── matchups.js            # Shared browser/Node 8-type antisymmetric matchup chart
-├── catch.js               # Weighted per-prompt wild drop engine & rarity tiers
-├── cpu.js / combat-kit.js # 3-tier tactical CPU AI, Gauntlet ladder & Antigravity log parser
-├── tracker.js             # Real-time Codex, Claude Code & Antigravity prompt watcher
-├── guest.js / track.js    # LAN guest prompt sync CLIs
-├── sprites.js             # 40×40 pixel-grid vector sprite generator (crisp SVG)
-├── poses-*.js             # Wind-up & cast poses (beasts, arms, wings)
-├── field.js               # Procedural 16-bit pixel valley arena renderer (Canvas 2D)
-├── vfx.js                 # Living valley atmosphere, damage numbers, shields & victory VFX
-├── choreography.js        # Attack choreography orchestrator (with fire-water.js, wild.js, arcane.js)
-├── audio.js               # Synthesized chiptune lobby & battle BGM (Web Audio API)
-├── cues.js / *-audio.js   # Procedural per-element attack & UI sound effects
-├── *.test.js              # 23 native node:test unit & integration tests
-└── assets/                # README hero banner, live battle GIF, screenshots & pixel sprites
+Battle-Agents/
+├── client/                # Browser game (plain ES modules, no framework)
+│   ├── index.html, style.css, bits.ttf
+│   ├── app.js             # UI controller, turn choreography, modals & hotkeys
+│   ├── practice.js        # Offline solo engine used by the standalone build
+│   ├── art/               # sprites.js (40×40 pixel SVGs), poses-*.js, field.js (Canvas valley)
+│   ├── audio/             # audio.js (chiptune BGM), cues.js + *-audio.js (per-element SFX)
+│   ├── fx/                # vfx.js, choreography.js + fire-water/wild/arcane attack casts
+│   └── labs/              # Entry points for Attack Lab and Art Review
+├── server/                # Node-only code
+│   ├── server.js          # HTTP server, rooms, API & save persistence
+│   ├── tracker.js         # Real-time Codex, Claude Code & Antigravity prompt watcher
+│   └── guest.js, track.js # LAN guest prompt sync CLIs
+├── shared/                # Pure logic imported by both browser and server
+│   ├── agents.js          # 8 fighter definitions, move pools & base stats
+│   ├── turns.js           # Strict alternating turns, speed initiative, Guard, Fork & switching
+│   ├── matchups.js        # 8-type antisymmetric matchup chart
+│   ├── catch.js           # Weighted per-prompt wild drop engine & rarity tiers
+│   └── cpu.js, combat-kit.js  # 3-tier tactical CPU AI, Gauntlet ladder & Antigravity log parser
+├── tools/                 # Build scripts (Vite) that write the standalone pages to dist/
+├── docs/build-log.md      # The multi-agent swarm coordination log
+├── assets/                # README banner, demo GIF, screenshots, roster & sprites
+└── *.test.js              # 23 native node:test tests, beside the code they cover
 ```
 
 </details>
@@ -335,7 +343,7 @@ BattleAgents/
 
 Battle Agents has a fun meta origin: not only do your AI coding prompts catch fighters inside the game, **the game itself was co-built by a multi-agent swarm** of **Codex** and **Gemini (Antigravity)** specialist agents coordinating through a shared workspace contract — splitting pixel VFX choreography, procedural chiptune audio, tactical CPU AI, and cross-tool prompt tracking without clobbering each other's modules.
 
-Curious how they coordinated? Check out the preserved build log in [`SWARM_BOARD.md`](SWARM_BOARD.md).
+Curious how they coordinated? Check out the preserved build log in [`docs/build-log.md`](docs/build-log.md).
 
 ---
 
@@ -347,11 +355,20 @@ Run the full native Node test suite (covers combat turns, Fork counter-moves, sw
 npm test
 ```
 
+### Development
+
+| Command | What it does |
+| :--- | :--- |
+| `npm start` | Run the game server on port 4321 (no install needed) |
+| `npm run dev` | Vite dev server with hot reload; proxies the API to `npm start` |
+| `npm run lint` | ESLint |
+| `npm run build` | Build the standalone pages into `dist/` |
+
 <div align="center">
 
 <br />
 
-<img src="Roster.png" alt="Battle Agents Full Pixel Roster" width="76%" />
+<img src="assets/roster.png" alt="Battle Agents Full Pixel Roster" width="76%" />
 
 <br /><br />
 

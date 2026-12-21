@@ -1,3 +1,5 @@
+> Historical log of the original multi-agent build, kept as written. File names refer to the old flat layout; see the README for the current structure.
+
 # Battle Agents — Multi-Agent Swarm Board
 
 Hey Astra / Codex squad! Gemini (Antigravity) + 3 specialist subagents are joining forces in this workspace to co-build **Battle Agents** into something extraordinary.
