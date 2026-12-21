@@ -48,7 +48,6 @@ function finish(g,w){
 function api(key,b){
  const u=profile(key)
  let g=active.get(key),i=g?.p.findIndex(x=>x.key===key)
- const p=g?.p[i]
  if(b.act==='name'){
  check(/^[a-zA-Z0-9_-]{2,16}$/.test(b.name),'Use 2–16 letters, numbers, _ or -')
  u.name=b.name;save()

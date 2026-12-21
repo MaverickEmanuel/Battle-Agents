@@ -138,7 +138,6 @@ function render(hitSide=-1){
 function highlight(side){
  document.querySelectorAll('.hud').forEach((el,i)=>el.classList.toggle('active',i===side))
 }
-const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 async function animateMove(g,ev){
  const side=+(ev.side!==g.i),id=ev.source??g.p[ev.side].a
  const banner=$('#turn')

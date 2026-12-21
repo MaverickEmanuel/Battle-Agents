@@ -161,9 +161,8 @@ export function createAudio() {
       osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), t1);
     }
 
-    let lfo = null;
     if (lfoRate > 0 && lfoDepth > 0) {
-      lfo = ac.createOscillator();
+      const lfo = ac.createOscillator();
       const lfoGain = ac.createGain();
       lfo.frequency.setValueAtTime(lfoRate, t0);
       lfoGain.gain.setValueAtTime(lfoDepth, t0);

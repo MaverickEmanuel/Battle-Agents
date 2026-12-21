@@ -48,7 +48,7 @@ export function bindVolume(onChange=()=>{}){
  try{
   const saved=localStorage.getItem(key)
   if(saved!==null&&/^([0-9]{1,2}|100)$/.test(saved))slider.value=saved
- }catch{}
+ }catch{/* storage or audio unavailable: ignore */}
  function update(){
   volume=Number(slider.value)/100
   level.textContent=slider.value+'%'
@@ -59,7 +59,7 @@ export function bindVolume(onChange=()=>{}){
  update()
  slider.addEventListener('input',()=>{
   update()
-  try{localStorage.setItem(key,slider.value)}catch{}
+  try{localStorage.setItem(key,slider.value)}catch{/* storage or audio unavailable: ignore */}
  })
 }
 export function quiet(){
@@ -81,5 +81,5 @@ export function cue(id,power=false,delay=0){
  s.buffer=b;s.connect(outputGain)
  live.add(s);s.onended=()=>live.delete(s)
  s.start(context.currentTime+delay)
- }catch{}
+ }catch{/* storage or audio unavailable: ignore */}
 }

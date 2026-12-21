@@ -694,10 +694,8 @@ export function createVfx(sceneEl) {
     }
     if (eff === 'super') {
       spawnPopup('SUPER!', targetX, stackY, '#ffda53', 1, 0, '#ffffff')
-      stackY -= 9
     } else if (eff === 'resist') {
       spawnPopup('RESIST', targetX, stackY, '#98d4ef', 1, 0)
-      stackY -= 9
     }
 
     if (hasDmg || !blocked) {
