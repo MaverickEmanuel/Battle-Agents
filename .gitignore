@@ -2,6 +2,9 @@
 save.json
 save.json.tmp
 
+# Build output (npm run build): offline game, labs, sound sample
+dist/
+
 # OS & editor files
 .DS_Store
 Thumbs.db
@@ -9,10 +12,6 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Dependencies & build caches (none required for runtime)
+# Dependencies
 node_modules/
 npm-debug.log*
-
-# Large local preview / generated artifacts (regenerate Battle Sounds.wav via `node sampler.js`)
-Concept Review.html
-Battle Sounds.wav

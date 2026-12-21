@@ -22,7 +22,19 @@
     "zero-dependencies"
   ],
   "scripts": {
-    "start": "node server.js",
+    "start": "node server/server.js",
+    "dev": "vite --config vite.config.js",
+    "build": "npm run build:game && npm run build:art && npm run build:sound",
+    "build:game": "node tools/build-game.js",
+    "build:art": "node tools/build-art-review.js",
+    "build:sound": "node tools/build-sound-lab.js",
+    "lint": "eslint .",
     "test": "node --test"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "vite": "^8.4.5"
   }
 }
