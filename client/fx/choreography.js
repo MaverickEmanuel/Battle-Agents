@@ -1,4 +1,4 @@
-import {sprite} from './sprites.js'
+import {sprite} from '../art/sprites.js'
 import {cast as tides} from './fire-water.js'
 import {cast as wild} from './wild.js'
 import {cast as arcane} from './arcane.js'

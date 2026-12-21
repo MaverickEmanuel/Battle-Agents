@@ -1,5 +1,5 @@
 import fs from 'node:fs'
-import {names,stereo,rate} from './cues.js'
+import {names,stereo,rate} from '../client/audio/cues.js'
 const data=[]
 for(let i=0;i<names.length;i++){
  const [l,r]=stereo(i,true)

@@ -1,6 +1,6 @@
-import {agents} from './agents.js'
-import {startTurns,strike,switchAgent} from './turns.js'
-import {chooseCpuMove} from './cpu.js'
+import {agents} from '../shared/agents.js'
+import {startTurns,strike,switchAgent} from '../shared/turns.js'
+import {chooseCpuMove} from '../shared/cpu.js'
 
 const me={name:'Player',score:0,count:0,wins:0,streak:0,bestStreak:0,unlocked:[0,1,2,3,4,5,6,7],recentCatches:[]}
 let g,seq=0

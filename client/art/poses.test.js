@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {sprite} from './sprites.js'
-import {paint,phaseAt,poseTimes,poses} from './choreography.js'
+import {paint,phaseAt,poseTimes,poses} from '../fx/choreography.js'
 test('all casts wind up, release and return to the idle sprite',()=>{
  assert.deepEqual(poseTimes.map(phaseAt),poses)
  for(let id=0;id<8;id++)for(let m=0;m<3;m++){

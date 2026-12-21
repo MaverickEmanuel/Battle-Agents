@@ -1,7 +1,7 @@
 import { closeSync, openSync, readSync, readdirSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { antigravityPromptFiles, parseAntigravityPrompt } from './combat-kit.js'
+import { antigravityPromptFiles, parseAntigravityPrompt } from '../shared/combat-kit.js'
 
 function sessionFiles(root) {
   try {

@@ -1,8 +1,8 @@
-import {agents} from './agents.js'
-import {sprite} from './sprites.js'
-import {draw} from './field.js'
-import {paint,perform,measure,phaseAt} from './choreography.js'
-import {cue,bindVolume} from './cues.js'
+import {agents} from '../../shared/agents.js'
+import {sprite} from '../art/sprites.js'
+import {draw} from '../art/field.js'
+import {paint,perform,measure,phaseAt} from '../fx/choreography.js'
+import {cue,bindVolume} from '../audio/cues.js'
 const $=s=>document.querySelector(s)
 let current=0,move=1,running=false
 draw($('canvas'))

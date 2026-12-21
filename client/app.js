@@ -1,17 +1,17 @@
-import {perform} from './choreography.js'
+import {perform} from './fx/choreography.js'
 import {practice} from './practice.js'
 const practiceMode=typeof OFFLINE_BUILD!=='undefined'&&OFFLINE_BUILD
-import {createAudio} from './audio.js'
+import {createAudio} from './audio/audio.js'
 const music=createAudio()
-import {cue,quiet,bindVolume} from './cues.js'
+import {cue,quiet,bindVolume} from './audio/cues.js'
 bindVolume(value=>{music.volume=value})
-import {agents} from './agents.js'
-import {ensureUnlocked,hasAgent,wildPool,formatRate} from './catch.js'
-import {sprite} from './sprites.js'
-import {draw} from './field.js'
-import {createVfx} from './vfx.js'
-import {typeMatchup,getMatchupHints} from './matchups.js'
-import {speeds,recharge,damage} from './turns.js'
+import {agents} from '../shared/agents.js'
+import {ensureUnlocked,hasAgent,wildPool,formatRate} from '../shared/catch.js'
+import {sprite} from './art/sprites.js'
+import {draw} from './art/field.js'
+import {createVfx} from './fx/vfx.js'
+import {typeMatchup,getMatchupHints} from '../shared/matchups.js'
+import {speeds,recharge,damage} from '../shared/turns.js'
 const $=s=>document.querySelector(s), dialog=$('dialog')
 const icons={
 board:'M3 2h18v8h-3v3h-4v4h4v4H6v-4h4v-4H6v-3H3zM5 4v4h2V4zm12 0v4h2V4z',

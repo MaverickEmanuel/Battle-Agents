@@ -2,7 +2,7 @@
 import { closeSync, openSync, readSync, statSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { watchPrompts } from './tracker.js'
-import { antigravityPromptFiles, parseAntigravityPrompt } from './combat-kit.js'
+import { antigravityPromptFiles, parseAntigravityPrompt } from '../shared/combat-kit.js'
 
 const USAGE = `Battle Agents Guest Prompt Tracker
 

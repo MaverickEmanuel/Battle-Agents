@@ -2,12 +2,23 @@ import http from 'node:http'
 import fs from 'node:fs'
 import os from 'node:os'
 import {randomBytes} from 'node:crypto'
-import {agents} from './agents.js'
-import {ensureUnlocked,hasAgent,recordPrompts} from './catch.js'
-import {startTurns,strike,switchAgent} from "./turns.js"
-import {chooseCpuMove,pickSoloOpponent} from './combat-kit.js'
+import {join,extname,resolve} from 'node:path'
+import {agents} from '../shared/agents.js'
+import {ensureUnlocked,hasAgent,recordPrompts} from '../shared/catch.js'
+import {startTurns,strike,switchAgent} from "../shared/turns.js"
+import {chooseCpuMove,pickSoloOpponent} from '../shared/combat-kit.js'
 import {watchPrompts} from './tracker.js'
-process.chdir(import.meta.dirname)
+const root=resolve(import.meta.dirname,'..')
+process.chdir(root)
+const types={'.js':'text/javascript','.css':'text/css','.ttf':'font/ttf','.html':'text/html; charset=utf-8'}
+// Browser files live in client/ and shared/. Nothing else (tests, server code, save.json) is ever served.
+function asset(path){
+ if(path==='/')path='/index.html'
+ const type=types[extname(path)]
+ if(!type||path.includes('..')||path.endsWith('.test.js'))return null
+ const f=join(root,path.startsWith('/shared/')?'':'client',path)
+ return fs.existsSync(f)?{file:f,type}:null
+}
 const port=Number(process.env.PORT||4321), file=process.env.SAVE||'save.json'
 const id=()=>randomBytes(16).toString('hex')
 const db=fs.existsSync(file)?JSON.parse(fs.readFileSync(file)):{host:id(),users:{}}
@@ -113,9 +124,10 @@ http.createServer(async(req,res)=>{
  res.setHeader('Cache-Control','no-store')
  const path=req.url.split('?')[0]
  if(path==='/health')return res.end('battle-agents-poses-5')
- if(['/','/style.css','/app.js','/practice.js','/cpu.js','/cues.js','/element-audio.js','/mystic-audio.js','/audio.js','/vfx.js','/choreography.js','/arcane.js','/fire-water.js','/wild.js','/turns.js','/matchups.js','/catch.js','/field.js','/sprites.js','/poses-arms.js','/poses-wings.js','/poses-beasts.js','/agents.js','/bits.ttf'].includes(path)){
- res.setHeader('Content-Type',path==='/'?'text/html; charset=utf-8':path.endsWith('css')?'text/css':path.endsWith('ttf')?'font/ttf':'text/javascript')
- return res.end(fs.readFileSync(path==='/'?'index.html':path.slice(1)))
+ const hit=req.method==='GET'?asset(path):null
+ if(hit){
+ res.setHeader('Content-Type',hit.type)
+ return res.end(fs.readFileSync(hit.file))
  }
  check(path==='/api'&&req.method==='POST'&&req.headers['content-type']==='application/json','Invalid request')
  check(!req.headers.origin||req.headers.origin==='http://'+req.headers.host,'Invalid origin')

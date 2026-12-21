@@ -9,7 +9,7 @@
 <dialog><button id=close aria-label=Close>×</button><div id=content></div></dialog><output hidden></output>
 <script type=module src="/app.js"></script>
 <script id="boot">
-if(location.protocol==='file:')location.replace('./Battle%20Agents.html')
+if(location.protocol==='file:')document.querySelector('#controls').textContent='Run npm start (or npm run dev), or open the standalone build: npm run build, then dist/battle-agents.html.'
 else{
  const el=document.querySelector('#controls')
  el.textContent='Starting Battle Agents…'
