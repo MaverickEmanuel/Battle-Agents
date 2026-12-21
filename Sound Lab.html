@@ -1,0 +1,298 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><title>Battle Agents Sound Lab</title>
+<style>body{background:#20263f;color:ivory;font:bold 17px monospace;max-width:750px;margin:8vh auto;padding:20px}h1{color:#ffda53}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px}button{background:#fffbe8;color:#20263f;font:inherit;border:0;border-radius:7px;box-shadow:0 4px #999484;padding:18px;cursor:pointer}button:hover,button:focus{background:#ffda53}button:active{transform:translateY(3px)}.volume{display:flex;align-items:center;gap:12px;margin:24px 0}#volume{width:min(55vw,340px);accent-color:#ffda53}</style>
+<h1>BATTLE AGENTS / SOUND LAB</h1><p>Stereo edition 03 · Start with your volume low.</p><label class="volume">Volume <input id="volume" type="range" min="0" max="100" value="20"><span id="level">20%</span></label><p><label><input type=checkbox id=power checked> Power attacks</label></p><main><button onclick="quiet();cue(0,document.getElementById(&quot;power&quot;).checked)">Fire</button><button onclick="quiet();cue(1,document.getElementById(&quot;power&quot;).checked)">Water</button><button onclick="quiet();cue(2,document.getElementById(&quot;power&quot;).checked)">Leaf</button><button onclick="quiet();cue(3,document.getElementById(&quot;power&quot;).checked)">Volt</button><button onclick="quiet();cue(4,document.getElementById(&quot;power&quot;).checked)">Spirit</button><button onclick="quiet();cue(5,document.getElementById(&quot;power&quot;).checked)">Earth</button><button onclick="quiet();cue(6,document.getElementById(&quot;power&quot;).checked)">Ice</button><button onclick="quiet();cue(7,document.getElementById(&quot;power&quot;).checked)">Rose</button><button onclick="quiet();cue(8,document.getElementById(&quot;power&quot;).checked)">Shield</button><button onclick="quiet();cue(9,document.getElementById(&quot;power&quot;).checked)">Victory</button><button onclick="quiet();cue(10,document.getElementById(&quot;power&quot;).checked)">Defeat</button><button onclick="quiet();cue(11,document.getElementById(&quot;power&quot;).checked)">Room joined</button><button onclick="quiet();cue(12,document.getElementById(&quot;power&quot;).checked)">Unlock</button><button onclick="quiet();cue(13,document.getElementById(&quot;power&quot;).checked)">Select</button><button onclick="quiet()">Stop</button></main>
+<script>// Render once per move. Seeded grains keep stereo placement consistent on replay.
+function elementsA(id, power, rate=24000) {
+  const heavy=!!power
+  let seed=94217+id*107+(heavy?51:0)
+  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296
+  const pick=(a,b)=>a+rand()*(b-a)
+  const duration=(heavy?[.96,.97,.83,.91]:[.69,.71,.56,.64])[id]
+  const size=Math.round(rate*duration)
+  const channels=[new Float32Array(size),new Float32Array(size)]
+  const tau=2*Math.PI/rate
+
+  // Excite a swept, damped resonator. The narrowest grains model drops.
+  function grain(at,length,from,to,gain,pan=0,attack=.06,q=1) {
+    const start=Math.round(at*rate), n=Math.round(length*rate)
+    const l=gain*Math.sqrt(1-pan),r=gain*Math.sqrt(1+pan)
+    let a=0,b=0
+    for(let j=0;j<n&&j+start<size;j++){
+      const t=j/n
+      const f=tau*(to+(from-to)*(1-t)**2)
+      const decay=Math.exp(-f/(2*q))
+      const c=decay*Math.cos(f),s=decay*Math.sin(f)
+      const x=a*c-b*s+(rand()+rand()-1)*Math.sqrt(1-decay*decay)
+      b=a*s+b*c
+      a=x
+      const env=t<attack?t/attack:((1-t)/(1-attack))**2
+      channels[0][start+j]+=b*env*l
+      channels[1][start+j]+=b*env*r
+    }
+  }
+  if(id===0){
+    // Ignition, turbulent flame front and individual cinders.
+    grain(0,.17,2200,390,.64,-.22,.025)
+    for(let k=0;k<(heavy?9:5);k++){
+      grain(k*.034,duration*.69,pick(200,390),pick(55,105),.86,pick(-.55,.55),pick(.04,.25),1.6)
+      grain(k*.039,.33,pick(700,1240),220,.26,pick(-.8,.8),.24)
+    }
+    for(let k=0;k<68;k++){
+      const t=rand()
+      grain(.02+t*duration*.88,pick(.009,.048),pick(1400,3000),370,(1-t)*pick(.14,.95),pick(-.93,.93),.04,2)
+    }
+  }else if(id===1){
+    // Breaking crest, foam and rising air pockets under the surface.
+    for(let k=0;k<(heavy?3:1);k++){
+      const start=k*.112
+      grain(start,.41,1700,410,.56,k===1?.55:-.25,.17)
+      grain(start+.04,.4,470,118,1.13,.21,.1,2)
+      grain(start+.09,.39,2900,900,.23,-.45,.06)
+    }
+    for(let k=0;k<(heavy?128:81);k++){
+      const t=rand()**1.7, f=pick(260,1100)*(heavy?.75:1)+400*t
+      grain(.026+t*duration*.86,pick(.03,.084),f,f*pick(1.15,1.8),pick(.15,.63)*(1-.74*t),pick(-.92,.92),.09,23)
+    }
+  }else if(id===2){
+    // A whip of foliage, dry woody snaps, leaves scattering to the sides.
+    for(const [k,start] of (heavy?[0,.113,.275]:[0]).entries()){
+      const side=k%2?-1:1
+      grain(start,.22,250,1250,.7,-.53*side,.43,1.8)
+      grain(start+.053,.21,1150,210,.72,.52*side,.25,2)
+      grain(start+.103,.115,630,207,1.47,.1,.023,5)
+      grain(start+.1,.057,2650,790,.77,.32,.022)
+      for(let k=0;k<72;k++){
+        const t=rand()**1.8
+        grain(start+.06+t*.37,pick(.011,.05),pick(980,3600),pick(390,1600),pick(.08,.38)*(1-t*.78),pick(-.95,.95),.25)
+      }
+    }
+  }else{
+    // Irregular arc trains and short branching discharges.
+    for(const [k,start] of (heavy?[0,.095,.18,.34]:[0,.135]).entries()){
+      const pan=k%2?.38:-.38
+      grain(start,.14,2700,680,.55,pan,.02)
+      grain(start+.008,heavy?.38:.24,330,heavy?61:114,.96,-pan,.042,2.3)
+      for(let t=0;t<.15;t+=pick(.005,.011)*(1+6*t)){
+        grain(start+t,.03,1480/(1+t*7),480,pick(.56,1.13)*(1-4*t),pan,.06,4)
+        grain(start+t+pick(0,.006),.017,2850,860,.43,pick(-.9,.9),.04)
+      }
+    }
+    for(let k=0;k<24;k++){
+      const t=rand()
+      grain(.17+t*(duration-.23),.036,pick(1600,3100),520,.38*(1-t),pick(-.95,.95))
+    }
+  }
+  // Asymmetric early reflections, high frequency rolloff, fade and soft limiting.
+  let energy=0
+  channels.forEach((ch,side)=>{
+    let smooth=0,dc=0
+    const d=Math.round(rate*(side?.031:.027)), e=Math.round(rate*(side?.063:.071))
+    for(let i=0;i<size;i++){
+      const x=ch[i]+.22*(ch[i-d]||0)-.12*(ch[i-e]||0)
+      smooth+=(x-smooth)*(1-Math.exp(-tau*3300))
+      dc+=(smooth-dc)*(1-Math.exp(-tau*38))
+      ch[i]=(smooth-dc)*Math.min(1,(size-1-i)/(.06*rate))
+      energy+=ch[i]**2
+    }
+  })
+  const rms=Math.sqrt(energy/(size*2))
+  let peak=0
+  for(const ch of channels)for(let i=0;i<size;i++){
+    ch[i]=Math.tanh(.154*ch[i]/rms)
+    peak=Math.max(peak,Math.abs(ch[i]))
+  }
+  for(const ch of channels)for(let i=0;i<size;i++)ch[i]*=.299/peak
+  return channels
+}
+
+// Short bursts of air, splitting stone, ringing shards and moving leaves.
+// A two-pole resonator models each material's response to irregular impacts.
+function elementsB(id, power, rate = 24000) {
+  const n = Math.round(rate * (power ? .97 : .73))
+  const left = new Float32Array(n), right = new Float32Array(n)
+  let seed = id * 371 + (power ? 973 : 23)
+  function random() {
+    seed = Math.imul(seed, 1664525) + 1013904223 | 0
+    return (seed >>> 0) / 4294967296
+  }
+  function grain(at, attack, decay, hz, end, width, gain, pan = 0) {
+    const start = Math.floor(at * rate)
+    const stop = Math.min(n-start, Math.ceil((attack + decay*6)*rate))
+    const r = Math.exp(-Math.PI*width/rate)
+    const level = gain*Math.sqrt(6*(1-r*r))
+    const dl = Math.round(rate*.00048*Math.max(0,pan))
+    const dr = Math.round(rate*.00048*Math.max(0,-pan))
+    let last = 0, prev = 0
+    for (let i=0;i<stop-Math.max(dl,dr);i++) {
+      const t=i/rate, a=Math.PI*2/rate*(end+(hz-end)*Math.exp(-t/(attack+.58*decay)))
+      const env=t<attack ? (t/attack)**2 : Math.exp((attack-t)/decay)
+      const v=2*r*Math.cos(a)*last-r*r*prev+level*(random()-.5)*Math.sin(a)*env
+      prev=last
+      last=v
+      left[start+i+dl]+=v*Math.sqrt(1-pan)
+      right[start+i+dr]+=v*Math.sqrt(1+pan)
+    }
+  }
+  const scatter = () => random()*1.6-.8
+  if (id===4) {
+    // An inhalation into a hollow space, then a breathy, cavernous reply.
+    const hit=power?.19:.105
+    for(const side of [-1,1]) {
+      grain(0,hit,.064,235,870,190,.73,side*.52)
+      grain(.02,hit,.14,580,154,70,.47,side*.62)
+      grain(hit,.012,.154,power?162:242,85,43,.74,side*.26)
+      grain(hit,.056,.14,1190,390,370,.29,side*.77)
+      if(power) grain(.293,.09,.15,450,103,23,.57,side*.65)
+    }
+    grain(hit,.003,.066,375,95,131,1.8)
+    grain(hit,.001,.029,1350,680,720,.83)
+  } else if (id===5) {
+    // Boulders colliding, with delayed gravel falling around the impact.
+    const hits = power ? [.012,.093,.229] : [.018,.105]
+    for(const [i,t] of hits.entries()) {
+      const w=(i===hits.length-1 ? 1 : .62)
+      grain(t,.003,.078,146,62,65,2.2*w)
+      grain(t,.001,.031,411,143,178,1.36*w,scatter()*.4)
+      grain(t,.002,.019,1441,623,935,.67*w)
+    }
+    for(let i=0;i<(power?81:52);i++) {
+      const t=random()**1.5
+      const f=260+random()**2*1750
+      grain(.05+t*(power?.67:.49),.001,.004+random()*.027,f,f*.72,126+random()*300,.41*(1-.8*t),scatter())
+    }
+  } else if (id===6) {
+    // A fissure spreads through the sheet before splinters shower out.
+    const split=power?.147:.068
+    grain(0,split,.07,1950,452,490,.7,-.36)
+    grain(split,.002,.066,477,129,157,1.58)
+    grain(split,.003,.09,186,92,45,.9)
+    for(let i=0;i<(power?19:10);i++) {
+      const x=random()
+      grain(split*x,.0007,.008,880+random()*1730,540,700,.56,x-.5)
+    }
+    for(let i=0;i<(power?47:25);i++) {
+      const x=random()**1.5, at=split+x*(power?.51:.36)
+      const f=492+random()*1210, p=scatter()
+      grain(at,.001,.014,f*1.8,f,812,.41*(1-x*.6),p)
+      grain(at,.001,.057,f,f,6+random()*20,.34*(1-x*.7),p)
+      grain(at,.001,.036,f*1.62,f*1.62,12,.12,p)
+    }
+  } else {
+    // Thorn lashes crossing the stereo field, dry snaps and papery flutter.
+    for(const [i,t] of (power?[0,.133,.299]:[0,.142]).entries()) {
+      const side=i%2?1:-1
+      grain(t,.079,.054,392,1600,622,.7,side*.55)
+      grain(t+.055,.03,.062,963,171,228,1.05,-side*.5)
+      grain(t+.083,.002,.04,393,157,75,1.25)
+      grain(t+.084,.001,.013,2380,710,1370,.91,-side*.4)
+      for(let j=0;j<31;j++) {
+        const x=random()
+        const f=440+random()*2180
+        grain(t+.05+x*.297,.003,.006+random()*.013,f,f*.65,510,.26*(1-.77*x),scatter())
+      }
+    }
+  }
+  // Filtered early reflections and a tapered tail.
+  let l=0,r=0,peak=0
+  const a=Math.round(rate*.037), b=Math.round(rate*.061)
+  for(let i=0;i<n;i++) {
+    l+=.31*((right[i-a]||0)-l)
+    r+=.29*((left[i-b]||0)-r)
+    const taper=Math.min(1,(n-1-i)/(.084*rate))
+    left[i]=(left[i]+l*.31)*taper
+    right[i]=(right[i]+r*.34)*taper
+    peak=Math.max(peak,Math.abs(left[i]),Math.abs(right[i]))
+  }
+  for(const channel of [left,right]) {
+    for(let i=0;i<n;i++) channel[i]=.299*Math.tanh(1.67*channel[i]/peak)/Math.tanh(1.67)
+  }
+  return [left,right]
+}
+
+
+
+const rate=24000
+const names=['Fire','Water','Leaf','Volt','Spirit','Earth','Ice','Rose','Shield','Victory','Defeat','Room joined','Unlock','Select']
+function element(id,power){return (id<4?elementsA:elementsB)(id,power,rate)}
+function stereo(id,power=false){
+ if(id<8)return element(id,power)
+ const mono=synth(id,power)
+ return [mono,mono]
+}
+function synth(id,power=false){
+ if(id<8){
+ const [l,r]=element(id,power)
+ return l.map((v,i)=>(v+r[i])/2)
+ }
+
+ const out=new Float32Array(rate*(id===9?1.3:id===10?.85:.67))
+ let seed=578
+ function note(t,d,h,end=h,w='pulse',vol=.04){
+ let ph=0,noise=0
+ for(let j=0;j<d*rate;j++){
+ const u=j/(rate*d),i=Math.round(t*rate)+j
+ if(i>=out.length)break
+ const f=h*Math.pow(end/h,u)
+ ph+=f/rate
+ if(ph>=1){ph--;seed=seed*16807%2147483647;noise=seed/1073741824-1}
+ const sample=w==='noise'?noise:w==='tri'?4*Math.abs(ph-.5)-1:ph<.33?1:-.5
+ out[i]+=sample*vol*Math.min(1,j/100,(1-u)*8)*(1-u*.72)
+ }
+ }
+ function run(notes,step=.075,w='pulse',len=step*1.5){
+ notes.forEach((n,i)=>note(i*step,len,n,n,w,.052))
+ }
+ switch(id){
+ case 8:note(0,.12,3200,600,'noise');run([330,660,990],.045,'pulse',.23);break
+ case 9:run([523,659,784,1046,784,1046,1318],.116);run([131,196,262,330],.232,'tri',.26);note(.81,.45,1568,1568,'tri');break
+ case 10:run([392,370,311,196],.15,'tri',.3);note(.45,.34,196,98);break
+ case 11:run([440,659,880],.082);break
+ case 12:run([659,831,988,1318,1661],.09);break
+ default:note(0,.055,620,930,'tri',.06)
+ }
+ return out
+}
+let context,outputGain,volume=.2,live=new Set()
+function bindVolume(onChange=()=>{}){
+ const slider=document.getElementById('volume'),level=document.getElementById('level')
+ const key='agentLeagueVolume'
+ try{
+  const saved=localStorage.getItem(key)
+  if(saved!==null&&/^([0-9]{1,2}|100)$/.test(saved))slider.value=saved
+ }catch{}
+ function update(){
+  volume=Number(slider.value)/100
+  level.textContent=slider.value+'%'
+  slider.setAttribute('aria-valuetext',level.textContent)
+  if(outputGain)outputGain.gain.setTargetAtTime(volume,context.currentTime,.009)
+  onChange(volume)
+ }
+ update()
+ slider.addEventListener('input',()=>{
+  update()
+  try{localStorage.setItem(key,slider.value)}catch{}
+ })
+}
+function quiet(){
+ for(const source of live)source.stop()
+ live.clear()
+}
+function cue(id,power=false,delay=0){
+ try{
+ if(!context){
+  context=new AudioContext()
+  outputGain=context.createGain()
+  outputGain.gain.value=volume
+  outputGain.connect(context.destination)
+ }
+ if(context.state==='suspended')context.resume().catch(()=>{})
+ const data=stereo(id,power),b=context.createBuffer(2,data[0].length,rate)
+ data.forEach((ch,i)=>b.getChannelData(i).set(ch))
+ const s=context.createBufferSource()
+ s.buffer=b;s.connect(outputGain)
+ live.add(s);s.onended=()=>live.delete(s)
+ s.start(context.currentTime+delay)
+ }catch{}
+}
+
+bindVolume()</script>

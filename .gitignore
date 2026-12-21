@@ -1,0 +1,18 @@
+# Local runtime saves (contain player profiles and pairing keys)
+save.json
+save.json.tmp
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/
+
+# Dependencies & build caches (none required for runtime)
+node_modules/
+npm-debug.log*
+
+# Large local preview / generated artifacts (regenerate Battle Sounds.wav via `node sampler.js`)
+Concept Review.html
+Battle Sounds.wav
