@@ -2,7 +2,7 @@
 
 How the agent-family sprites (Clawd, Codex, Spark) are made, and the choices that keep them consistent. Read this before drawing or changing one.
 
-**Status, 2026-12-22:** all 18 sprites (six each of Clawd, Codex and Spark) are drawn at 40x40 with idle loops and approved. They are not in the game yet: the live fighters still come from `client/art/`, and this guide doesn't describe them.
+**Status, 2026-12-22:** all 18 sprites (six each of Clawd, Codex and Spark) are drawn at 40x40 with idle loops and approved. The six Clawds also have their 18 attacks, approved the same day; Codex and Spark attacks are still to be drawn. None of this is in the game yet: the live fighters still come from `client/art/`, and this guide doesn't describe them.
 
 ## The method: Claude places every pixel in code
 
@@ -42,6 +42,23 @@ Maverick made these while reviewing the sprites. Don't change them without askin
 | Mechanisms | Things work the way they do in real life. Shears turn around their pin, so blades and handles swing in opposite directions. |
 | Cause and effect | Nothing moves without a reason. Gamer's triggers stay still because no finger is on them. |
 | Variety | Types should differ across families as well as within one. Synth was replaced by Gamer because he overlapped with Boombox. |
+
+### Attacks
+
+Decisions Maverick made while reviewing the Clawd attacks. They apply to every family.
+
+| Topic | Decision |
+|---|---|
+| Slots | Three moves per type: quick, power and shield, as in the live game. |
+| Shields | Every shield blocks the incoming shot, then hits back for a small amount of damage. The two parts must look separate, and the review page must label them. |
+| Effects | The character strip holds the body, props and anything close by. Projectiles and impacts are separate strips. |
+| Swapping hands | A prop never teleports. If it changes hands, show the pass. |
+| Chains and ropes | Always attached at both ends, and reaching the top of the scene when they hang from it. No gaps when they are pulled. |
+| Pulling and lifting | Arms stay short here too. Move the handle or prop closer to the body instead. |
+| Throws | Show the whole throw: grab, wind up, whip forward, follow through. |
+| Growing props | A prop may grow by about a third for a power move. Doubling was too much. |
+| Power moves | They need weight: more than one hit, trails, a big flash, a shockwave, a harder knockback. |
+| Hat as shield | Pulling the hat down did not read as blocking. Taking it off and holding it out tilted did. |
 
 ## Working conventions
 
@@ -107,6 +124,17 @@ Sizes are fills in pixels; the outline adds 1px on each side.
 | Rocket | Ship | Twin red rockets, goggles, arms over the tanks | Hovers, flames flicker, legs dangle |
 | Scholar | Research | Mortarboard, gold glasses, open book with a red cover | Reads left to right, blinks, flips a page |
 
+### Clawd attacks
+
+| Type | Quick | Power | Shield |
+|---|---|---|---|
+| Barista | Espresso Shot: flicks a blob of coffee | Boil Over: the mug boils, then a coffee wave | Steam Screen: wall of steam, then a puff |
+| Headphones | Sharp Note: nods and a note flies like a dart | Bass Drop: jumps, lands, square shockwaves | Noise Cancelling: purple barrier, then a pulse |
+| Detective | Close Inspection: lunges and jabs with the glass | Burning Clue: gathers sunlight, fires a beam | Undercover: swaps hands, blocks with his hat, then a spark |
+| Hard-hat | Wrench Toss: boomerang wrench | Wrecking Ball: tugs a chain and a ball swings in | Brick Up: brick wall, then knocks one brick out |
+| Rocket | Booster Bump: rocket-powered shoulder charge | Twin Launch: two rockets, one-two slam | Retro Burn: exhaust makes a wall of flame, then a fireball |
+| Scholar | Paper Cut: tears out a page and hurls it | Heavy Reading: hurls the closed book | Hardcover: hides behind the book, then a spark |
+
 ## Codex's body
 
 OpenAI's blue cloud companion, with a dark screen for a face. Sizes are fills, as above.
@@ -169,6 +197,29 @@ To make a hand hold something, paint the body, then the prop, then the arm, so t
 - Current loops have 8 to 24 frames and last 1 to 5 seconds. Blinks last about 120ms.
 - Keep movement to a pixel or two. Save bigger actions for one short moment in the loop.
 
+### Attack animations
+
+- **Canvas:** 120x64. The 40x40 sprite sits at (40, 24), so the ground is still the last row, and flipping the frame mirrors a fighter about its own centre. Drawing code keeps the 40x40 coordinates: x runs -40 to 79 and y runs -24 to 39. Nothing may be cropped.
+- **Length:** quick 1140ms, power 1550ms, shield 1180ms, to match the live game. The hit lands at about 64%. A move may set its own `total` when it needs more time (Twin Launch 1900ms, Undercover 1440ms).
+- **Start and end:** the first and last frames are the approved still.
+- **Reach:** fighters stand 111px apart, centre to centre. Lunges go up to about 30px, and an effect covers the rest of the gap.
+- **Files:** `tools/art/moves.py` has the shared code: `Stage` (the big canvas), `place()` (turns a rigid prop and redraws its outline), `Fx` and `burst()` (effects). `clawd_moves.py` has the Clawd moves. A new family needs `<family>_moves.py` with `STILL` and `MOVES`.
+- **Turning props:** 0 and 90 degrees are clean, and 45 is usually fine. Other angles look ragged on small or textured props, so use them only for a passing frame. Keep round parts, such as the lens, unturned and move them instead.
+- **Contrast:** outline white flashes in ink, and use `tan` rather than `brown` for small coffee drops. Check on both backgrounds.
+
+Commands:
+
+- `python3 tools/art/moves_build.py <family>` writes to `art-candidates/moves/<family>/` and checks size, alpha, first and last frames, length and cropping. Add an output folder to write somewhere else.
+- `python3 tools/art/moves_page.py <family> <round> [type.slot ...]` builds `art-candidates/<family>-moves-<round>.html`. Name moves to show only those. An optional `art-candidates/<family>-notes-<round>.json`, keyed by `type.slot`, says what changed.
+
+Once a family is approved, build it into `assets/sprites/<family>/`:
+
+- `<type>.<slot>.png`: the character frames, 120px each
+- `<type>.<slot>.fx.png`, `.ret.png`, `.trail.png`, `.impact.png`, `.impact2.png`: projectile, its trip back, its smoke trail, and the impacts. Only the ones a move needs.
+- `moves.json`: per type and slot, the frame times (`ms`), when the effect leaves (`launch`), lands (`hit`), returns (`back`) or is blocked (`block`), its start position and path, and each strip's `[width, height, frames]`
+
+How each `path` moves (fly, ground, beam, swing, shots) is worked out in `scene()` in `moves_page.py`, which is the reference for adding attacks to the game later.
+
 ### Output
 
 `python3 tools/art/draw.py` builds all 18 and writes to `assets/sprites/<family>/`, for each type:
@@ -187,6 +238,7 @@ Scale by whole numbers with nearest-neighbour only (`image-rendering: pixelated`
 3. Check by script: every frame is 40x40, alpha is only 0 or 255, and standing characters stay on the ground line.
 4. Build a local HTML page showing each still or loop large and at game size, with Keep, Redo, notes and Copy my picks. `python3 tools/art/review_page.py` builds one with all 18 at `art-candidates/idle.html`, which is gitignored.
 5. Maverick marks each sprite. Apply the notes and repeat until all are kept.
-6. Add any new style decision to this file.
+6. For attacks, show the exchange against a stand-in opponent, from both sides. In later rounds show only what changed or is undecided, and confirm by checksum that kept moves did not change.
+7. Add any new style decision to this file.
 
 Commit approved sprites together with the code that draws them. Before a big revision, copy the previous set into `art-candidates/` so the two can be compared.
