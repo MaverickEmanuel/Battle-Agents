@@ -26,7 +26,7 @@ flowchart LR
 2. `server.js` checks that it's the player's turn, then `strike()` in `shared/turns.js` applies the move and adds an event to `game.log`.
 3. The reply contains the whole state. Browsers have no open connection to the server, so they poll: about every 300 ms while waiting for an opponent, and every 2 seconds otherwise.
 4. `call()` finds the events it hasn't shown and passes each one to `animateMove()`.
-5. `client/art/arena.js` plays the event. `planTurn()` in `client/fx/attacks.js` works out when each thing launches and lands, and sounds and HP changes are tied to those moments.
+5. `client/art/arena.js` plays the event. `planTurn()` in `client/fx/attacks.js` works out when each thing launches and lands, and sounds and HP changes are tied to those moments. `client/audio/attack-sounds.js` decides which sound each moment gets.
 
 In solo games the server makes the CPU's move when the browser next polls after `cpuAt`.
 
@@ -67,6 +67,8 @@ A player has a name, title, score, streaks, a `tracker` pairing key, `progress` 
 **Change a stat or move name.** Edit the row in `shared/agents.js`, then update the README tables. Stats were tuned together with simulated matches, so check that one change doesn't make an agent dominate.
 
 **Add an achievement.** Add it in `shared/achievements.js` with an id, a goal and a function that reads `progress`. It then appears on the Progress page. If it needs a new count, add it to `newProgress()` and to `cleanUser()` in `server/save.js`, which drops fields it doesn't know. Update the totals in `shared/achievements.test.js` and the README. Never rename an id: saves refer to it.
+
+**Change a sound.** Edit its `draw` in `client/audio/effects.js`, or the melody in `client/audio/music.js`, then listen with `npm run build:sound`. `loud` sets how loud it is next to the others. Mark something `tune` if it should wait for the tune before it and turn the music down.
 
 **Change an attack's art or timing.** Work in `tools/art/`, following [art-style.md](art-style.md). `client/fx/attacks.js` must keep drawing exactly what the review pages show.
 

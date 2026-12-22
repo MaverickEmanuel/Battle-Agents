@@ -1,9 +1,9 @@
 import {practice} from './practice.js'
 const practiceMode=typeof OFFLINE_BUILD!=='undefined'&&OFFLINE_BUILD
-import {createAudio} from './audio/audio.js'
-const music=createAudio()
-import {cue,quiet,bindVolume,SOUNDS} from './audio/cues.js'
-bindVolume(value=>{music.volume=value})
+import {bindVolume,createMusic,cue,effect,quiet} from './audio/cues.js'
+import {attackSounds} from './audio/attack-sounds.js'
+const music=createMusic()
+bindVolume()
 import {agents,agent,FAMILIES,STARTERS} from '../shared/agents.js'
 import {achievements,elementsLeft,hasAgent,owned,TOOLS} from '../shared/achievements.js'
 import {amount,bar,progress,tag} from './ui.js'
@@ -37,18 +37,8 @@ $('#board').innerHTML=icon('board')+'Leaderboard'
 const has=(me,id)=>practiceMode||hasAgent(me,id)
 const roster=me=>practiceMode?agents.map(a=>a.id):owned(me)
 const titleOf=t=>{const a=achievements.find(x=>x.id===t);return a?' <i class="earned-title">'+a.name+'</i>':''}
-function play(...args){if(sound)cue(...args)}
-// The sounds of one attack. answerType: the element of whoever is being attacked.
-const soundsFor=(ev,answerType)=>{
- const thud=()=>{if(sound)music.hit({eff:ev.eff})}
- return {
-  raise:()=>play(8),
-  launch:()=>play(SOUNDS[agent(ev.source).type],ev.move===1),
-  hit(){if(ev.shield)play(8);else thud()},
-  answer:()=>play(SOUNDS[answerType]),
-  counter:thud
- }
-}
+function play(...args){if(sound)effect(...args)}
+const soundsFor=(ev,answerType)=>attackSounds(ev,answerType,{effect:play,cue(...args){if(sound)cue(...args)}})
 const landing=createLanding($('#home'))
 const dex=createAgentsPage($('#agents-view'),{has,sounds:soundsFor})
 if(practiceMode)$('.hero-note').textContent='Solo practice · All 18 agents unlocked'
@@ -82,8 +72,8 @@ function render(drop=-1){
  const {me,game:g}=state
  const mine=roster(me)
  $('#user').textContent=me.name+' · '+me.score+(me.streak>1?' · 🔥'+me.streak:'')
- $('#music').textContent='♫ Music '+(music.musicOn?'on':'off')
- music.setBattleMode(!!g&&g.p.length===2&&g.winner==null)
+ $('#music').textContent='♫ Music '+(music.on?'on':'off')
+ music.setBattle(!!g&&g.p.length===2&&g.winner==null)
  $('#sound').innerHTML=icon('sound')+'Sound '+(sound?'on':'off')
  $('#count').textContent=mine.length+' / '+agents.length
  const a=g?g.p[g.i]:{a:selected,hp:100,guard:0}
@@ -160,10 +150,14 @@ function render(drop=-1){
 function highlight(side){
  document.querySelectorAll('.hud').forEach((el,i)=>el.classList.toggle('active',i===side))
 }
+const LOW_HP=25
 function changeHp(side,by){
  const meter=document.querySelectorAll('#stage meter')[side]
  if(!meter)return
- meter.value=Math.max(0,Math.min(100,meter.value+by))
+ const was=meter.value
+ meter.value=Math.max(0,Math.min(100,was+by))
+ if(was&&!meter.value)play('ko',{delay:.14})
+ else if(!side&&was>=LOW_HP&&meter.value<LOW_HP)play('low',{delay:.42})
  meter.nextSibling.textContent=meter.value+'/100'
 }
 async function animateMove(g,ev){
@@ -183,7 +177,7 @@ async function animateMove(g,ev){
    ...sounds,
    hit(last){
     if(last)land()
-    sounds.hit()
+    sounds.hit(last)
    },
    counter(){hitBack();sounds.counter()}
   })
@@ -209,7 +203,7 @@ function showNews(){
  if(!news.length||dialog.open||busy||!shown||shown==='home'||(g&&g.p.length===2&&g.winner==null))return
  const items=news.splice(0),won=items.filter(a=>a.agent)
  localStorage.setItem('seenAchievements',JSON.stringify([...seenNews(),...items.map(a=>a.id)]))
- play(12);vfx.playUnlock()
+ play(won.length?'unlock':'badge');vfx.playUnlock()
  modal(won.length?(won.length>1?won.length+' new agents!':'New agent!'):'Achievement earned!',
   won.map(a=>'<div class="unlocked">'+mini(a.agent)+'<b>'+agent(a.agent).name+'</b>'+tag(a.agent)+'<small>'+a.name+'</small></div>').join('')
   +(won.length?btn('agent:'+won[0].agent,'See '+agent(won[0].agent).name+' in action'):'')
@@ -258,6 +252,24 @@ function go(view){
  if(location.hash.slice(1)===view)route()
  else location.hash=view
 }
+// Duels starting and turns coming round. Only one of the turn sounds plays, the most useful one.
+let recharged=false
+function turnSounds(g,old){
+ if(!g||g.p.length!==2)return
+ const same=old?.code===g.code
+ if(!same||old.p.length!==2){
+  recharged=false
+  if(same)play('joined')
+  return play('start',{delay:.2})
+ }
+ const me=g.p[g.i],was=old.p[g.i]
+ if(was.cd[1]&&!me.cd[1])recharged=true
+ if(g.turn!==g.i||old.turn===g.i)return
+ if(me.fork!=null)play('forkReady')
+ else if(recharged)play('ready')
+ else if(!g.solo)play('turn')
+ recharged=false
+}
 async function call(act='state',data={}){
  if(busy){if(act!=='state')setTimeout(()=>call(act,data),120);return}
  busy=true
@@ -272,11 +284,11 @@ async function call(act='state',data={}){
   for(const ev of g.log.slice(state.game.round))await animateMove(g,ev)
  }
  if(g&&g.winner!=null&&state?.game?.winner==null){
-  play(g.winner===2?8:g.winner===g.i?9:10,false,0)
+  play(g.winner===2?'draw':g.winner===g.i?'win':'lose')
   const winSide=g.winner===2?2:g.winner===g.i?0:1
   setTimeout(()=>vfx.playVictory(winSide),80)
  }
- if(g&&!g.solo&&g.p.length===2&&state?.game?.p.length!==2)play(11)
+ if(state&&g?.winner==null)turnSounds(g,state.game)
  noticeEarned(v.me)
  const room=new URLSearchParams(location.search).get('room')
  // Someone in a duel goes straight back to it.
@@ -290,25 +302,27 @@ async function call(act='state',data={}){
  const side=changed===g?.i?0:1
  state=v;render(changed>=0?side:-1)
  if(changed>=0){
-  play(11)
+  play('swap')
   toast((side?'Opponent switched to ':'Switched to ')+agent(g.p[changed].a).name)
  }
  }
  if(act!=='state')dialog.close()
- }catch(e){if(act==='state'){offline=true;toast('Reconnecting… Check that Play.command is running.')}else if(dialog.open&&$('#content p.error'))$('#content p.error').textContent=e.message;else toast(e.message)}
+ }catch(e){if(!offline)play('error');if(act==='state'){offline=true;toast('Reconnecting… Check that Play.command is running.')}else if(dialog.open&&$('#content p.error'))$('#content p.error').textContent=e.message;else toast(e.message)}
  finally{busy=false}
  if(!shown)route()
  showNews()
 }
+// Buttons that commit to something. The rest just tap.
+const CONFIRMS=/^(solo|rematch|create|connect|save|(pick|quickjoin|swapTo):.*)$/
 document.addEventListener('click',e=>{
  const el=e.target.closest('button,a[href^="#"]'),k=el?.dataset.do||(el?.href?'link':'')
  if(!state||!k||busy&&k.startsWith("move"))return
  const {me,board,game:g}=state
- if(k==='music'){music.toggleMusic();render()}
- else if(music.musicOn&&!musicStarted)music.startMusic()
+ if(k==='music'){music.toggle();render()}
+ else if(music.on&&!musicStarted)music.start()
  musicStarted=true
  if(k==='sound'){sound=!sound;localStorage.setItem('mute',sound?'0':'1');quiet();render()}
- play(13)
+ play(k==='leave'?'back':CONFIRMS.test(k)?'confirm':'tap')
  if(k==='copy'){
  const fallback=()=>modal('Share on Wi-Fi','<p>Send this link to your opponent.</p><input readonly value="'+invite(g)+'">')
  if(navigator.clipboard)navigator.clipboard.writeText(invite(g)).then(()=>toast('Invite copied'),fallback)
@@ -381,7 +395,8 @@ document.addEventListener('keydown',e=>{
   else if(g.solo&&g.winner!=null)call('rematch',soloPayload())
  }
 })
-$('#close').onclick=()=>dialog.close()
+$('#close').onclick=()=>{play('back');dialog.close()}
+dialog.addEventListener('cancel',()=>play('back'))
 dialog.addEventListener('close',showNews)
 addEventListener('hashchange',route)
 call()

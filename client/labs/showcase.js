@@ -4,7 +4,8 @@ import {demoTurn} from '../art/demo.js'
 import {createArena} from '../art/arena.js'
 import {draw} from '../art/field.js'
 import {mini} from '../art/minis.js'
-import {cue,bindVolume,SOUNDS} from '../audio/cues.js'
+import {attackSounds} from '../audio/attack-sounds.js'
+import {bindVolume,cue,effect} from '../audio/cues.js'
 const $=s=>document.querySelector(s)
 let current='barista',move=1,running=false
 draw($('canvas'))
@@ -27,10 +28,10 @@ async function preview(){
  if(running)return
  running=true
  render()
- const {side,ev}=stage(),type=agent(ev.source).type
+ const {side,ev,chars}=stage(),sounds=attackSounds(ev,agent(chars[1-side]).type,{cue,effect})
  try{
-  await arena.play(side,ev,{raise:()=>cue(8),launch:()=>cue(SOUNDS[type],ev.move===1),answer:()=>cue(8),
-   time(t,plan){$('#timeline').value=Math.round(t/plan.end*1000);describe(t,plan)}},{slow:$('#slow').checked?2.5:1})
+  await arena.play(side,ev,{...sounds,
+   time(t,plan){sounds.time(t,plan);$('#timeline').value=Math.round(t/plan.end*1000);describe(t,plan)}},{slow:$('#slow').checked?2.5:1})
  }finally{running=false}
 }
 async function scrub(){
