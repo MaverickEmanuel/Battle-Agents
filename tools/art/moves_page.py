@@ -7,7 +7,7 @@ A = os.path.join(draw.ROOT, 'art-candidates'); src = os.path.join(A, 'moves', fa
 uri = lambda p: 'data:image/png;base64,' + base64.b64encode(open(p, 'rb').read()).decode()
 M = json.load(open(os.path.join(src, 'moves.json'))); LABEL = dict(hardhat='Hard-hat', nightshift='Night-shift'); NOTES = os.path.join(A, f'{fam}-notes-{rnd}.json'); NOTES = json.load(open(NOTES)) if os.path.exists(NOTES) else {}   # what changed, by move id
 FAM = dict(clawd='Clawd', codex='Codex', spark='Spark')[fam]
-I = [dict(m, id=f'{t}.{s}', type=f'{LABEL.get(t, t.title())} {FAM}', slot=s, changed=NOTES.get(f'{t}.{s}', ''), img={k: uri(f'{src}/{t}.{s}{x}.png') for k, x in (('body', ''), ('fx', '.fx'), ('ret', '.ret'), ('trail', '.trail'), ('impact', '.impact'), ('impact2', '.impact2')) if k == 'body' or k in m})
+I = [dict(m, id=f'{t}.{s}', type=f'{LABEL.get(t, t.title())} {FAM}', slot=s, changed=NOTES.get(f'{t}.{s}', ''), img={k: uri(f'{src}/{t}.{s}{x}.png') for k, x in (('body', ''), ('fx', '.fx'), ('fx2', '.fx2'), ('ret', '.ret'), ('trail', '.trail'), ('impact', '.impact'), ('impact2', '.impact2')) if k == 'body' or k in m})
      for t, ms in M.items() for s, m in ms.items() if not only or f'{t}.{s}' in only]
 foe = uri(os.path.join(draw.OUT, 'codex' if fam != 'codex' else 'clawd', ('courier' if fam != 'codex' else 'hardhat') + '.1x.png'))
 page = '''<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>__FAM__ attacks, round __RND__</title><style>
@@ -33,25 +33,31 @@ const t=c.querySelector('textarea'),p=()=>{c.className='c '+s.v;c.querySelectorA
 c.querySelectorAll('button').forEach(b=>b.onclick=()=>{s.v=s.v===b.dataset.k?'':b.dataset.k;p();save()});t.oninput=()=>{s.n=t.value;save()}}save();
 const TX=120,TY=24;
 // Everything below is drawn in the attacker's 40x40 coordinates, as if attacking from the left.
-function scene(g,i,t,flip){g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);const shots=i.shots||[i];let shake=0;for(const s of shots)if(s.shake&&t>=s.hit&&t<s.hit+60*s.shake+60)shake=s.shake*(Math.floor(t/40)%2?1:-1);g.translate(0,shake);if(flip)g.setTransform(-1,0,0,1,W,shake);g.translate(L,T);
+function scene(g,i,t,flip){g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);const shots=i.shots||i.volley||[i],V=i.volley||[];let shake=0;for(const s of shots)if(s.shake&&t>=s.hit&&t<s.hit+60*s.shake+60)shake=s.shake*(Math.floor(t/40)%2?1:-1);g.translate(0,shake);if(flip)g.setTransform(-1,0,0,1,W,shake);g.translate(L,T);
 const strip=(k,f,x,y)=>{const[w,h,n]=i[k];g.drawImage(i.pic[k],(f%n)*w,0,w,h,Math.round(x-w/2),Math.round(y-h/2),w,h)};
 let kick=0;for(const s of shots){const u=t-s.hit,p=s.push||5;if(u>=0&&u<p*50)kick=Math.max(kick,Math.round(p*(1-u/(p*50))))}g.save();g.translate(GAP+kick+40,0);g.scale(-1,1);g.drawImage(foe,0,0);g.restore();
 let f=0,u=t;if(t>=i.total)f=i.ms.length-1;else while(u>=i.ms[f])u-=i.ms[f++];
-const [sx,sy]=i.start,q=(t-i.launch)/(i.hit-i.launch),k=Math.floor(Math.max(0,t-i.launch)/70);
+const [sx,sy]=i.start||[0,0],q=(t-i.launch)/(i.hit-i.launch),k=Math.floor(Math.max(0,t-i.launch)/70);
 if(i.path==='swing'){const a0=-85,a1=14,back=(t-i.hit)/480;if(q>=0&&back<1){const a=(q<1?a0+(a1-a0)*q**1.5:a1+(a0-a1)*back**1.5)*Math.PI/180,x=95+70*Math.sin(a),y=-44+70*Math.cos(a);
 for(let r=2;r<=68;r+=4){const cx=Math.round(95+r*Math.sin(a)),cy=Math.round(-44+r*Math.cos(a));g.fillStyle='#0b0d1c';g.fillRect(cx-2,cy-2,4,4);g.fillStyle='#8d93a3';g.fillRect(cx-1,cy-1,2,2)}strip('fx',0,x,y)}}
-g.drawImage(i.pic.body,f*120,0,120,64,-40,-24,120,64);
+// volley: any number of shots, each with its own strips, times and hit. through: drives on past the target. stay: ms it rests there.
+const volley=behind=>{for(const s of V){if(!s.fx||!!s.behind!==behind||t<s.launch)continue;const p=(t-s.launch)/(s.hit-s.launch);if(p>=1&&!s.through&&t>=s.hit+(s.stay||0))continue;
+const r=s.through?p:Math.min(1,p),e=s.ease?r**s.ease:r,[a,b]=s.start,[c,d]=s.end,x=a+(c-a)*e;if(x<250)strip(s.fx,Math.floor((t-s.launch)/(s.step||70)),x,b+(d-b)*e-(s.arc||0)*Math.abs(Math.sin(Math.PI*(s.hops||1)*r)))}};
+volley(true);g.drawImage(i.pic.body,f*120,0,120,64,-40,-24,120,64);volley(false);
+// punch: a glove on a spring. The spring is tiled from the box to the glove, so it is always joined at both ends.
+if(i.path==='punch'&&t>=i.launch&&t<i.back){const h=i.hit+i.hold,r=t<i.hit?1-(1-q)**2:t<h?1:1-(t-h)/(i.back-h),[w,hh]=i.trail,x=Math.round(sx+(TX-8-sx)*r);for(let e=x;e>sx;e-=w){const c=Math.min(w,e-sx);g.drawImage(i.pic.trail,w-c,0,c,hh,e-c,Math.round(sy-hh/2),c,hh)}strip('fx',0,x,sy)}
 if(i.path==='beam'&&q>=0&&t<i.stop){const end=sx+(TX-sx)*Math.min(1,q),[w,h,n]=i.fx;for(let x=sx;x<end;x+=w){const c=Math.min(w,Math.round(end-x));if(c>0)g.drawImage(i.pic.fx,(k%n)*w,0,c,h,Math.round(x),Math.round(sy-h/2),c,h)}}
 if(i.shots)for(const s of i.shots){const at=T0=>{if(T0<s.launch||T0>=s.back)return null;const[a,b]=s.start,[c,d]=s.home;if(T0<s.hit){const p=((T0-s.launch)/(s.hit-s.launch))**1.4;return[a+(TX-14-a)*p,b+(s.end-b)*p,0]}const p=(T0-s.hit)/(s.back-s.hit);return[TX-14+(c-TX+14)*p,s.end+(d-s.end)*p-s.loop*Math.sin(Math.PI*p),1]};
 for(let e=Math.floor(t/35)*35,n=0;n<9;n++,e-=35){const p=at(e);if(p&&e<s.hit)strip('trail',Math.min(4,Math.floor((t-e)/70)),p[0]-22,p[1]+(n%2?1:-1))}
 const p=at(t);if(p)strip(p[2]?'ret':'fx',Math.floor(t/60),p[0],p[1])}
 if(i.path==='fly'&&q>=0&&q<1)strip('fx',k,sx+(TX-sx)*q,sy+(TY-sy)*q-(i.arc||0)*Math.sin(Math.PI*q));
 if(i.path==='ground'&&q>=0&&q<1)strip('fx',k,sx+(TX-sx)*q,39-i.fx[1]/2);
-if(i.back&&!i.shots&&t>=i.hit&&t<i.back){const r=(t-i.hit)/(i.back-i.hit),[hx,hy]=i.home||i.start;strip(i.ret?'ret':'fx',k,TX+(hx-TX)*r,TY+(hy-TY)*r-(i.loop||0)*Math.sin(Math.PI*r))}
+if(i.back&&!i.shots&&i.path!=='punch'&&t>=i.hit&&t<i.back){const r=(t-i.hit)/(i.back-i.hit),[hx,hy]=i.home||i.start;strip(i.ret?'ret':'fx',k,TX+(hx-TX)*r,TY+(hy-TY)*r-(i.loop||0)*Math.sin(Math.PI*r))}
 if(i.block&&t<i.block&&t>=i.block-220){const r=(t-i.block+220)/220,x=Math.round(TX-4+(i.guard-TX+8)*r);g.fillStyle='#0b0d1c';g.fillRect(x-4,20,9,9);g.fillStyle='#8d93a3';g.fillRect(x-3,21,7,7);g.fillStyle='#fbf7ec';g.fillRect(x-2,22,2,2)}
-if(i.block&&t>=i.block&&t<i.block+210){const r=Math.floor((t-i.block)/35);for(const[a,b]of[[1,-2],[2,-1],[2,1],[1,2]]){const x=i.guard+4+a*r*1.5,y=24+b*r*1.5+r*r*.3;g.fillStyle='#0b0d1c';g.fillRect(Math.round(x)-1,Math.round(y)-1,4,4);g.fillStyle='#8d93a3';g.fillRect(Math.round(x),Math.round(y),2,2)}}
-const b=t-i.hit,n=i.impact[2],loops=i.path==='beam'&&t<i.stop;if(b>=0&&(loops||b<n*60))strip('impact',loops?Math.floor(b/60)%3:Math.floor(b/60),TX+3,TY);
-if(i.impact2){const b=t-i.shots[1].hit;if(b>=0&&b<i.impact2[2]*65)strip('impact2',Math.floor(b/65),TX+3,24)}
+if(i.block&&!i.absorb&&t>=i.block&&t<i.block+210){const r=Math.floor((t-i.block)/35);for(const[a,b]of[[1,-2],[2,-1],[2,1],[1,2]]){const x=i.guard+4+a*r*1.5,y=24+b*r*1.5+r*r*.3;g.fillStyle='#0b0d1c';g.fillRect(Math.round(x)-1,Math.round(y)-1,4,4);g.fillStyle='#8d93a3';g.fillRect(Math.round(x),Math.round(y),2,2)}}
+const b=t-i.hit,n=i.impact[2],loops=i.path==='beam'&&t<i.stop;if(!i.volley&&b>=0&&(loops||b<n*60))strip('impact',loops?Math.floor(b/60)%3:Math.floor(b/60),TX+3,TY);
+for(const s of V)if(s.imp){const b=t-s.hit,z=s.pace||60;if(b>=0&&b<i[s.imp][2]*z)strip(s.imp,Math.floor(b/z),...(s.at||[TX+3,TY]))}
+if(i.impact2&&i.shots){const b=t-i.shots[1].hit;if(b>=0&&b<i.impact2[2]*65)strip('impact2',Math.floor(b/65),TX+3,24)}
 i.ph.forEach((e,n)=>e.classList.toggle('on',n===(t>=i.launch&&t<i.hit+350?2:t>=i.block&&t<i.launch?1:t<i.block&&t>0?0:-1)))}
 requestAnimationFrame(function tick(n){if(run&&last)clock+=(n-last)*speed;last=n;for(const i of I){const t=frozen!==null?+frozen:clock%(i.total+REST);scene(i.g[0],i,t,swap);scene(i.g[1],i,t,!swap)}requestAnimationFrame(tick)});
 $('#pl').onclick=e=>{run=!run;e.target.textContent=run?'Pause':'Play'};$('#sl').onclick=e=>{speed=speed===1?.5:1;e.target.setAttribute('aria-pressed',speed!==1)};$('#bg').onclick=()=>document.body.classList.toggle('dark');$('#sw').onclick=()=>swap=!swap;

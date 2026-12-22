@@ -5,6 +5,7 @@ from PIL import Image
 import draw
 from moves import W, H, OX, OY, strip
 TOTAL = dict(quick=1140, power=1550, shield=1180)
+STRIPS = ('fx', 'fx2', 'ret', 'trail', 'impact', 'impact2')
 
 def fit(fr, after, total, rest=70):
     """Stretch or squeeze the recovery (frames starting at or past `after`) and end on the still, so every move has the game's length."""
@@ -33,10 +34,10 @@ def build(family, out):
             for i in (0, -1):
                 if ims[i].tobytes() != rest.tobytes(): bad.append(f'{t} {slot}: frame {i} is not the still')
             if sum(x for x, _ in fr) != total: bad.append(f'{t} {slot}: {sum(x for x, _ in fr)}ms, not {total}')
-            if any(im.getchannel('A').getextrema()[0] not in (0, 255) or set(im.getchannel('A').tobytes()) - {0, 255} for im in ims + sum((m.get(k, []) for k in ('fx', 'ret', 'trail', 'impact', 'impact2')), [])): bad.append(f'{t} {slot}: soft alpha')
+            if any(im.getchannel('A').getextrema()[0] not in (0, 255) or set(im.getchannel('A').tobytes()) - {0, 255} for im in ims + sum((m.get(k, []) for k in STRIPS), [])): bad.append(f'{t} {slot}: soft alpha')
             p = os.path.join(out, f'{t}.{slot}'); strip(ims).save(p + '.png')
-            e = {k: v for k, v in m.items() if k not in ('frames', 'fx', 'ret', 'trail', 'impact', 'impact2')}; e['ms'] = [x for x, _ in fr]
-            for k in ('fx', 'ret', 'trail', 'impact', 'impact2'):
+            e = {k: v for k, v in m.items() if k not in ('frames', *STRIPS)}; e['ms'] = [x for x, _ in fr]
+            for k in STRIPS:
                 if k in m: strip(m[k]).save(f'{p}.{k}.png'); e[k] = [*m[k][0].size, len(m[k])]
             meta[t][slot] = e
     json.dump(meta, open(os.path.join(out, 'moves.json'), 'w'), indent=1)

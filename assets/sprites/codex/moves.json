@@ -1,0 +1,1182 @@
+{
+ "nightshift": {
+  "quick": {
+   "name": "Kick the Can",
+   "line": "Rolls the empty out from behind him, steps up and boots it. Another empty rolls in to replace it.",
+   "path": "fly",
+   "start": [
+    50,
+    33
+   ],
+   "launch": 830,
+   "hit": 1060,
+   "arc": 2,
+   "total": 1640,
+   "push": 7,
+   "ms": [
+    60,
+    70,
+    70,
+    80,
+    50,
+    60,
+    60,
+    60,
+    60,
+    70,
+    120,
+    70,
+    60,
+    100,
+    70,
+    76,
+    65,
+    65,
+    65,
+    65,
+    65,
+    109,
+    70
+   ],
+   "fx": [
+    18,
+    14,
+    4
+   ],
+   "impact": [
+    32,
+    32,
+    5
+   ]
+  },
+  "power": {
+   "name": "Caffeine Rush",
+   "line": "Chugs the whole can, jolts wide awake, then lands one huge lightning jab.",
+   "path": "volley",
+   "launch": 1160,
+   "hit": 1230,
+   "total": 1850,
+   "volley": [
+    {
+     "fx": "fx",
+     "imp": "impact",
+     "launch": 1160,
+     "hit": 1230,
+     "start": [
+      92,
+      27
+     ],
+     "end": [
+      96,
+      25
+     ],
+     "step": 45,
+     "push": 16,
+     "shake": 4,
+     "stay": 140
+    }
+   ],
+   "ms": [
+    70,
+    100,
+    70,
+    110,
+    110,
+    110,
+    110,
+    70,
+    60,
+    60,
+    60,
+    70,
+    60,
+    50,
+    50,
+    60,
+    70,
+    64,
+    88,
+    56,
+    56,
+    56,
+    88,
+    82,
+    70
+   ],
+   "fx": [
+    56,
+    28,
+    2
+   ],
+   "impact": [
+    84,
+    56,
+    8
+   ]
+  },
+  "shield": {
+   "name": "Family Size",
+   "line": "A giant energy can slams down in front of him. The shot dents it, and it bursts a leak that sprays back.",
+   "path": "fly",
+   "start": [
+    74,
+    23
+   ],
+   "launch": 700,
+   "hit": 945,
+   "block": 480,
+   "guard": 57,
+   "total": 1500,
+   "ms": [
+    60,
+    80,
+    50,
+    50,
+    60,
+    60,
+    120,
+    70,
+    80,
+    70,
+    90,
+    80,
+    75,
+    95,
+    106,
+    95,
+    83,
+    106,
+    70
+   ],
+   "fx": [
+    36,
+    24,
+    2
+   ],
+   "impact": [
+    32,
+    32,
+    5
+   ]
+  }
+ },
+ "gamer": {
+  "quick": {
+   "name": "Rapid Fire",
+   "line": "Three quick button presses fire three pixels out of the controller.",
+   "path": "volley",
+   "launch": 330,
+   "hit": 790,
+   "volley": [
+    {
+     "fx": "fx",
+     "imp": "impact",
+     "launch": 330,
+     "hit": 550,
+     "start": [
+      50,
+      32
+     ],
+     "end": [
+      116,
+      26
+     ],
+     "push": 2,
+     "at": [
+      121,
+      26
+     ]
+    },
+    {
+     "fx": "fx",
+     "imp": "impact",
+     "launch": 450,
+     "hit": 670,
+     "start": [
+      50,
+      32
+     ],
+     "end": [
+      116,
+      18
+     ],
+     "push": 2,
+     "at": [
+      121,
+      18
+     ]
+    },
+    {
+     "fx": "fx",
+     "imp": "impact",
+     "launch": 570,
+     "hit": 790,
+     "start": [
+      50,
+      32
+     ],
+     "end": [
+      116,
+      24
+     ],
+     "push": 6,
+     "at": [
+      121,
+      24
+     ]
+    }
+   ],
+   "ms": [
+    70,
+    90,
+    100,
+    70,
+    50,
+    70,
+    50,
+    70,
+    50,
+    70,
+    130,
+    78,
+    103,
+    69,
+    70
+   ],
+   "fx": [
+    18,
+    9,
+    2
+   ],
+   "impact": [
+    32,
+    32,
+    5
+   ]
+  },
+  "power": {
+   "name": "Block Drop",
+   "line": "Steers two giant blocks onto the opponent. They lock together, flash and clear.",
+   "path": "volley",
+   "launch": 420,
+   "hit": 1290,
+   "total": 1950,
+   "volley": [
+    {
+     "fx": "fx",
+     "imp": "impact",
+     "launch": 420,
+     "hit": 660,
+     "start": [
+      131,
+      -34
+     ],
+     "end": [
+      131,
+      2
+     ],
+     "ease": 1.6,
+     "push": 3,
+     "shake": 2,
+     "stay": 470,
+     "at": [
+      131,
+      10
+     ]
+    },
+    {
+     "fx": "fx2",
+     "imp": "impact",
+     "launch": 780,
+     "hit": 990,
+     "start": [
+      131,
+      -46
+     ],
+     "end": [
+      131,
+      2
+     ],
+     "ease": 1.6,
+     "push": 4,
+     "shake": 2,
+     "stay": 140,
+     "at": [
+      131,
+      4
+     ]
+    },
+    {
+     "fx": "ret",
+     "imp": "impact2",
+     "launch": 1130,
+     "hit": 1290,
+     "start": [
+      131,
+      2
+     ],
+     "end": [
+      131,
+      2
+     ],
+     "step": 40,
+     "at": [
+      131,
+      24
+     ],
+     "push": 15,
+     "shake": 4
+    }
+   ],
+   "ms": [
+    70,
+    90,
+    80,
+    80,
+    100,
+    120,
+    120,
+    60,
+    60,
+    90,
+    120,
+    80,
+    60,
+    80,
+    80,
+    97,
+    86,
+    75,
+    129,
+    118,
+    85,
+    70
+   ],
+   "fx": [
+    40,
+    22,
+    1
+   ],
+   "fx2": [
+    40,
+    22,
+    1
+   ],
+   "ret": [
+    40,
+    22,
+    2
+   ],
+   "impact": [
+    32,
+    32,
+    5
+   ],
+   "impact2": [
+    84,
+    56,
+    8
+   ]
+  },
+  "shield": {
+   "name": "Pause",
+   "line": "Hits pause and two big bars stop the shot. Then he hits play and fires it back.",
+   "path": "fly",
+   "start": [
+    62,
+    23
+   ],
+   "launch": 640,
+   "hit": 880,
+   "block": 400,
+   "guard": 64,
+   "total": 1300,
+   "ms": [
+    60,
+    70,
+    60,
+    50,
+    50,
+    110,
+    70,
+    70,
+    50,
+    50,
+    60,
+    180,
+    113,
+    135,
+    102,
+    70
+   ],
+   "fx": [
+    32,
+    27,
+    2
+   ],
+   "impact": [
+    32,
+    32,
+    5
+   ]
+  }
+ },
+ "tracer": {
+  "quick": {
+   "name": "Breakpoint",
+   "line": "Pulls a red stop disc from his jacket and slings it like a frisbee.",
+   "path": "fly",
+   "start": [
+    52,
+    27
+   ],
+   "launch": 490,
+   "hit": 750,
+   "total": 1240,
+   "ms": [
+    60,
+    80,
+    80,
+    70,
+    130,
+    30,
+    40,
+    60,
+    60,
+    150,
+    137,
+    121,
+    152,
+    70
+   ],
+   "fx": [
+    24,
+    13,
+    2
+   ],
+   "impact": [
+    32,
+    32,
+    5
+   ]
+  },
+  "power": {
+   "name": "Bug Swarm",
+   "line": "Shines a light on the floor. Bugs crawl out, charge, and the biggest one leaps.",
+   "path": "volley",
+   "launch": 760,
+   "hit": 1400,
+   "total": 2050,
+   "volley": [
+    {
+     "fx": "fx",
+     "imp": "impact",
+     "launch": 760,
+     "hit": 1020,
+     "start": [
+      72,
+      35
+     ],
+     "end": [
+      112,
+      32
+     ],
+     "push": 2,
+     "shake": 1,
+     "at": [
+      119,
+      32
+     ],
+     "arc": 4,
+     "hops": 2
+    },
+    {
+     "fx": "fx",
+     "imp": "impact",
+     "launch": 850,
+     "hit": 1110,
+     "start": [
+      66,
+      31
+     ],
+     "end": [
+      112,
+      24
+     ],
+     "push": 2,
+     "shake": 1,
+     "at": [
+      119,
+      24
+     ],
+     "arc": 4,
+     "hops": 2
+    },
+    {
+     "fx": "fx",
+     "imp": "impact",
+     "launch": 940,
+     "hit": 1200,
+     "start": [
+      60,
+      35
+     ],
+     "end": [
+      112,
+      30
+     ],
+     "push": 2,
+     "shake": 1,
+     "at": [
+      119,
+      30
+     ],
+     "arc": 4,
+     "hops": 2
+    },
+    {
+     "fx": "fx2",
+     "imp": "impact2",
+     "launch": 1030,
+     "hit": 1400,
+     "start": [
+      50,
+      33
+     ],
+     "end": [
+      114,
+      18
+     ],
+     "arc": 16,
+     "push": 14,
+     "shake": 3
+    }
+   ],
+   "ms": [
+    60,
+    80,
+    80,
+    80,
+    80,
+    90,
+    90,
+    90,
+    110,
+    90,
+    90,
+    90,
+    170,
+    200,
+    189,
+    142,
+    142,
+    107,
+    70
+   ],
+   "fx": [
+    14,
+    10,
+    2
+   ],
+   "fx2": [
+    26,
+    16,
+    2
+   ],
+   "impact": [
+    32,
+    32,
+    5
+   ],
+   "impact2": [
+    84,
+    56,
+    8
+   ]
+  },
+  "shield": {
+   "name": "High Beam",
+   "line": "Turns the flashlight to full beam. The wall of light stops the shot, then a flare bursts out of it.",
+   "path": "fly",
+   "start": [
+    66,
+    25
+   ],
+   "launch": 570,
+   "hit": 815,
+   "block": 400,
+   "guard": 57,
+   "total": 1240,
+   "ms": [
+    60,
+    70,
+    50,
+    50,
+    170,
+    80,
+    90,
+    60,
+    120,
+    90,
+    99,
+    66,
+    66,
+    99,
+    70
+   ],
+   "fx": [
+    26,
+    21,
+    2
+   ],
+   "impact": [
+    32,
+    32,
+    5
+   ]
+  }
+ },
+ "janitor": {
+  "quick": {
+   "name": "Dust Bunny",
+   "line": "One hard sweep, and a dust bunny hops off to do the rest.",
+   "path": "volley",
+   "launch": 420,
+   "hit": 780,
+   "total": 1200,
+   "volley": [
+    {
+     "fx": "fx",
+     "imp": "impact",
+     "launch": 420,
+     "hit": 780,
+     "start": [
+      47,
+      27
+     ],
+     "end": [
+      112,
+      27
+     ],
+     "arc": 13,
+     "hops": 2,
+     "step": 90,
+     "push": 6
+    }
+   ],
+   "ms": [
+    60,
+    70,
+    120,
+    40,
+    40,
+    90,
+    110,
+    130,
+    110,
+    100,
+    138,
+    122,
+    70
+   ],
+   "fx": [
+    22,
+    24,
+    2
+   ],
+   "impact": [
+    32,
+    32,
+    5
+   ]
+  },
+  "power": {
+   "name": "Twister",
+   "line": "Spins the broom until it whips up a tornado that grinds into the opponent.",
+   "path": "volley",
+   "launch": 860,
+   "hit": 1560,
+   "total": 2050,
+   "volley": [
+    {
+     "fx": "fx",
+     "imp": "impact",
+     "launch": 860,
+     "hit": 1140,
+     "start": [
+      60,
+      20
+     ],
+     "end": [
+      122,
+      20
+     ],
+     "ease": 1.4,
+     "stay": 420,
+     "step": 50,
+     "push": 3,
+     "shake": 1
+    },
+    {
+     "imp": "impact",
+     "launch": 1140,
+     "hit": 1290,
+     "push": 4,
+     "shake": 1,
+     "at": [
+      119,
+      14
+     ]
+    },
+    {
+     "imp": "impact",
+     "launch": 1290,
+     "hit": 1420,
+     "push": 4,
+     "shake": 1,
+     "at": [
+      125,
+      30
+     ]
+    },
+    {
+     "imp": "impact2",
+     "launch": 1420,
+     "hit": 1560,
+     "push": 15,
+     "shake": 4
+    }
+   ],
+   "ms": [
+    60,
+    80,
+    70,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    80,
+    200,
+    200,
+    220,
+    114,
+    102,
+    102,
+    102,
+    70
+   ],
+   "fx": [
+    38,
+    40,
+    4
+   ],
+   "impact": [
+    40,
+    40,
+    5
+   ],
+   "impact2": [
+    84,
+    56,
+    8
+   ]
+  },
+  "shield": {
+   "name": "Wet Floor",
+   "line": "Plants a warning sign that stops the shot, then sweeps a soapy slick at the opponent.",
+   "path": "ground",
+   "start": [
+    66,
+    30
+   ],
+   "launch": 790,
+   "hit": 1040,
+   "block": 560,
+   "guard": 57,
+   "total": 1500,
+   "ms": [
+    60,
+    70,
+    80,
+    80,
+    80,
+    60,
+    130,
+    80,
+    70,
+    80,
+    70,
+    180,
+    84,
+    74,
+    74,
+    74,
+    84,
+    70
+   ],
+   "fx": [
+    38,
+    18,
+    2
+   ],
+   "impact": [
+    32,
+    32,
+    5
+   ]
+  }
+ },
+ "courier": {
+  "quick": {
+   "name": "Surprise Package",
+   "line": "The box springs open and a boxing glove punches out.",
+   "path": "punch",
+   "start": [
+    38,
+    26
+   ],
+   "launch": 460,
+   "hit": 600,
+   "hold": 110,
+   "back": 930,
+   "total": 1300,
+   "push": 8,
+   "shake": 1,
+   "ms": [
+    60,
+    70,
+    60,
+    60,
+    80,
+    130,
+    50,
+    90,
+    110,
+    220,
+    77,
+    68,
+    68,
+    87,
+    70
+   ],
+   "fx": [
+    22,
+    17,
+    1
+   ],
+   "trail": [
+    6,
+    13,
+    1
+   ],
+   "impact": [
+    32,
+    32,
+    5
+   ]
+  },
+  "power": {
+   "name": "Special Delivery",
+   "line": "Flags down his van. It drives straight through the opponent, and a heavy crate lands on top.",
+   "path": "volley",
+   "launch": 560,
+   "hit": 1370,
+   "total": 2000,
+   "volley": [
+    {
+     "fx": "fx",
+     "imp": "impact",
+     "launch": 560,
+     "hit": 940,
+     "start": [
+      -80,
+      20
+     ],
+     "end": [
+      84,
+      20
+     ],
+     "behind": true,
+     "through": true,
+     "step": 50,
+     "push": 9
+    },
+    {
+     "fx": "fx2",
+     "imp": "impact2",
+     "launch": 1130,
+     "hit": 1370,
+     "start": [
+      131,
+      -42
+     ],
+     "end": [
+      131,
+      -2
+     ],
+     "ease": 1.7,
+     "stay": 90,
+     "at": [
+      131,
+      24
+     ],
+     "push": 15,
+     "shake": 4
+    }
+   ],
+   "ms": [
+    60,
+    80,
+    80,
+    90,
+    80,
+    80,
+    90,
+    100,
+    90,
+    90,
+    100,
+    90,
+    100,
+    110,
+    110,
+    120,
+    94,
+    84,
+    122,
+    84,
+    76,
+    70
+   ],
+   "fx": [
+    76,
+    42,
+    2
+   ],
+   "fx2": [
+    30,
+    30,
+    1
+   ],
+   "impact": [
+    84,
+    56,
+    8
+   ],
+   "impact2": [
+    84,
+    56,
+    8
+   ]
+  },
+  "shield": {
+   "name": "Return to Sender",
+   "line": "Catches the shot inside the box, shuts the lid, then mails it back.",
+   "path": "fly",
+   "start": [
+    52,
+    26
+   ],
+   "launch": 790,
+   "hit": 1035,
+   "block": 440,
+   "guard": 36,
+   "absorb": true,
+   "total": 1420,
+   "ms": [
+    60,
+    80,
+    70,
+    60,
+    60,
+    110,
+    70,
+    70,
+    50,
+    50,
+    110,
+    60,
+    190,
+    87,
+    68,
+    68,
+    87,
+    70
+   ],
+   "fx": [
+    28,
+    18,
+    2
+   ],
+   "impact": [
+    32,
+    32,
+    5
+   ]
+  }
+ },
+ "scientist": {
+  "quick": {
+   "name": "Bubble Trouble",
+   "line": "Swirls the flask, and one big bubble wobbles over and bursts.",
+   "path": "fly",
+   "start": [
+    50,
+    13
+   ],
+   "launch": 480,
+   "hit": 820,
+   "arc": 5,
+   "total": 1240,
+   "ms": [
+    60,
+    60,
+    60,
+    60,
+    70,
+    70,
+    100,
+    60,
+    170,
+    110,
+    124,
+    113,
+    113,
+    70
+   ],
+   "fx": [
+    24,
+    22,
+    2
+   ],
+   "impact": [
+    32,
+    32,
+    5
+   ]
+  },
+  "power": {
+   "name": "Chain Reaction",
+   "line": "Goggles down, one red drop, and the flask erupts. It lands as a mushroom cloud.",
+   "path": "volley",
+   "launch": 1060,
+   "hit": 1360,
+   "total": 2150,
+   "volley": [
+    {
+     "fx": "fx",
+     "imp": "impact",
+     "launch": 1060,
+     "hit": 1360,
+     "start": [
+      38,
+      -14
+     ],
+     "end": [
+      118,
+      26
+     ],
+     "arc": 8,
+     "push": 18,
+     "shake": 5,
+     "pace": 70,
+     "at": [
+      127,
+      8
+     ]
+    }
+   ],
+   "ms": [
+    60,
+    70,
+    50,
+    80,
+    70,
+    70,
+    80,
+    80,
+    60,
+    70,
+    60,
+    50,
+    50,
+    50,
+    50,
+    60,
+    50,
+    60,
+    120,
+    120,
+    113,
+    134,
+    123,
+    93,
+    62,
+    103,
+    92,
+    70
+   ],
+   "fx": [
+    34,
+    24,
+    3
+   ],
+   "impact": [
+    84,
+    64,
+    11
+   ]
+  },
+  "shield": {
+   "name": "Crystal Growth",
+   "line": "The flask turns blue, and one drop on the floor grows a wall of crystal. It stops the shot, then its tips fire back.",
+   "path": "fly",
+   "start": [
+    74,
+    20
+   ],
+   "launch": 640,
+   "hit": 870,
+   "block": 490,
+   "guard": 64,
+   "total": 1340,
+   "ms": [
+    60,
+    70,
+    70,
+    60,
+    50,
+    50,
+    130,
+    70,
+    80,
+    60,
+    170,
+    111,
+    100,
+    100,
+    89,
+    70
+   ],
+   "fx": [
+    36,
+    30,
+    2
+   ],
+   "impact": [
+    32,
+    32,
+    5
+   ]
+  }
+ }
+}

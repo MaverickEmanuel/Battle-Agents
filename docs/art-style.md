@@ -2,7 +2,7 @@
 
 How the agent-family sprites (Clawd, Codex, Spark) are made, and the choices that keep them consistent. Read this before drawing or changing one.
 
-**Status, 2026-12-22:** all 18 sprites (six each of Clawd, Codex and Spark) are drawn at 40x40 with idle loops and approved. The six Clawds also have their 18 attacks, approved the same day; Codex and Spark attacks are still to be drawn. None of this is in the game yet: the live fighters still come from `client/art/`, and this guide doesn't describe them.
+**Status, 2026-12-22:** all 18 sprites (six each of Clawd, Codex and Spark) are drawn at 40x40 with idle loops and approved. The Clawds and Codexes also have their attacks, 18 each, approved the same day; the 18 Spark attacks are still to be drawn. None of this is in the game yet: the live fighters still come from `client/art/`, and this guide doesn't describe them.
 
 ## The method: Claude places every pixel in code
 
@@ -45,7 +45,7 @@ Maverick made these while reviewing the sprites. Don't change them without askin
 
 ### Attacks
 
-Decisions Maverick made while reviewing the Clawd attacks. They apply to every family.
+Decisions Maverick made while reviewing the Clawd and Codex attacks. They apply to every family.
 
 | Topic | Decision |
 |---|---|
@@ -58,6 +58,10 @@ Decisions Maverick made while reviewing the Clawd attacks. They apply to every f
 | Throws | Show the whole throw: grab, wind up, whip forward, follow through. |
 | Growing props | A prop may grow by about a third for a power move. Doubling was too much. |
 | Power moves | They need weight: more than one hit, trails, a big flash, a shockwave, a harder knockback. |
+| Hits per power move | Vary them. Some land several hits, but one big zap beat three small ones for Caffeine Rush. |
+| Screen shake | Save it for the heaviest landing. Special Delivery shakes when the crate lands, not when the van drives through. |
+| Kicks and body moves | Keep them simple and natural: a nudge, a step, one clear kick. Flicking a can over the head and heading it looked wrong. |
+| Unclear props | If a prop isn't recognized, swap the idea for something tied to the character's own prop. A pillow didn't read; a giant version of Night-shift's can did. |
 | Hat as shield | Pulling the hat down did not read as blocking. Taking it off and holding it out tilted did. |
 
 ## Working conventions
@@ -142,9 +146,9 @@ OpenAI's blue cloud companion, with a dark screen for a face. Sizes are fills, a
 - **Head:** a 26x16 cloud with its top at y=11, two bumps and a notch between them. If headgear hides most of the notch, fill it in: Gamer's looked like a line on his forehead.
 - **Face:** a 16x8 `ink` screen with `cyan` eyes. They are 2x4 when open, and can be shut, half, wide, happy or a focused line.
 - **Body:** 12x8, starting 7px in from the head's left edge.
-- **Feet:** two, each 4 wide, in darker blue. They never move.
+- **Feet:** two, each 4 wide, in darker blue. They never move in the idle loops. In attacks they take small real steps: planted for wind-ups and throws, front foot out on a lunge, both off the ground in a jump, and a crouch on landing.
 - **Hands:** about 3x3, in body blue. Sleeves take the colour of the clothes.
-- **Bob:** only the head and headgear bob.
+- **Bob:** only the head and headgear bob. In attacks the head may also lean up to 3px, leading the wind-up and the strike. The cloud never changes shape.
 
 | Type | Role | Look | Idle loop |
 |---|---|---|---|
@@ -154,6 +158,19 @@ OpenAI's blue cloud companion, with a dark screen for a face. Sizes are fills, a
 | Janitor | Refactor | Teal cap and overalls, broom held in both hands | Sweeps, leaning into each stroke |
 | Courier | Ship | Red cap, cardboard box with a label | Tosses the box and catches it |
 | Scientist | Research | Lab coat, goggles pushed up, green flask | Watches the bubbles, then it sparks |
+
+### Codex attacks
+
+| Type | Quick | Power | Shield |
+|---|---|---|---|
+| Night-shift | Kick the Can: rolls the empty out from behind, then boots it | Caffeine Rush: chugs the can, dashes in, one huge zap | Family Size: a giant can takes the shot, then sprays fizz |
+| Gamer | Rapid Fire: three pixels from the controller | Block Drop: two giant blocks lock together and clear | Pause: two pause bars block, then a play button fires |
+| Tracer | Breakpoint: slings a red stop disc | Bug Swarm: three bugs charge, then a big one leaps | High Beam: a wall of light, then a flare |
+| Janitor | Dust Bunny: sweeps up a bunny that hops over | Twister: spins the broom into a tornado | Wet Floor: a warning sign blocks, then a soapy slick |
+| Courier | Surprise Package: a boxing glove on a spring | Special Delivery: a van drives through, then a crate lands | Return to Sender: catches the shot in the box, mails it back |
+| Scientist | Bubble Trouble: one big bubble | Chain Reaction: the flask erupts, then a mushroom cloud | Crystal Growth: ice crystals block, then shards fire |
+
+Night-shift's empty can stands on the floor, so it stays put when he moves. When a move uses it up, another rolls in before the end.
 
 ## Spark's body
 
@@ -200,11 +217,12 @@ To make a hand hold something, paint the body, then the prop, then the arm, so t
 ### Attack animations
 
 - **Canvas:** 120x64. The 40x40 sprite sits at (40, 24), so the ground is still the last row, and flipping the frame mirrors a fighter about its own centre. Drawing code keeps the 40x40 coordinates: x runs -40 to 79 and y runs -24 to 39. Nothing may be cropped.
-- **Length:** quick 1140ms, power 1550ms, shield 1180ms, to match the live game. The hit lands at about 64%. A move may set its own `total` when it needs more time (Twin Launch 1900ms, Undercover 1440ms).
+- **Length:** quick 1140ms, power 1550ms, shield 1180ms, to match the live game. The hit lands at about 64%. A move may set its own `total` when it needs more time (Twin Launch 1900ms, Undercover 1440ms). Codex power moves run 1850 to 2150ms.
 - **Start and end:** the first and last frames are the approved still.
 - **Reach:** fighters stand 111px apart, centre to centre. Lunges go up to about 30px, and an effect covers the rest of the gap.
-- **Files:** `tools/art/moves.py` has the shared code: `Stage` (the big canvas), `place()` (turns a rigid prop and redraws its outline), `Fx` and `burst()` (effects). `clawd_moves.py` has the Clawd moves. A new family needs `<family>_moves.py` with `STILL` and `MOVES`.
+- **Files:** `tools/art/moves.py` has the shared code: `Stage` (the big canvas), `place()` (turns a rigid prop and redraws its outline), `Fx` and `burst()` (effects). `clawd_moves.py` and `codex_moves.py` have the moves. `Actor` in `codex_moves.py` draws the Codex body on the big stage, with steps, crouches and head leans. A new family needs `<family>_moves.py` with `STILL` and `MOVES`.
 - **Turning props:** 0 and 90 degrees are clean, and 45 is usually fine. Other angles look ragged on small or textured props, so use them only for a passing frame. Keep round parts, such as the lens, unturned and move them instead.
+- **Falling objects:** aim them at x 131, the opponent's centre. Shots from the side land at x 120, the near edge.
 - **Contrast:** outline white flashes in ink, and use `tan` rather than `brown` for small coffee drops. Check on both backgrounds.
 
 Commands:
@@ -215,10 +233,12 @@ Commands:
 Once a family is approved, build it into `assets/sprites/<family>/`:
 
 - `<type>.<slot>.png`: the character frames, 120px each
-- `<type>.<slot>.fx.png`, `.ret.png`, `.trail.png`, `.impact.png`, `.impact2.png`: projectile, its trip back, its smoke trail, and the impacts. Only the ones a move needs.
+- `<type>.<slot>.fx.png`, `.fx2.png`, `.ret.png`, `.trail.png`, `.impact.png`, `.impact2.png`: projectile, a second projectile, its trip back, its trail (smoke, or the coils of a spring), and the impacts. Only the ones a move needs.
 - `moves.json`: per type and slot, the frame times (`ms`), when the effect leaves (`launch`), lands (`hit`), returns (`back`) or is blocked (`block`), its start position and path, and each strip's `[width, height, frames]`
 
-How each `path` moves (fly, ground, beam, swing, shots) is worked out in `scene()` in `moves_page.py`, which is the reference for adding attacks to the game later.
+A `volley` move lists its shots, each with its own strips (`fx`, `imp`), `launch`, `hit`, `start`, `end`, `push` and optional `shake`, `arc`, `hops`, `ease`, `stay`, `through`, `behind` and `at`. A `punch` move holds at full stretch for `hold` ms and is home at `back`. `absorb` means the blocked shot is swallowed instead of bouncing off.
+
+How each `path` moves (fly, ground, beam, swing, shots, volley, punch) is worked out in `scene()` in `moves_page.py`, which is the reference for adding attacks to the game later.
 
 ### Output
 
