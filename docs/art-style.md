@@ -2,7 +2,7 @@
 
 How the agent-family sprites (Clawd, Codex, Spark) are made, and the choices that keep them consistent. Read this before drawing or changing one.
 
-**Status, 2026-12-22:** all six Clawds are drawn at 40x40 with idle loops. Five are fully approved. Barista's only open note (the moving leg) is fixed and awaiting a last look. Codex and Spark have not been redrawn in this style yet. None of these sprites are in the game yet: the live fighters still come from `client/art/`, and this guide doesn't describe them.
+**Status, 2026-12-22:** all 18 sprites (six each of Clawd, Codex and Spark) are drawn at 40x40 with idle loops and approved. They are not in the game yet: the live fighters still come from `client/art/`, and this guide doesn't describe them.
 
 ## The method: Claude places every pixel in code
 
@@ -18,7 +18,7 @@ Older generated images may be used as ideas for poses and props only.
 
 ## Style decisions
 
-Maverick made these while reviewing the Clawd set. Don't change them without asking.
+Maverick made these while reviewing the sprites. Don't change them without asking.
 
 | Topic | Decision |
 |---|---|
@@ -33,13 +33,22 @@ Maverick made these while reviewing the Clawd set. Don't change them without ask
 | Default pose | A relaxed stance with the prop in hand. Special actions, such as looking through the magnifying glass, happen briefly in the idle loop and aren't the resting pose. |
 | Idle loops | Every character has one, and it shows the job. |
 | Feet | Don't pump one leg up and down as Barista's first idle did. When in doubt, keep the feet planted. |
+| Limbs | Both arms are visible, or clearly busy with a prop. |
+| Prop direction | Draw a prop from the side we would really see. Gamer faces us, so we see the back of his controller, not its buttons. |
+| Contrast | Neighbouring items need different colours. Pilot's red scarf vanished against a red plane, so the plane became yellow. |
+| Texture | Use a little texture when the material matters: Gardener's hat needed a weave to read as straw. |
+| Moving props | Hands and arms move with whatever they hold. |
+| Rigid props | A rigid prop never bends. When it tilts, redraw it as one straight line around a fixed point, such as the telescope's eyepiece. |
+| Mechanisms | Things work the way they do in real life. Shears turn around their pin, so blades and handles swing in opposite directions. |
+| Cause and effect | Nothing moves without a reason. Gamer's triggers stay still because no finger is on them. |
+| Variety | Types should differ across families as well as within one. Synth was replaced by Gamer because he overlapped with Boombox. |
 
 ## Working conventions
 
 These are Claude's defaults behind the approved sprites. They can change if a sprite needs it, but change them for the whole set.
 
 - **Outline:** 1px, near-black navy `ink`, around every body part and held prop. Small effects (steam, music notes) have no outline.
-- **Colour:** flat fills only. No gradients, dithering, anti-aliasing or partial transparency. Shading is at most one darker strip, like the row along the bottom of Clawd's body. Stills use about 5 to 10 colours.
+- **Colour:** flat fills only. No gradients, dithering, anti-aliasing or partial transparency. Shading is at most one darker strip, like the row along the bottom of Clawd's body. Stills use about 5 to 15 colours.
 - **Shared palette:** reuse a named colour before adding one.
 - **Ground line:** the bottom outline sits on row 39, the last row. Fliers such as Rocket hover above it.
 - **Canvas:** nothing is cropped, including at the extremes of an animation.
@@ -47,6 +56,8 @@ These are Claude's defaults behind the approved sprites. They can change if a sp
 - **Backgrounds:** check on light green `#cfe6b8` and dark `#20263f`. White steam vanished on the light one, so steam is blue-grey.
 
 ### Palette
+
+Shared by all three families:
 
 | Name | Hex | Name | Hex | Name | Hex |
 |---|---|---|---|---|---|
@@ -57,6 +68,25 @@ These are Claude's defaults behind the approved sprites. They can change if a sp
 | `yellow` | `#ffd60a` | `orange` | `#ff7a00` | `lime` | `#b6f23c` |
 | `red` | `#e0222f` | `navy` | `#2b3a80` | `sky` | `#a9e4ff` |
 | `steam` | `#aab6cc` | | | | |
+
+Codex only (`codex.py`):
+
+| Name | Hex | Name | Hex | Name | Hex |
+|---|---|---|---|---|---|
+| `blue` | `#4b7dff` | `bdark` | `#2f57d6` | `cyan` | `#4df3ff` |
+| `coat` | `#2e3040` | `teal` | `#12b5a2` | `beam` | `#fff3a0` |
+| `card` | `#cf9654` | `bar` | `#00b4e6` | `meter` | `#1fc24d` |
+| `can` | `#7be021` | | | | |
+
+Spark only (`spark.py`):
+
+| Name | Hex | Name | Hex | Name | Hex |
+|---|---|---|---|---|---|
+| `sblue` | `#1278ff` | `sred` | `#ff3b30` | `syel` | `#ffd60a` |
+| `sgreen` | `#22d653` | `matcha` | `#8ae01f` | `deep` | `#175c33` |
+| `mint` | `#1df2bd` | `hat` | `#7a22b8` | `silver` | `#c3c8d4` |
+| `panel` | `#6ecbff` | `straw` | `#f0cf6b` | `weave` | `#c9962f` |
+| `pot` | `#c8623a` | `bloom` | `#ff7ab8` | | |
 
 ## Clawd's body
 
@@ -77,58 +107,86 @@ Sizes are fills in pixels; the outline adds 1px on each side.
 | Rocket | Ship | Twin red rockets, goggles, arms over the tanks | Hovers, flames flicker, legs dangle |
 | Scholar | Research | Mortarboard, gold glasses, open book with a red cover | Reads left to right, blinks, flips a page |
 
-## Codex and Spark
+## Codex's body
 
-Same method, 40x40 grid, outline, palette and review steps. Each family gets one shared body, as Clawd has. Their exact sizes aren't decided: add them here once approved.
+OpenAI's blue cloud companion, with a dark screen for a face. Sizes are fills, as above.
 
-- **Codex:** OpenAI's blue cloud companion, with a dark screen for a face, cyan eyes and a small body.
-- **Spark** (Antigravity; the name is a placeholder): a four-point star with a red top, yellow left, green lower left and blue for the rest. It has two small blue arms, because the points can't hold things, and it hovers.
+- **Head:** a 26x16 cloud with its top at y=11, two bumps and a notch between them. If headgear hides most of the notch, fill it in: Gamer's looked like a line on his forehead.
+- **Face:** a 16x8 `ink` screen with `cyan` eyes. They are 2x4 when open, and can be shut, half, wide, happy or a focused line.
+- **Body:** 12x8, starting 7px in from the head's left edge.
+- **Feet:** two, each 4 wide, in darker blue. They never move.
+- **Hands:** about 3x3, in body blue. Sleeves take the colour of the clothes.
+- **Bob:** only the head and headgear bob.
 
-| Role | Codex | Spark |
-|---|---|---|
-| Caffeinated | Night-shift: energy drink | Matcha: tea bowl |
-| Focus | Synth: pink keytar | Radio: headset and radio |
-| Debug | Tracer: flashlight | Probe: goggles and scanner |
-| Refactor | Janitor: broom and overalls | Satellite: solar panels and wrench |
-| Ship | Courier: red cap and parcel | Launch: rocket |
-| Research | Archivist: scroll and monocle | Astronomer: wizard hat and telescope |
+| Type | Role | Look | Idle loop |
+|---|---|---|---|
+| Night-shift | Caffeinated | Purple hoodie, energy drink, one sleepy eye | Nods, sips, then jolts awake |
+| Gamer | Focus | Green headset with a mic, white controller seen from the back | Leans with the action, then celebrates a win |
+| Tracer | Debug | Beanie, dark jacket, flashlight | Sweeps the beam and spots a bug |
+| Janitor | Refactor | Teal cap and overalls, broom held in both hands | Sweeps, leaning into each stroke |
+| Courier | Ship | Red cap, cardboard box with a label | Tosses the box and catches it |
+| Scientist | Research | Lab coat, goggles pushed up, green flask | Watches the bubbles, then it sparks |
+
+## Spark's body
+
+The Antigravity character; "Spark" is a placeholder name. A four-point star with curved-in sides.
+
+- **Star:** by default it reaches 17px sideways and 15px up and down from its centre. It may shrink to about 14x13 to make room for a large prop.
+- **Colours:** red top, yellow left, a green stripe at the lower left, and blue for the rest. Keep the eyes fully on blue where possible.
+- **Eyes:** 2x5 `ink` blocks, 8px apart.
+- **Hands:** two blue mitts, about 3x3. The star's points are not hands.
+- **Feet:** two small blue squares floating below. Pilot has none, because he is riding.
+- **Hover:** the whole body rises and falls by up to 2px, and the feet follow by half as much.
+- **Ears:** headphones don't suit this shape, because the side points are where ears would be.
+
+| Type | Role | Look | Idle loop |
+|---|---|---|---|
+| Matcha | Caffeinated | White headband, tea bowl in both hands | Hovers, then takes a long sip |
+| Boombox | Focus | Big silver boombox, happy eyes | Bounces while speakers pulse and notes rise |
+| Probe | Debug | Goggles, scanner with a mint beam | Scans up and down, then finds a bug |
+| Gardener | Refactor | Woven straw hat, potted plant, red-handled shears | Snips twice, then the plant blooms |
+| Pilot | Ship | Yellow propeller plane, goggles, red scarf | Propeller spins, scarf flaps |
+| Astronomer | Research | Purple wizard hat, gold telescope | Telescope tilts, stars twinkle |
+
+Dropped ideas, so they aren't suggested again: Synth and Archivist (Codex); Radio, Earbuds, Satellite and Launch (Spark).
 
 ## How a sprite is built
 
-The generator is `tools/art/draw.py` (Python 3 with Pillow). It is an art tool only: the game never runs it, so the zero-dependency rule still holds.
+The generator is `tools/art/draw.py` (Python 3 with Pillow). It holds the shared drawing code and Clawd; `codex.py` and `spark.py` hold the other two families. It is an art tool only: the game never runs it, so the zero-dependency rule still holds.
 
 A sprite is a stack of layers painted back to front. Rectangles are `(x, y, width, height)`.
 
 - `part(colour, *rects)` paints a shape and its 1px outline over whatever is below. Use it for bodies, clothes with edges and held props.
 - `dot(colour, *rects)` paints flat pixels with no outline. Use it for markings, eyes and effects.
-- `clawd()`, `eyes()` and `arm()` draw the shared body. The `join` setting on `arm()` reopens the outline at the shoulder, so the arm looks attached.
+- `clawd()`, `eyes()` and `arm()` draw Clawd's shared body; the `Codex` and `Spark` classes do the same for theirs. The `join` setting on `arm()` reopens the outline at the shoulder, so the arm looks attached.
 
 To make a hand hold something, paint the body, then the prop, then the arm, so the fist overlaps the prop.
 
 ### Idle loops
 
 - Each sprite function takes frame settings such as `bob`, `steam` or `pose`. `IDLE` lists `(milliseconds, settings)` for each frame, and the first frame is the still.
-- `bob` moves the character down 1 or 2px and shortens the legs to match, so the feet stay on the ground.
-- Current loops have 8 to 15 frames and last 1 to 5 seconds. Blinks last about 120ms.
+- `bob` moves Clawd down 1 or 2px and shortens the legs to match, so the feet stay on the ground.
+- Current loops have 8 to 24 frames and last 1 to 5 seconds. Blinks last about 120ms.
 - Keep movement to a pixel or two. Save bigger actions for one short moment in the loop.
 
 ### Output
 
-`python3 tools/art/draw.py` writes to `assets/sprites/clawd/`, for each type:
+`python3 tools/art/draw.py` builds all 18 and writes to `assets/sprites/<family>/`, for each type:
 
 - `<type>.1x.png`: the 40x40 still
 - `<type>.png`: the still at 16x
 - `<type>.idle.png`: all idle frames side by side, 40px each
-- `idle.json`: milliseconds per frame, for all types
+- `idle.json`: milliseconds per frame, for every type in that family
 
 Scale by whole numbers with nearest-neighbour only (`image-rendering: pixelated` in CSS).
 
 ## Review steps
 
-1. Draw the sprites, then look at them enlarged and at game size, including the frames of each loop. Fix problems before showing them.
-2. Check by script: every frame is 40x40, alpha is only 0 or 255, and standing characters stay on the ground line.
-3. Build a local HTML page showing each loop large and at game size, with Keep, Redo, notes and Copy my picks. `python3 tools/art/review_page.py` builds the current one at `art-candidates/idle.html`, which is gitignored.
-4. Maverick marks each sprite. Apply the notes and repeat until all are kept.
-5. Add any new style decision to this file.
+1. **Stills first.** Draw only the still art for a new character and get it approved. Make its idle loop after that, and review the loop the same way.
+2. Look at everything enlarged and at game size, including the frames of each loop. Fix problems before showing them.
+3. Check by script: every frame is 40x40, alpha is only 0 or 255, and standing characters stay on the ground line.
+4. Build a local HTML page showing each still or loop large and at game size, with Keep, Redo, notes and Copy my picks. `python3 tools/art/review_page.py` builds one with all 18 at `art-candidates/idle.html`, which is gitignored.
+5. Maverick marks each sprite. Apply the notes and repeat until all are kept.
+6. Add any new style decision to this file.
 
 Commit approved sprites together with the code that draws them. Before a big revision, copy the previous set into `art-candidates/` so the two can be compared.

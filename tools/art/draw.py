@@ -1,12 +1,13 @@
-# Hand-placed 40x40 Clawd sprites. Run: python3 tools/art/draw.py (needs Pillow)
-# Style guide: docs/art-style.md. Writes to assets/sprites/clawd/: <slot>.1x.png, <slot>.png (16x),
+# Shared drawing code, the Clawd sprites, and the build for all 18. Codex and Spark are in codex.py and spark.py.
+# Run: python3 tools/art/draw.py (needs Pillow)
+# Style guide: docs/art-style.md. Writes to assets/sprites/<family>/: <slot>.1x.png, <slot>.png (16x),
 # <slot>.idle.png (idle frames side by side) and idle.json (milliseconds per frame).
 # A sprite is a stack of parts. part() paints a shape plus its 1px navy outline over what is below;
 # dot() paints flat pixels with no outline. Rects are (x, y, w, h).
 import json, os
 from PIL import Image
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
-OUT = os.path.join(ROOT, 'assets', 'sprites', 'clawd')
+OUT = os.path.join(ROOT, 'assets', 'sprites')
 S = 40
 PAL = dict(
     ink='#0b0d1c', skin='#d97757', shade='#b9512a',
@@ -145,11 +146,13 @@ IDLE = dict(
     scholar=(scholar, [(450, D(dx=-1)), (450, D()), (450, D(dx=1)), (450, D(dx=-1)), (450, D()), (120, D(eyes='shut')), (400, D(dx=1)),
         (100, D(dx=1, flip=1)), (100, D(flip=2, sway=1)), (100, D(dx=-1, flip=3, sway=1))]))
 if __name__ == '__main__':
-    os.makedirs(OUT, exist_ok=True); os.chdir(OUT)
-    for n, (f, seq) in IDLE.items():
-        ims = [f(**k).im for _, k in seq]
-        ims[0].save(n + '.1x.png'); ims[0].resize((640, 640), 0).save(n + '.png')
-        W = Image.new('RGBA', (S * len(ims), S))
-        for i, im in enumerate(ims): W.paste(im, (i * S, 0))
-        W.save(n + '.idle.png')
-    json.dump({n: [ms for ms, _ in seq] for n, (f, seq) in IDLE.items()}, open('idle.json', 'w'))
+    import codex, spark
+    for family, idle in dict(clawd=IDLE, codex=codex.IDLE, spark=spark.IDLE).items():
+        out = os.path.join(OUT, family); os.makedirs(out, exist_ok=True)
+        for n, (f, seq) in idle.items():
+            ims = [f(**k).im for _, k in seq]; p = os.path.join(out, n)
+            ims[0].save(p + '.1x.png'); ims[0].resize((640, 640), 0).save(p + '.png')
+            W = Image.new('RGBA', (S * len(ims), S))
+            for i, im in enumerate(ims): W.paste(im, (i * S, 0))
+            W.save(p + '.idle.png')
+        json.dump({n: [ms for ms, _ in seq] for n, (f, seq) in idle.items()}, open(os.path.join(out, 'idle.json'), 'w'))
