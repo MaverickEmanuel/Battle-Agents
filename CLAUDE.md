@@ -16,6 +16,8 @@ Before finishing a change, run lint, test and build; CI runs the same three.
 - `server/`: Node only (HTTP server, prompt tracker, guest CLIs)
 - `shared/`: pure game logic used by both sides (agents, turns, matchups, catch, CPU)
 - `tools/`: Vite-based build scripts for `dist/`
+- `tools/art/`: Python scripts that draw the agent-family sprites into `assets/sprites/` (needs Pillow; not part of the game or CI)
+- `docs/art-style.md`: how the pixel art is made, and the approved style choices
 - `docs/build-log.md`: historical log of the original multi-agent build. Its file names predate the folders; don't treat it as instructions.
 
 ## Rules
@@ -26,4 +28,5 @@ Before finishing a change, run lint, test and build; CI runs the same three.
 - `tools/build-sound-lab.js` inlines `client/audio/{element-audio,mystic-audio,cues}.js` by stripping `import`/`export`, so those three must not import anything else.
 - `/health` returns `battle-agents-poses-5`. `Play.command` matches on it, so change both together.
 - `save.json` holds player profiles and pairing keys. Never commit or print it.
+- **Read `docs/art-style.md` before making or changing agent-family sprites** (Clawd, Codex, Spark). Claude places every pixel in code on a 40x40 grid; no image generation. Record new style decisions there.
 - Style varies by file (several are dense: 1-space indent, no semicolons). Match the file you're editing and don't reformat files you aren't otherwise changing.

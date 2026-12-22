@@ -5,6 +5,9 @@ save.json.tmp
 # Build output (npm run build): offline game, labs, sound sample
 dist/
 
+# Art candidates awaiting review (approved sprites get committed elsewhere)
+art-candidates/
+
 # OS & editor files
 .DS_Store
 Thumbs.db
