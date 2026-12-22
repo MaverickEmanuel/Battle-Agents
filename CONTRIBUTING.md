@@ -1,0 +1,54 @@
+# Contributing
+
+How to set up, test and share changes. For how the code fits together, read [docs/architecture.md](docs/architecture.md). Before touching sprites, read [docs/art-style.md](docs/art-style.md).
+
+## Set up
+
+You need Node.js 22 or newer.
+
+```bash
+git clone https://github.com/MaverickEmanuel/Battle-Agents.git
+cd Battle-Agents
+npm install   # only for linting, building and the dev server
+```
+
+## Run it without touching your real progress
+
+`npm start` creates `save.json` and starts counting your real Claude Code, Codex and Antigravity use. While developing, use a throwaway save instead:
+
+```bash
+SAVE=/tmp/battle-test.json TEST_GAME=1 PORT=4400 npm start
+```
+
+- `SAVE`: which save file to use
+- `TEST_GAME=1`: don't read your real usage logs
+- `PORT`: stay clear of a real game on 4321
+
+For hot reload, leave that running and start Vite in a second terminal with the same port: `PORT=4400 npm run dev`.
+
+`save.json` holds pairing keys. Never commit it, paste it into an issue or share it.
+
+## Check your change
+
+CI runs these on every pull request:
+
+```bash
+npm run lint
+npm test
+npm run build
+```
+
+Also open the page you changed in a browser. For attacks, `dist/attack-lab.html` plays all 54 with a timeline and slow motion.
+
+## Share your change
+
+Work is tracked on the board under the repo's [Projects tab](https://github.com/MaverickEmanuel/Battle-Agents/projects). Each card is a GitHub issue.
+
+1. Pick a card from **Ready**, assign yourself and move it to **In progress**. If someone is already assigned, talk to them first.
+2. Branch from an up-to-date `main`, for example `git switch -c 12-safari-check`.
+3. Open a pull request with `Closes #12` in the description. Keep it to one card.
+4. Merge it yourself once CI passes, then check that the card is in **Done**.
+
+Columns: **Backlog** (not decided or not ready), **Ready** (clear enough to start), **In progress**, **Done**.
+
+If you use a coding agent, it reads its instructions from [CLAUDE.md](CLAUDE.md).

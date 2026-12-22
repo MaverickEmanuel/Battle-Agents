@@ -1,6 +1,6 @@
 // Entry point for the Attack Lab: every attack, from either side, alone, into a shield or as a Fork.
 import {agents,agent,FAMILIES} from '../../shared/agents.js'
-import {apply,guardOf,newPlayer} from '../../shared/turns.js'
+import {demoTurn} from '../art/demo.js'
 import {createArena} from '../art/arena.js'
 import {draw} from '../art/field.js'
 import {mini} from '../art/minis.js'
@@ -10,17 +10,7 @@ let current='barista',move=1,running=false
 draw($('canvas'))
 bindVolume()
 const arena=createArena($('.scene'),$('canvas'))
-// A stand-in from another family, as on the review pages.
-const target=()=>agent(current).family==='codex'?'hardhat':'courier'
-function turn(){
- const mode=$('#mode').value,far={...newPlayer(null,target()),hp:100},near=newPlayer(null,current)
- let m=move
- if(mode==='shield'&&m!==2)far.guard=guardOf(far.a)
- if(mode==='fork'&&m===1){near.a=target();near.fork=current;far.a=agents.find(a=>a.id!==current&&a.id!==near.a).id;m=3}
- const chars=[near.a,far.a],guards=[false,!!far.guard],side=+$('#side').checked
- if(side){chars.reverse();guards.reverse()}
- return {side,chars,guards,ev:apply(near,far,m)}
-}
+const turn=()=>demoTurn(current,move,{mode:$('#mode').value,side:+$('#side').checked})
 function render(){
  const x=agent(current)
  $('#controls').innerHTML=x.moves.map((m,i)=>'<button data-move="'+i+'" class="'+(i===move?'gold':'')+'">'+m.name+'</button>').join('')

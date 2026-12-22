@@ -11,12 +11,20 @@ Retro pixel-art creature battler. 18 fighters in three families (Claude, Codex, 
 
 Before finishing a change, run lint, test and build; CI runs the same three.
 
+## Working together
+More than one person works on this, each with their own coding agents. The board is under the repo's Projects tab (https://github.com/MaverickEmanuel/Battle-Agents/projects), and every card is a GitHub issue. `CONTRIBUTING.md` has the full steps.
+- Before starting, look for an existing issue (`gh issue list`). If someone else is assigned, tell the user before going on.
+- When starting on an issue, assign the user and move its card to In progress.
+- Work on a branch and open a PR with `Closes #<number>`. Don't push to `main`.
+- Ask the user before creating or closing issues. The repo is public.
+
 ## Layout
-- `client/`: browser game, plain ES modules (`art/`, `audio/`, `fx/`, `labs/`)
+- `client/`: browser game, plain ES modules (`art/`, `audio/`, `fx/`, `labs/`). Four pages in one `index.html`, chosen by the address hash
 - `server/`: Node only (HTTP server, saves, usage tracker, guest CLIs)
 - `shared/`: pure game logic used by both sides (agents, turns, matchups, achievements, CPU)
 - `tools/`: Vite-based build scripts for `dist/`
 - `tools/art/`: Python scripts that draw the agent-family sprites into `assets/sprites/` (needs Pillow; not part of the game or CI)
+- `docs/architecture.md`: how a turn, tracking, pages and saves work, plus recipes for common changes
 - `docs/art-style.md`: how the pixel art is made, and the approved style choices
 - `docs/build-log.md`: historical log of the original multi-agent build. Its file names predate the folders; don't treat it as instructions.
 
@@ -30,6 +38,7 @@ Before finishing a change, run lint, test and build; CI runs the same three.
 - `dist/battle-agents.html` is built with `OFFLINE_BUILD=true`, which switches `client/app.js` to the in-browser `practice.js` engine instead of `/api`.
 - `tools/build-sound-lab.js` inlines `client/audio/{element-audio,mystic-audio,cues}.js` by stripping `import`/`export`, so those three must not import anything else.
 - `/health` returns `battle-agents-v2`. `Play.command` matches on it, so change both together.
+- Tool logs have no documented format. Before changing a parser in `server/tracker.js` or `server/antigravity.js`, check the field names in real local logs (never print prompt text), and make test rows match them.
 - `save.json` holds player profiles and pairing keys. Never commit or print it. To test, run with `SAVE` set to a temporary file, `TEST_GAME=1` (no tracking of real logs) and another `PORT`. Old saves are backed up to `save.json.v1-backup` before upgrading.
 - **Read `docs/art-style.md` before making or changing agent-family sprites** (Clawd, Codex, Spark). Claude places every pixel in code on a 40x40 grid; no image generation. Record new style decisions there.
 - Style varies by file (several are dense: 1-space indent, no semicolons). Match the file you're editing and don't reformat files you aren't otherwise changing.

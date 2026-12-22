@@ -4,8 +4,8 @@ on:
   push:
     branches: [main]
     paths-ignore: ['**.md', 'docs/**', 'assets/**', 'LICENSE']
+  # Every pull request runs this, even docs-only ones: main requires it before merging.
   pull_request:
-    paths-ignore: ['**.md', 'docs/**', 'assets/**', 'LICENSE']
 
 # A newer push to the same branch cancels the run still in progress.
 concurrency:

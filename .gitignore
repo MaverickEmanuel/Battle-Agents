@@ -8,6 +8,9 @@ dist/
 # Art candidates awaiting review (approved sprites get committed elsewhere)
 art-candidates/
 
+# Private planning notes
+TEMP-*.md
+
 # OS & editor files
 .DS_Store
 Thumbs.db

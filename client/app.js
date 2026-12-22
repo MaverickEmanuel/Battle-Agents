@@ -5,7 +5,10 @@ const music=createAudio()
 import {cue,quiet,bindVolume,SOUNDS} from './audio/cues.js'
 bindVolume(value=>{music.volume=value})
 import {agents,agent,FAMILIES,STARTERS} from '../shared/agents.js'
-import {achievements,elementsLeft,hasAgent,owned,TOOLS,unlockFor} from '../shared/achievements.js'
+import {achievements,elementsLeft,hasAgent,owned,TOOLS} from '../shared/achievements.js'
+import {amount,bar,progress,tag} from './ui.js'
+import {createAgentsPage} from './agents-page.js'
+import {createLanding} from './landing.js'
 import {mini} from './art/minis.js'
 import {createArena} from './art/arena.js'
 import {draw} from './art/field.js'
@@ -26,21 +29,29 @@ const btn=(act,label,cls='')=>'<button class="'+cls+'" data-do="'+act+'">'+icon(
 let musicStarted=false,state,selected=STARTERS[0],busy=false,sound=localStorage.getItem('mute')!=='1',timer,offline=false
 let difficulty=localStorage.getItem('leagueDiff')||'rival',cpuPick='auto'
 if(!['spar','rival','boss'].includes(difficulty))difficulty='rival'
-draw($('canvas'))
-const vfx=createVfx($('.scene'))
-const arena=createArena($('.scene'),$('canvas'))
+const scene=$('#arena-view .scene'),field=$('#arena-view canvas')
+draw(field)
+const vfx=createVfx(scene)
+const arena=createArena(scene,field)
 $('#board').innerHTML=icon('board')+'Leaderboard'
 const has=(me,id)=>practiceMode||hasAgent(me,id)
 const roster=me=>practiceMode?agents.map(a=>a.id):owned(me)
-const tag=id=>{const f=agent(id).family;return '<span class="family '+f+'">'+FAMILIES[f].name+'</span>'}
-const amount=(n,unit)=>unit!=='tokens'?String(n):n>=1e9?+(n/1e9).toFixed(2)+'B':n>=1e6?+(n/1e6).toFixed(1)+'M':n>=1e3?Math.round(n/1e3)+'K':String(n)
 const titleOf=t=>{const a=achievements.find(x=>x.id===t);return a?' <i class="earned-title">'+a.name+'</i>':''}
-function progress(me,a){
- const done=!!me.earned[a.id],value=done?a.goal:Math.min(a.goal,a.value(me.progress))
- return {done,part:value/a.goal,text:amount(value,a.unit)+' / '+amount(a.goal,a.unit)}
-}
-const bar=(part,label)=>'<span class="bar" role="img" aria-label="'+label+'"><i style="width:'+Math.floor(part*100)+'%"></i></span>'
 function play(...args){if(sound)cue(...args)}
+// The sounds of one attack. answerType: the element of whoever is being attacked.
+const soundsFor=(ev,answerType)=>{
+ const thud=()=>{if(sound)music.hit({eff:ev.eff})}
+ return {
+  raise:()=>play(8),
+  launch:()=>play(SOUNDS[agent(ev.source).type],ev.move===1),
+  hit(){if(ev.shield)play(8);else thud()},
+  answer:()=>play(SOUNDS[answerType]),
+  counter:thud
+ }
+}
+const landing=createLanding($('#home'))
+const dex=createAgentsPage($('#agents-view'),{has,sounds:soundsFor})
+if(practiceMode)$('.hero-note').textContent='Solo practice · All 18 agents unlocked'
 function invite(g){return state.url+'/?room='+g.code}
 function toast(msg){
  const el=$('output');el.textContent=msg;el.hidden=false;clearTimeout(timer);timer=setTimeout(()=>el.hidden=true,3200)
@@ -60,13 +71,12 @@ function eventBadges(ev){
  return html
 }
 function renderCards(me,g,current,foeAgent){
- $('#cards').innerHTML=agents.map(x=>{
- const locked=!has(me,x.id),goal=locked&&unlockFor(x.id),p=goal&&progress(me,goal)
+ const mine=roster(me)
+ $('#cards').innerHTML=mine.map(agent).map(x=>{
  const rel=typeMatchup(x.type,foeAgent.type).label
- const badge=locked?bar(p.part,p.text)+'<span class="need">'+(goal.unit?amount(goal.goal,goal.unit)+' tokens':goal.id.endsWith('days')?'7 days used':'Win the Gauntlet')+'</span>'
-  :g?'':'<span class="rating '+rel+'">'+(rel==='normal'?'Neutral':BONUS[rel]+' damage')+'</span>'
- return '<button data-do="card:'+x.id+'" style="--tint:'+FAMILIES[x.family].tint+'" class="card '+(locked?'locked':x.id===current?'selected':'')+'">'+mini(x.id,{asleep:locked})+'<b>'+x.name+'</b>'+tag(x.id)+'<small>'+x.type+(locked?'':' · SPD '+x.speed)+'</small>'+badge+'</button>'
- }).join('')
+ const badge=g?'':'<span class="rating '+rel+'">'+(rel==='normal'?'Neutral':BONUS[rel]+' damage')+'</span>'
+ return '<button data-do="card:'+x.id+'" style="--tint:'+FAMILIES[x.family].tint+'" class="card '+(x.id===current?'selected':'')+'">'+mini(x.id)+'<b>'+x.name+'</b>'+tag(x.id)+'<small>'+x.type+' · SPD '+x.speed+'</small>'+badge+'</button>'
+ }).join('')+(mine.length<agents.length?'<button data-do="view:agents" class="card more"><b>'+(agents.length-mine.length)+' more</b><small>See every agent and how to unlock it</small></button>':'')
 }
 function render(drop=-1){
  const {me,game:g}=state
@@ -145,6 +155,7 @@ function render(drop=-1){
   $('section').append(log)
  }
  renderProgress()
+ dex.render(state)
 }
 function highlight(side){
  document.querySelectorAll('.hud').forEach((el,i)=>el.classList.toggle('active',i===side))
@@ -166,17 +177,15 @@ async function animateMove(g,ev){
  let landed=false,answered=false
  const land=()=>{landed=true;vfx.impact(side,ev);changeHp(far,-ev.dmg)}
  const hitBack=()=>{answered=true;vfx.impact(far,{dmg:ev.counter.dmg,heal:ev.counter.heal,eff:'normal'});changeHp(side,-ev.counter.dmg);changeHp(far,ev.counter.heal)}
- const thud=()=>{if(sound)music.hit({eff:ev.eff})}
+ const sounds=soundsFor(ev,answer.type)
  try{
   await arena.play(side,ev,{
-   raise:()=>play(8),
-   launch:()=>play(SOUNDS[ev.type],ev.move===1),
+   ...sounds,
    hit(last){
     if(last)land()
-    if(ev.shield)play(8);else thud()
+    sounds.hit()
    },
-   answer:()=>play(SOUNDS[answer.type]),
-   counter(){hitBack();thud()}
+   counter(){hitBack();sounds.counter()}
   })
  }catch(error){console.warn('Could not play the attack.',error)}
  // Whatever happens to the picture, the numbers must be right.
@@ -186,22 +195,24 @@ async function animateMove(g,ev){
 const soloPayload=()=>({a:selected,difficulty,cpu:nextCpu(selected,state.me.streak)})
 // Tells the player about new achievements once, including any earned while the page was closed.
 const news=[]
-function noticeEarned(me){
+function seenNews(){
  let seen
  try{seen=JSON.parse(localStorage.getItem('seenAchievements'))}catch{/* unreadable: treat as none */}
- seen=Array.isArray(seen)?seen:[]
- const fresh=achievements.filter(a=>me.earned[a.id]&&!seen.includes(a.id))
- if(!fresh.length)return
- news.push(...fresh)
- localStorage.setItem('seenAchievements',JSON.stringify([...seen,...fresh.map(a=>a.id)]))
+ return Array.isArray(seen)?seen:[]
+}
+function noticeEarned(me){
+ const seen=seenNews()
+ news.push(...achievements.filter(a=>me.earned[a.id]&&!seen.includes(a.id)&&!news.includes(a)))
 }
 function showNews(){
  const g=state?.game
- if(!news.length||dialog.open||busy||(g&&g.p.length===2&&g.winner==null))return
+ if(!news.length||dialog.open||busy||!shown||shown==='home'||(g&&g.p.length===2&&g.winner==null))return
  const items=news.splice(0),won=items.filter(a=>a.agent)
+ localStorage.setItem('seenAchievements',JSON.stringify([...seenNews(),...items.map(a=>a.id)]))
  play(12);vfx.playUnlock()
  modal(won.length?(won.length>1?won.length+' new agents!':'New agent!'):'Achievement earned!',
   won.map(a=>'<div class="unlocked">'+mini(a.agent)+'<b>'+agent(a.agent).name+'</b>'+tag(a.agent)+'<small>'+a.name+'</small></div>').join('')
+  +(won.length?btn('agent:'+won[0].agent,'See '+agent(won[0].agent).name+' in action'):'')
   +(items.length>won.length?'<p>'+items.filter(a=>!a.agent).map(a=>'<b>'+a.name+'</b> · '+a.rule).join('<br>')+'</p><p>Wear it as a title from your player badge.</p>':'')+btn('ok','Nice','gold'))
 }
 function renderProgress(){
@@ -221,11 +232,31 @@ function renderProgress(){
  const page=$('#progress')
  if(page.shown!==html){page.innerHTML=html;page.shown=html}
 }
-function show(view){
- $('#arena-view').hidden=view!=='arena'
- $('#progress').hidden=view!=='progress'
- for(const k of ['arena','progress'])$('[data-do="view:'+k+'"]').setAttribute('aria-pressed',k===view)
+// The address says which page is open, so Back, refresh and links to one agent all work.
+const pages={home:'#home',arena:'#arena-view',agents:'#agents-view',progress:'#progress'}
+let shown=null
+function route(){
+ const [name,id]=location.hash.slice(1).split('/'),view=Object.hasOwn(pages,name)?name:'home'
+ if(view==='agents'&&id)dex.choose(id)
+ if(view===shown){
+  if(view==='agents')scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})
+  return
+ }
+ if(shown==='home')landing.stop()
+ if(shown==='agents')dex.stop()
+ shown=view
+ for(const [k,page] of Object.entries(pages))$(page).hidden=k!==view
+ document.body.classList.toggle('at-home',view==='home')
+ for(const k of ['arena','agents','progress'])$('[data-do="view:'+k+'"]').setAttribute('aria-pressed',k===view)
+ if(view==='home')landing.start()
+ if(view==='agents')dex.layout()
  arena.layout()
+ scrollTo(0,0)
+ showNews()
+}
+function go(view){
+ if(location.hash.slice(1)===view)route()
+ else location.hash=view
 }
 async function call(act='state',data={}){
  if(busy){if(act!=='state')setTimeout(()=>call(act,data),120);return}
@@ -248,9 +279,11 @@ async function call(act='state',data={}){
  if(g&&!g.solo&&g.p.length===2&&state?.game?.p.length!==2)play(11)
  noticeEarned(v.me)
  const room=new URLSearchParams(location.search).get('room')
+ // Someone in a duel goes straight back to it.
+ if(!state&&g&&!location.hash)history.replaceState(null,'','#arena')
  if(!state&&!g&&/^[0-9a-f]{6}$/i.test(room)){
  modal('Join room '+room,'<p>Choose your fighter</p><input type=hidden value="'+room+'">'+roster(v.me).map((id,i)=>btn('pick:'+id,mini(id)+'<span>'+agent(id).name+'</span>','swap-choice'+(i?'':' gold'))).join('')+'<p class=error></p>')
- history.replaceState(null,'','/')
+ history.replaceState(null,'','/#arena')
  }
  const changed=g&&state?.game?.code===g.code?g.p.findIndex((p,i)=>state.game.p[i]&&p.a!==state.game.p[i].a):-1
  if(act==='switch')selected=g.p[g.i].a
@@ -264,10 +297,11 @@ async function call(act='state',data={}){
  if(act!=='state')dialog.close()
  }catch(e){if(act==='state'){offline=true;toast('Reconnecting… Check that Play.command is running.')}else if(dialog.open&&$('#content p.error'))$('#content p.error').textContent=e.message;else toast(e.message)}
  finally{busy=false}
+ if(!shown)route()
  showNews()
 }
 document.addEventListener('click',e=>{
- const k=e.target.closest('button')?.dataset.do
+ const el=e.target.closest('button,a[href^="#"]'),k=el?.dataset.do||(el?.href?'link':'')
  if(!state||!k||busy&&k.startsWith("move"))return
  const {me,board,game:g}=state
  if(k==='music'){music.toggleMusic();render()}
@@ -280,7 +314,12 @@ document.addEventListener('click',e=>{
  if(navigator.clipboard)navigator.clipboard.writeText(invite(g)).then(()=>toast('Invite copied'),fallback)
  else fallback()
  }
- if(k.startsWith('view:'))show(k.slice(5))
+ if(k.startsWith('view:'))go(k.slice(5))
+ if(k.startsWith('agent:')){dialog.close();go('agents/'+k.slice(6))}
+ if(k.startsWith('dexmove:'))dex.play(+k.slice(8))
+ if(k.startsWith('dexmode:'))dex.setMode(k.slice(8))
+ if(k.startsWith('use:')&&!g){selected=k.slice(4);render();go('arena');toast(agent(selected).name+' is ready to fight')}
+ if(k.startsWith('versus:')&&!g){cpuPick=k.slice(7);render();go('arena');toast('Opponent: '+agent(cpuPick).name+'. Pick your fighter, then start a Solo Battle.')}
  if(k.startsWith('pick:'))call('join',{code:$('#content input').value.toUpperCase(),a:k.slice(5)})
  if(k.startsWith('quickjoin:'))call('join',{code:k.slice(10),a:selected})
  if(k==='types')modal('Element guide','<p>Quick and power attacks do '+BONUS.super+' against an element you beat and '+BONUS.resist+' against one that beats you. Each element also has its own strength.</p><div class="guide">'+TYPES.map(t=>{
@@ -310,21 +349,29 @@ document.addEventListener('click',e=>{
  if(k==='leave')call('leave',{code:g.code})
  if(k.startsWith('move'))call('attack',{m:+k.slice(4),round:g.round,code:g.code})
  if(k.startsWith('card:')){
- const x=agent(k.slice(5)),locked=!has(me,x.id)
- if(!g&&!locked){selected=x.id;render()}
- const hints=getMatchupHints(x.type),goal=locked&&unlockFor(x.id),p=goal&&progress(me,goal)
- const canSwap=!locked&&g&&g.turn===g.i&&g.p.length===2&&g.winner==null&&!g.p[g.i].switched&&g.p[g.i].a!==x.id
- modal(x.name+' / '+x.type,'<div class="preview'+(locked?' locked':'')+'">'+mini(x.id,{asleep:locked})+'</div>'
-  +(locked?'<div class="goal"><b>To unlock:</b> '+goal.rule+bar(p.part,p.text)+'<small>'+p.text+'</small></div>':'')
+ const x=agent(k.slice(5))
+ if(!g){selected=x.id;render()}
+ const hints=getMatchupHints(x.type)
+ const canSwap=g&&g.turn===g.i&&g.p.length===2&&g.winner==null&&!g.p[g.i].switched&&g.p[g.i].a!==x.id
+ modal(x.name+' / '+x.type,'<div class="preview">'+mini(x.id)+'</div>'
   +'<div class="type-hints">'+tag(x.id)+'<span class="tag super">Beats '+hints.strong.join(', ')+'</span><span class="tag resist">Weak to '+hints.weak.join(', ')+'</span><span class="tag counter">SPD '+x.speed+'</span></div>'
   +'<p><b>'+x.type+':</b> '+PASSIVES[x.type].text+'</p>'
   +x.moves.map((m,i)=>'<p>'+m.name+' · '+(i===2?'blocks '+guardOf(x.id)+', then hits back for '+m.d:m.d+' damage')+(m.cd?' · '+m.cd+'-turn recharge':'')+'</p>').join('')
-  +(canSwap?btn('swap','Switch agent','gold'):btn('ok',g||locked?'Close':'Selected','gold')))
+  +(canSwap?btn('swap','Switch agent','gold'):btn('ok',g?'Close':'Selected','gold'))+(g?'':btn('agent:'+x.id,'See its attacks')))
  }
  if(k==='ok')dialog.close()
 })
 document.addEventListener('keydown',e=>{
- if(!state||dialog.open||$('#arena-view').hidden||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName))return
+ if(!state||dialog.open||e.metaKey||e.ctrlKey||e.altKey||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName))return
+ if(shown==='home'&&e.key==='Enter'&&!/^(A|BUTTON)$/.test(document.activeElement?.tagName)){
+  e.preventDefault()
+  return $('#play').click()
+ }
+ if(shown==='agents'){
+  if(['1','2','3'].includes(e.key))dex.play(+e.key-1)
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight')go('agents/'+dex.step(e.key==='ArrowLeft'?-1:1))
+ }
+ if(shown!=='arena')return
  const g=state.game
  if(g&&g.winner==null&&g.p.length===2&&g.turn===g.i&&!busy&&['1','2','3'].includes(e.key)){
   const m=Number(e.key)-1
@@ -336,6 +383,7 @@ document.addEventListener('keydown',e=>{
 })
 $('#close').onclick=()=>dialog.close()
 dialog.addEventListener('close',showNews)
+addEventListener('hashchange',route)
 call()
 setInterval(()=>{
  const g=state?.game

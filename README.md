@@ -46,14 +46,26 @@
 <table>
   <tr>
     <td width="50%" align="center">
-      <img src="assets/screenshot-lobby.png" alt="Battle Agents lobby with the arena and the roster" width="100%" />
+      <img src="assets/screenshot-lobby.png" alt="Battle Agents lobby with the arena and the agents you own" width="100%" />
       <br />
-      <sub><strong>Battle Arena &amp; Roster</strong> — Pick your fighter, check the matchup, and see how close each locked agent is.</sub>
+      <sub><strong>Battle Arena &amp; Roster</strong> — Pick your fighter, check the matchup and choose an opponent.</sub>
     </td>
     <td width="50%" align="center">
       <img src="assets/screenshot-battle.png" alt="A battle in progress with a Fork ready to use" width="100%" />
       <br />
       <sub><strong>Live Tactical HUD</strong> — Damage previews, shields, recharge timers, one switch per duel, and a Fork ready to fire.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="assets/screenshot-agents.png" alt="The Agents page playing Scientist's Chain Reaction" width="100%" />
+      <br />
+      <sub><strong>Agents</strong> — See all 18, locked or not. Play any attack on its own, into a shield or as a Fork.</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="assets/screenshot-landing.png" alt="The landing page with two agents battling behind the Play button" width="100%" />
+      <br />
+      <sub><strong>Landing Page</strong> — A live battle, how it works, and one big Play button.</sub>
     </td>
   </tr>
 </table>
@@ -62,23 +74,9 @@
 
 ## ⚡ Quick Start
 
-Play in **3 seconds** with zero installation, or launch the full Node.js server to unlock agents and duel over Wi-Fi.
+Run the game server to unlock agents and duel over Wi-Fi, or build a single offline file for solo practice.
 
-### 🕹️ Option 1 — Offline Solo Practice (single HTML file)
-
-```bash
-git clone https://github.com/MaverickEmanuel/Battle-Agents.git
-cd Battle-Agents
-npm install && npm run build
-open dist/battle-agents.html   # or double-click it
-```
-
-The build produces one self-contained file that runs in Chrome, Safari, or Firefox with no server.
-
-- All **18 agents** are unlocked for solo practice.
-- Practice scores persist for your browser session without touching your main save.
-
-### 🚀 Option 2 — Full Mode (Unlocks + LAN Wi-Fi Multiplayer)
+### 🚀 Option 1 — Full Mode (Unlocks + LAN Wi-Fi Multiplayer)
 
 Requires **Node.js 22+**. The game server has zero runtime npm packages, so there is nothing to install to play.
 
@@ -91,9 +89,23 @@ npm start
 > **macOS shortcut:** Double-click [`Play.command`](Play.command) to launch the server automatically and keep the terminal window open.
 
 Then open **`http://127.0.0.1:4321`** in your browser:
-1. Click your player badge in the top-right to set your callsign.
-2. Start with **Barista**, **Tracer** and **Astronomer**, one from each family. Keep coding to unlock the other 15.
+1. Press **Play**, then click your player badge in the top-right to set your callsign.
+2. Start with **Barista**, **Tracer** and **Astronomer**, one from each family. Keep coding to unlock the other 15, and watch all their attacks on the **Agents** page.
 3. Battle the CPU (`+10 pts` per win) or click **Create Room** to challenge anyone on the same Wi-Fi (`+30 pts` per win).
+
+### 🕹️ Option 2 — Offline Solo Practice (single HTML file)
+
+```bash
+git clone https://github.com/MaverickEmanuel/Battle-Agents.git
+cd Battle-Agents
+npm install && npm run build
+open dist/battle-agents.html   # or double-click it
+```
+
+The build needs npm packages, but it produces one self-contained file that runs in Chrome, Safari, or Firefox with no server.
+
+- All **18 agents** are unlocked for solo practice.
+- Practice scores persist for your browser session without touching your main save.
 
 ---
 
@@ -115,7 +127,7 @@ Another 22 achievements cover total tokens, habits and battles. Wear any of them
 | :--- | :--- |
 | **Codex** | `~/.codex/sessions/**/*.jsonl` |
 | **Claude Code** | `~/.claude/history.jsonl` (prompts) and `~/.claude/projects/**/*.jsonl` (tokens) |
-| **Antigravity** | `~/.gemini/antigravity-cli/brain/*/.system_generated/logs/transcript.jsonl` |
+| **Antigravity** | `~/.gemini/antigravity-cli/brain/*/.system_generated/logs/transcript.jsonl` (command line) and the same path under `~/.gemini/antigravity/` (desktop app) |
 
 - **Counting starts at zero** the first time this version runs. After that, it catches up on what you did while the game was closed.
 - **Tokens include cache reads**, so they add up faster than you might expect.
@@ -203,7 +215,7 @@ Everyone starts at **100 HP**. Quick attacks never need to recharge.
 - **👻 Fork:** Block a power attack and you can Fork it on your next turn. A ghost of the agent you blocked steps out and performs its own power move, with its original element.
 - **🔄 One free switch per duel:** Swap to any agent you own to fix a bad matchup. Your HP, shield, recharge and turn carry over.
 - **🤖 Three CPU levels:** `Spar` makes beginner mistakes, `Rival` reads two turns ahead and `Boss` reads four. The Gauntlet Ladder brings a new element every fight.
-- **⌨️ Keyboard:** `1`, `2` and `3` use your moves. `Enter` starts a duel or a rematch.
+- **⌨️ Keyboard:** `1`, `2` and `3` use your moves. `Enter` starts a duel or a rematch. On the Agents page, the arrow keys change agent.
 
 ### Six Elements
 
@@ -279,9 +291,10 @@ Built entirely from scratch using **Node.js 22 built-ins**, **Vanilla ES Modules
 Battle-Agents/
 ├── client/                # Browser game (plain ES modules, no framework)
 │   ├── index.html, style.css, bits.ttf
-│   ├── app.js             # Screens, turns, dialogs and hotkeys
+│   ├── app.js             # State, the Arena and Progress pages, dialogs and hotkeys
+│   ├── landing.js, agents-page.js, ui.js  # The other two pages, and shared HTML helpers
 │   ├── practice.js        # Offline solo engine used by the standalone build
-│   ├── art/               # sheets.js (loads the sprites), arena.js (the two fighters), minis.js (cards), field.js (valley)
+│   ├── art/               # sheets.js (loads the sprites), arena.js (the two fighters), minis.js (cards), field.js (valley), demo.js (single moves)
 │   ├── audio/             # audio.js (chiptune BGM), cues.js + *-audio.js (per-element SFX)
 │   ├── fx/                # attacks.js (plays the 54 attacks), vfx.js (ambience, damage numbers, fireworks)
 │   └── labs/              # Entry points for Attack Lab and Art Review
@@ -298,7 +311,7 @@ Battle-Agents/
 │   └── cpu.js             # CPU opponents and the Gauntlet Ladder
 ├── tools/                 # Build scripts (Vite) that write the standalone pages to dist/
 │   └── art/               # Python scripts that draw the sprites
-├── docs/                  # Art style guide, and the log of the original build
+├── docs/                  # Architecture, art style guide, and the log of the original build
 ├── assets/                # README banner, demo GIF, screenshots, roster & sprites
 └── *.test.js              # node:test tests, beside the code they cover
 ```
@@ -333,6 +346,8 @@ npm test
 | `npm run dev` | Vite dev server with hot reload; proxies the API and sprites to `npm start` |
 | `npm run lint` | ESLint |
 | `npm run build` | Build the standalone pages into `dist/` |
+
+Want to help? [`CONTRIBUTING.md`](CONTRIBUTING.md) covers setup, safe testing and pull requests, and [`docs/architecture.md`](docs/architecture.md) explains how it all fits together.
 
 <div align="center">
 

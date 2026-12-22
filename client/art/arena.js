@@ -10,7 +10,7 @@ export function createArena(scene,field){
  scene.append(canvas)
  const calm=matchMedia('(prefers-reduced-motion: reduce)')
  const sides=[{id:null,guard:false},{id:null,guard:false}]
- let left=0,top=0,turn=null
+ let left=0,top=0,turn=null,serial=0
 
  // Every sprite pixel covers a whole number of screen pixels.
  function layout(){
@@ -99,7 +99,7 @@ export function createArena(scene,field){
  requestAnimationFrame(function tick(now){
   if(stopped)return
   if(turn&&!turn.held)turn.step(now)
-  draw(now)
+  if(scene.clientWidth)draw(now)
   requestAnimationFrame(tick)
  })
 
@@ -119,8 +119,10 @@ export function createArena(scene,field){
   return {ev,side,move,pic,shield,plan:planTurn(ev,move,shield),t:0}
  }
  // Plays one turn from start to finish. on: {raise, launch, hit(last), answer, counter}, each called as it happens.
+ // Resolves to false if release() stopped it early.
  async function play(side,ev,on={},{slow=1}={}){
-  const next=await prepare(side,ev),{plan}=next,me=sides[side],foe=sides[1-side]
+  const mine=serial,next=await prepare(side,ev),{plan}=next,me=sides[side],foe=sides[1-side]
+  if(mine!==serial)return false
   const cues=[]
   if(plan.kind==='raise')cues.push([0,()=>on.raise?.()])
   else{
@@ -130,9 +132,10 @@ export function createArena(scene,field){
   }
   cues.sort((a,b)=>a[0]-b[0])
   const quiet=calm.matches,scale=quiet?(plan.counterAt!=null?760:460)/plan.end:slow
-  await new Promise(done=>{
+  const finished=await new Promise(done=>{
    let start=null,wait=null
-   const finish=()=>{clearInterval(wait);if(turn===next){turn=null;done()}}
+   const finish=()=>{clearInterval(wait);if(turn===next){turn=null;done(true)}}
+   next.stop=()=>{clearInterval(wait);done(false)}
    next.step=now=>{
     start??=now
     next.t=Math.min(plan.end,(now-start)/scale)
@@ -144,9 +147,11 @@ export function createArena(scene,field){
    // Hidden tabs get no animation frames. Keep the duel moving there too.
    wait=setInterval(()=>{if(document.hidden)next.step(performance.now())},200)
   })
+  if(!finished)return false
   if(ev.move===2){me.guard=true;me.since=0}
   else if(me.guard)me.since=performance.now()
   if(ev.shield)foe.guard=false
+  return true
  }
  // Freezes one moment of a turn, for the Attack Lab.
  async function hold(side,ev,at){
@@ -154,5 +159,5 @@ export function createArena(scene,field){
   turn={...next,held:true,t:at*next.plan.end}
   return next.plan
  }
- return {set,play,hold,release(){turn=null},layout,destroy(){stopped=true;canvas.remove()}}
+ return {set,play,hold,release(){serial++;turn?.stop?.();turn=null},layout,destroy(){stopped=true;canvas.remove()}}
 }

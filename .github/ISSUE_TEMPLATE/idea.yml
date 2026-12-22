@@ -1,0 +1,14 @@
+name: Idea or task
+description: Something to build, change or look into
+labels: [enhancement]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What should be different for players or developers?
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: How will we know it's done?
