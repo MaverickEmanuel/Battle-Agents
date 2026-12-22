@@ -2,7 +2,12 @@ import { readdirSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 // Finds and reads Antigravity's local transcripts.
-export function antigravityPromptFiles(root = join(homedir(), '.gemini', 'antigravity-cli', 'brain')) {
+// The command line tool and the desktop app keep the same kind of log in separate folders.
+export function antigravityRoots(home = process.env.ANTIGRAVITY_HOME) {
+  const homes = home ? [home] : ['antigravity-cli', 'antigravity'].map(name => join(homedir(), '.gemini', name))
+  return homes.map(dir => join(dir, 'brain'))
+}
+export function antigravityPromptFiles(root) {
   try {
     const files = []
     for (const entry of readdirSync(root, { withFileTypes: true })) {
@@ -49,12 +54,16 @@ export function parseAntigravityPrompt(row, startTs = 0) {
   const type = typeof row.type === 'string' ? row.type.toUpperCase() : ''
   const role = typeof row.role === 'string' ? row.role.toLowerCase() : ''
 
-  if (source && source !== 'USER') return null
+  // Real logs say USER_EXPLICIT. Older ones may say USER.
+  const byUser = source === 'USER' || source === 'USER_EXPLICIT'
+  if (source && !byUser) return null
   if (IGNORED_TYPES.has(type)) return null
-  const isUser = source === 'USER' || type === 'USER_INPUT' || (!source && role === 'user')
+  const isUser = byUser || type === 'USER_INPUT' || (!source && role === 'user')
   if (!isUser) return null
 
-  const text = extractPromptText(row).trim()
+  // What the person typed sits inside <USER_REQUEST>, followed by details the app adds.
+  const raw = extractPromptText(row)
+  const text = (raw.match(/^\s*<USER_REQUEST>([\s\S]*?)<\/USER_REQUEST>/)?.[1] ?? raw).trim()
   if (!text || text.startsWith('/') || SYSTEM_WRAPPER_RE.test(text)) return null
 
   const ts = parseTimestamp(row.created_at ?? row.timestamp ?? row.ts)

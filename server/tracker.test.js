@@ -101,3 +101,17 @@ test('notes prompts sent between midnight and 4 am', async t => {
   watch({ since: +night - 1000 })
   assert.deepEqual(all.map(r => r.night).sort(), [false, true])
 })
+
+test('counts Antigravity prompts and days from the command line tool and the desktop app', async t => {
+  const { paths, watch, all, total, chat } = logs(t)
+  const desktop = join(paths.antigravity, '..', 'desktop'), dir = join(desktop, 'two', '.system_generated', 'logs')
+  mkdirSync(dir, { recursive: true })
+  const prompt = line({ step_index: 0, source: 'USER_EXPLICIT', type: 'USER_INPUT', created_at: new Date().toISOString(), content: '<USER_REQUEST>\nsecret\n</USER_REQUEST>\n<ADDITIONAL_METADATA>x</ADDITIONAL_METADATA>' })
+  watch({ antigravity: [paths.antigravity, desktop] })
+  appendFileSync(chat, prompt)
+  appendFileSync(join(dir, 'transcript.jsonl'), prompt)
+  for (let i = 0; i < 100 && total('antigravity', 'prompts') < 2; i++) await wait(20)
+  assert.equal(total('antigravity', 'prompts'), 2)
+  assert.deepEqual([...new Set(all.map(r => r.day))], [localDay(Date.now())])
+  assert(!JSON.stringify(all).includes('secret'))
+})

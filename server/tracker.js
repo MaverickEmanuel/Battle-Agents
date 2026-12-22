@@ -3,7 +3,7 @@
 import { closeSync, openSync, readSync, readdirSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { antigravityPromptFiles, parseAntigravityPrompt } from './antigravity.js'
+import { antigravityPromptFiles, antigravityRoots, parseAntigravityPrompt } from './antigravity.js'
 
 const CHUNK = 2 ** 20
 
@@ -40,7 +40,7 @@ export function watchUsage(onReports, {
   codex = join(process.env.CODEX_HOME || join(homedir(), '.codex'), 'sessions'),
   claude = join(process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'), 'history.jsonl'),
   claudeProjects = join(process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'), 'projects'),
-  antigravity = join(process.env.ANTIGRAVITY_HOME || join(homedir(), '.gemini', 'antigravity-cli'), 'brain'),
+  antigravity = antigravityRoots(),
   interval = 2000,
   since
 } = {}) {
@@ -188,7 +188,7 @@ export function watchUsage(onReports, {
       ...(claude ? [[claude, 'claude']] : []),
       ...(claudeProjects ? jsonlFiles(claudeProjects).map(p => [p, 'claudeProjects']) : []),
       ...(codex ? jsonlFiles(codex).map(p => [p, 'codex']) : []),
-      ...(antigravity ? antigravityPromptFiles(antigravity).map(p => [p, 'antigravity']) : [])
+      ...[antigravity || []].flat().flatMap(antigravityPromptFiles).map(p => [p, 'antigravity'])
     ]
     for (const [path, source] of targets) {
       // Catch up fully at start. After that, one chunk per file and poll is plenty.

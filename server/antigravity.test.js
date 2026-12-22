@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { antigravityPromptFiles, parseAntigravityPrompt } from './antigravity.js'
+import { antigravityPromptFiles, antigravityRoots, parseAntigravityPrompt } from './antigravity.js'
 
 test('antigravityPromptFiles and parseAntigravityPrompt safely detect only new user prompts', t => {
   const root = mkdtempSync(join(tmpdir(), 'ag-prompts-'))
@@ -103,4 +103,27 @@ test('antigravityPromptFiles and parseAntigravityPrompt safely detect only new u
   }, startTs), null)
 
   assert.equal(parseAntigravityPrompt(null, startTs), null)
+})
+
+// The shape of the logs Antigravity really writes, with made-up text.
+const request = (text, extra = {}) => ({
+  step_index: 0,
+  source: 'USER_EXPLICIT',
+  type: 'USER_INPUT',
+  status: 'DONE',
+  created_at: '2026-12-17T19:05:00Z',
+  content: `<USER_REQUEST>\n${text}\n</USER_REQUEST>\n<ADDITIONAL_METADATA>\nThe current local time is noon.\n</ADDITIONAL_METADATA>`,
+  ...extra
+})
+
+test('reads real Antigravity prompts and ignores the details wrapped around them', () => {
+  assert.equal(parseAntigravityPrompt(request('Fix the login page')).text, 'Fix the login page')
+  assert.equal(parseAntigravityPrompt(request('/help')), null)
+  assert.equal(parseAntigravityPrompt(request('  ')), null)
+  assert.equal(parseAntigravityPrompt(request('hello', { source: 'MODEL' })), null)
+})
+
+test('looks in both the command line and desktop app folders, unless told where to look', () => {
+  assert.deepEqual(antigravityRoots('').map(p => p.split(/[\\/]/).slice(-2).join('/')), ['antigravity-cli/brain', 'antigravity/brain'])
+  assert.deepEqual(antigravityRoots('/tmp/ag'), [join('/tmp/ag', 'brain')])
 })
