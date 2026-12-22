@@ -1,0 +1,1108 @@
+{
+ "matcha": {
+  "quick": {
+   "name": "Whisk Fling",
+   "line": "Whips the tea to a froth, then flings the foamy bamboo whisk. It splats green all over the opponent.",
+   "path": "fly",
+   "start": [
+    58,
+    18
+   ],
+   "launch": 660,
+   "hit": 910,
+   "arc": 4,
+   "total": 1420,
+   "push": 7,
+   "ms": [
+    60,
+    70,
+    70,
+    45,
+    45,
+    45,
+    45,
+    70,
+    130,
+    80,
+    90,
+    160,
+    152,
+    137,
+    151,
+    70
+   ],
+   "fx": [
+    30,
+    30,
+    4
+   ],
+   "impact": [
+    40,
+    40,
+    5
+   ]
+  },
+  "power": {
+   "name": "Tea Time",
+   "line": "Tips the bowl, and a giant iron kettle copies the move. It pours a flood of hot matcha over the opponent.",
+   "path": "volley",
+   "launch": 330,
+   "hit": 1450,
+   "total": 2150,
+   "volley": [
+    {
+     "imp": "impact",
+     "launch": 330,
+     "hit": 1450,
+     "push": 17,
+     "shake": 5,
+     "at": [
+      131,
+      24
+     ]
+    },
+    {
+     "imp": "fx",
+     "launch": 330,
+     "hit": 330,
+     "at": [
+      115,
+      11
+     ],
+     "push": 0.01,
+     "pace": 80
+    },
+    {
+     "launch": 330,
+     "hit": 920,
+     "push": 2
+    },
+    {
+     "launch": 330,
+     "hit": 1080,
+     "push": 2
+    },
+    {
+     "launch": 330,
+     "hit": 1240,
+     "push": 2
+    }
+   ],
+   "ms": [
+    60,
+    90,
+    90,
+    90,
+    160,
+    150,
+    90,
+    90,
+    90,
+    90,
+    90,
+    90,
+    90,
+    90,
+    90,
+    124,
+    124,
+    134,
+    134,
+    114,
+    70
+   ],
+   "fx": [
+    110,
+    70,
+    19
+   ],
+   "impact": [
+    84,
+    56,
+    8
+   ]
+  },
+  "shield": {
+   "name": "Singing Bowl",
+   "line": "Drains the bowl and turns it on its side. The shot makes it ring like a gong, and the sound rolls back.",
+   "path": "fly",
+   "start": [
+    66,
+    21
+   ],
+   "launch": 790,
+   "hit": 1030,
+   "block": 520,
+   "guard": 50,
+   "total": 1500,
+   "ms": [
+    60,
+    150,
+    70,
+    50,
+    190,
+    70,
+    70,
+    45,
+    45,
+    40,
+    80,
+    70,
+    100,
+    146,
+    134,
+    110,
+    70
+   ],
+   "fx": [
+    30,
+    34,
+    2
+   ],
+   "impact": [
+    32,
+    32,
+    5
+   ]
+  }
+ },
+ "boombox": {
+  "quick": {
+   "name": "Eject",
+   "line": "A cassette pops out of the top, and one swat sends it spinning across.",
+   "path": "fly",
+   "start": [
+    56,
+    14
+   ],
+   "launch": 510,
+   "hit": 780,
+   "arc": 4,
+   "total": 1240,
+   "ms": [
+    60,
+    70,
+    60,
+    60,
+    70,
+    120,
+    70,
+    90,
+    180,
+    139,
+    125,
+    126,
+    70
+   ],
+   "fx": [
+    24,
+    24,
+    4
+   ],
+   "impact": [
+    32,
+    32,
+    5
+   ]
+  },
+  "power": {
+   "name": "Max Volume",
+   "line": "Turns it all the way up. Every stomp throws an equalizer bar out of the floor, and the last beat hits off the scale.",
+   "path": "volley",
+   "launch": 700,
+   "hit": 1330,
+   "total": 2100,
+   "volley": [
+    {
+     "imp": "fx",
+     "launch": 700,
+     "hit": 700,
+     "at": [
+      58,
+      9
+     ],
+     "push": 0.01,
+     "pace": 70
+    },
+    {
+     "imp": "fx2",
+     "launch": 700,
+     "hit": 960,
+     "at": [
+      82,
+      9
+     ],
+     "push": 0.01,
+     "pace": 70,
+     "shake": 1
+    },
+    {
+     "imp": "impact",
+     "launch": 700,
+     "hit": 1330,
+     "push": 17,
+     "shake": 5,
+     "at": [
+      131,
+      24
+     ]
+    },
+    {
+     "imp": "ret",
+     "launch": 700,
+     "hit": 1270,
+     "at": [
+      131,
+      9
+     ],
+     "push": 0.01,
+     "pace": 65
+    }
+   ],
+   "ms": [
+    60,
+    80,
+    90,
+    90,
+    80,
+    100,
+    100,
+    100,
+    60,
+    50,
+    75,
+    75,
+    60,
+    50,
+    60,
+    90,
+    50,
+    60,
+    82,
+    134,
+    134,
+    124,
+    113,
+    113,
+    70
+   ],
+   "fx": [
+    18,
+    66,
+    6
+   ],
+   "fx2": [
+    18,
+    66,
+    6
+   ],
+   "ret": [
+    54,
+    66,
+    8
+   ],
+   "impact": [
+    84,
+    56,
+    8
+   ]
+  },
+  "shield": {
+   "name": "Disco Ball",
+   "line": "Points up, and a mirror ball drops in to stop the shot. It lights up and throws the lights back.",
+   "path": "fly",
+   "start": [
+    82,
+    22
+   ],
+   "launch": 790,
+   "hit": 1020,
+   "block": 500,
+   "guard": 69,
+   "total": 1500,
+   "ms": [
+    60,
+    80,
+    60,
+    60,
+    60,
+    180,
+    60,
+    70,
+    80,
+    80,
+    80,
+    80,
+    80,
+    120,
+    80,
+    80,
+    120,
+    70
+   ],
+   "fx": [
+    36,
+    28,
+    2
+   ],
+   "impact": [
+    32,
+    32,
+    5
+   ]
+  }
+ },
+ "probe": {
+  "quick": {
+   "name": "Target Lock",
+   "line": "Throws a red target onto the opponent. It locks on, then one clean pulse follows it in.",
+   "path": "volley",
+   "launch": 290,
+   "hit": 850,
+   "total": 1300,
+   "volley": [
+    {
+     "fx": "fx",
+     "launch": 290,
+     "hit": 510,
+     "start": [
+      52,
+      24
+     ],
+     "end": [
+      131,
+      24
+     ],
+     "push": 0.01,
+     "stay": 340,
+     "step": 90
+    },
+    {
+     "fx": "fx2",
+     "imp": "impact",
+     "launch": 690,
+     "hit": 850,
+     "start": [
+      66,
+      27
+     ],
+     "end": [
+      118,
+      25
+     ],
+     "push": 8,
+     "at": [
+      125,
+      24
+     ]
+    }
+   ],
+   "ms": [
+    60,
+    80,
+    80,
+    70,
+    110,
+    110,
+    180,
+    60,
+    100,
+    104,
+    95,
+    104,
+    77,
+    70
+   ],
+   "fx": [
+    38,
+    38,
+    2
+   ],
+   "fx2": [
+    30,
+    11,
+    2
+   ],
+   "impact": [
+    32,
+    32,
+    5
+   ]
+  },
+  "power": {
+   "name": "Orbital Strike",
+   "line": "Signals straight up. A marker drops onto the opponent, and a satellite answers with one enormous beam.",
+   "path": "volley",
+   "launch": 710,
+   "hit": 1790,
+   "total": 2450,
+   "volley": [
+    {
+     "fx": "fx",
+     "launch": 710,
+     "hit": 720,
+     "start": [
+      131,
+      11
+     ],
+     "end": [
+      131,
+      11
+     ],
+     "push": 0.01,
+     "stay": 520,
+     "step": 80
+    },
+    {
+     "imp": "ret",
+     "launch": 710,
+     "hit": 1250,
+     "at": [
+      131,
+      11
+     ],
+     "pace": 75,
+     "push": 3
+    },
+    {
+     "launch": 710,
+     "hit": 1325,
+     "push": 2,
+     "shake": 5
+    },
+    {
+     "imp": "impact2",
+     "launch": 710,
+     "hit": 1790,
+     "at": [
+      131,
+      24
+     ],
+     "push": 17
+    }
+   ],
+   "ms": [
+    60,
+    80,
+    70,
+    110,
+    55,
+    55,
+    55,
+    55,
+    55,
+    55,
+    60,
+    130,
+    130,
+    130,
+    150,
+    90,
+    120,
+    120,
+    120,
+    120,
+    199,
+    199,
+    162,
+    70
+   ],
+   "fx": [
+    44,
+    70,
+    2
+   ],
+   "ret": [
+    84,
+    70,
+    9
+   ],
+   "impact": [
+    40,
+    40,
+    5
+   ],
+   "impact2": [
+    84,
+    56,
+    8
+   ]
+  },
+  "shield": {
+   "name": "Decoy",
+   "line": "The scanner projects a hologram of him. It takes the shot, glitches, then charges the opponent.",
+   "path": "fly",
+   "start": [
+    64,
+    20
+   ],
+   "launch": 810,
+   "hit": 1060,
+   "block": 520,
+   "guard": 73,
+   "total": 1500,
+   "ms": [
+    60,
+    70,
+    60,
+    60,
+    60,
+    210,
+    70,
+    70,
+    70,
+    80,
+    90,
+    160,
+    99,
+    99,
+    99,
+    73,
+    70
+   ],
+   "fx": [
+    52,
+    40,
+    2
+   ],
+   "impact": [
+    40,
+    40,
+    5
+   ]
+  }
+ },
+ "gardener": {
+  "quick": {
+   "name": "Quick Trim",
+   "line": "Swoops in with the shears wide open and snips. The cut carries on to the opponent.",
+   "path": "fly",
+   "start": [
+    82,
+    24
+   ],
+   "launch": 520,
+   "hit": 720,
+   "total": 1240,
+   "push": 7,
+   "ms": [
+    60,
+    70,
+    70,
+    150,
+    50,
+    60,
+    60,
+    70,
+    130,
+    90,
+    90,
+    90,
+    90,
+    90,
+    70
+   ],
+   "fx": [
+    34,
+    30,
+    2
+   ],
+   "impact": [
+    48,
+    44,
+    6
+   ]
+  },
+  "power": {
+   "name": "Flytrap",
+   "line": "Stamps the pot down and its roots dig in. They tunnel across, and a giant flytrap snaps shut in one huge bite, then spits the opponent out.",
+   "path": "volley",
+   "launch": 560,
+   "hit": 1580,
+   "total": 2300,
+   "volley": [
+    {
+     "fx": "fx",
+     "launch": 560,
+     "hit": 980,
+     "start": [
+      16,
+      32
+     ],
+     "end": [
+      127,
+      32
+     ],
+     "behind": true,
+     "ease": 1.3,
+     "push": 0.01
+    },
+    {
+     "imp": "impact",
+     "launch": 560,
+     "hit": 980,
+     "at": [
+      131,
+      12
+     ],
+     "pace": 75,
+     "push": 3,
+     "shake": 1
+    },
+    {
+     "imp": "ret",
+     "launch": 560,
+     "hit": 1280,
+     "at": [
+      131,
+      14
+     ],
+     "push": 2,
+     "shake": 2
+    },
+    {
+     "imp": "impact2",
+     "launch": 560,
+     "hit": 1580,
+     "at": [
+      131,
+      24
+     ],
+     "push": 17,
+     "shake": 4
+    }
+   ],
+   "ms": [
+    60,
+    80,
+    80,
+    100,
+    70,
+    80,
+    90,
+    100,
+    120,
+    200,
+    150,
+    150,
+    150,
+    150,
+    156,
+    169,
+    195,
+    130,
+    70
+   ],
+   "fx": [
+    30,
+    14,
+    2
+   ],
+   "ret": [
+    48,
+    48,
+    5
+   ],
+   "impact": [
+    96,
+    62,
+    12
+   ],
+   "impact2": [
+    84,
+    56,
+    8
+   ]
+  },
+  "shield": {
+   "name": "Sunflower",
+   "line": "His plant drops a seed, and a giant sunflower shoots up to take the shot. Then it spits its seeds back.",
+   "path": "fly",
+   "start": [
+    80,
+    22
+   ],
+   "launch": 890,
+   "hit": 1120,
+   "block": 610,
+   "guard": 68,
+   "total": 1640,
+   "ms": [
+    60,
+    70,
+    70,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    110,
+    70,
+    70,
+    140,
+    80,
+    150,
+    150,
+    82,
+    82,
+    136,
+    70
+   ],
+   "fx": [
+    34,
+    26,
+    2
+   ],
+   "impact": [
+    32,
+    32,
+    5
+   ]
+  }
+ },
+ "pilot": {
+  "quick": {
+   "name": "Corkscrew",
+   "line": "Pulls up, then dives in low. The propeller winds the air into a drill and sends it into the opponent.",
+   "path": "fly",
+   "start": [
+    88,
+    27
+   ],
+   "launch": 560,
+   "hit": 740,
+   "total": 1300,
+   "push": 8,
+   "ms": [
+    60,
+    60,
+    70,
+    80,
+    110,
+    60,
+    60,
+    60,
+    80,
+    100,
+    93,
+    93,
+    93,
+    105,
+    106,
+    70
+   ],
+   "fx": [
+    50,
+    30,
+    4
+   ],
+   "impact": [
+    40,
+    40,
+    5
+   ]
+  },
+  "power": {
+   "name": "Bombs Away",
+   "line": "Climbs right out of the scene, crosses high above and drops one enormous bomb.",
+   "path": "volley",
+   "launch": 620,
+   "hit": 1450,
+   "total": 2250,
+   "volley": [
+    {
+     "fx": "fx2",
+     "imp": "impact",
+     "launch": 1080,
+     "hit": 1450,
+     "start": [
+      104,
+      -5
+     ],
+     "end": [
+      131,
+      14
+     ],
+     "ease": 1.8,
+     "push": 20,
+     "shake": 6,
+     "at": [
+      131,
+      24
+     ],
+     "pace": 70
+    },
+    {
+     "fx": "fx",
+     "launch": 620,
+     "hit": 1140,
+     "start": [
+      -34,
+      -11
+     ],
+     "end": [
+      120,
+      -11
+     ],
+     "through": true,
+     "push": 0.01,
+     "step": 50
+    }
+   ],
+   "ms": [
+    60,
+    70,
+    80,
+    90,
+    50,
+    50,
+    50,
+    50,
+    120,
+    830,
+    68,
+    68,
+    68,
+    68,
+    80,
+    80,
+    91,
+    103,
+    104,
+    70
+   ],
+   "fx": [
+    34,
+    26,
+    2
+   ],
+   "fx2": [
+    32,
+    34,
+    2
+   ],
+   "impact": [
+    84,
+    56,
+    8
+   ]
+  },
+  "shield": {
+   "name": "Loop the Loop",
+   "line": "Stands the plane on its tail so the belly takes the shot, loops all the way over, and blows a gust back.",
+   "path": "fly",
+   "start": [
+    66,
+    26
+   ],
+   "launch": 960,
+   "hit": 1210,
+   "block": 470,
+   "guard": 50,
+   "total": 1640,
+   "ms": [
+    60,
+    60,
+    60,
+    50,
+    240,
+    70,
+    70,
+    50,
+    50,
+    60,
+    50,
+    50,
+    50,
+    40,
+    80,
+    80,
+    90,
+    125,
+    125,
+    110,
+    70
+   ],
+   "fx": [
+    44,
+    30,
+    2
+   ],
+   "impact": [
+    32,
+    32,
+    5
+   ]
+  }
+ },
+ "astronomer": {
+  "quick": {
+   "name": "Home Run",
+   "line": "A star drops out of the sky, and he bats it away with his telescope.",
+   "path": "fly",
+   "start": [
+    70,
+    23
+   ],
+   "launch": 570,
+   "hit": 800,
+   "total": 1300,
+   "push": 7,
+   "ms": [
+    60,
+    70,
+    70,
+    60,
+    80,
+    90,
+    50,
+    90,
+    70,
+    160,
+    153,
+    139,
+    138,
+    70
+   ],
+   "fx": [
+    38,
+    17,
+    2
+   ],
+   "impact": [
+    32,
+    32,
+    5
+   ]
+  },
+  "power": {
+   "name": "Black Hole",
+   "line": "Sends a dark speck out through the telescope. It swells into a black hole, swallows the light, then collapses.",
+   "path": "volley",
+   "launch": 690,
+   "hit": 1860,
+   "total": 2550,
+   "volley": [
+    {
+     "fx": "fx",
+     "launch": 690,
+     "hit": 1080,
+     "start": [
+      60,
+      27
+     ],
+     "end": [
+      131,
+      16
+     ],
+     "push": 0.01
+    },
+    {
+     "imp": "impact",
+     "launch": 690,
+     "hit": 1080,
+     "at": [
+      131,
+      16
+     ],
+     "pace": 87,
+     "push": 0.01
+    },
+    {
+     "imp": "impact2",
+     "launch": 690,
+     "hit": 1860,
+     "at": [
+      131,
+      24
+     ],
+     "push": 18,
+     "shake": 6
+    }
+   ],
+   "ms": [
+    60,
+    80,
+    80,
+    90,
+    90,
+    100,
+    120,
+    70,
+    120,
+    200,
+    160,
+    150,
+    150,
+    150,
+    150,
+    90,
+    128,
+    128,
+    128,
+    118,
+    118,
+    70
+   ],
+   "fx": [
+    20,
+    20,
+    2
+   ],
+   "impact": [
+    84,
+    68,
+    9
+   ],
+   "impact2": [
+    84,
+    56,
+    8
+   ]
+  },
+  "shield": {
+   "name": "Moon Phase",
+   "line": "A full moon rises and takes the shot as a new crater. It wanes to a crescent, which spins off at the opponent.",
+   "path": "fly",
+   "start": [
+    72,
+    21
+   ],
+   "launch": 930,
+   "hit": 1180,
+   "block": 550,
+   "guard": 71,
+   "total": 1660,
+   "ms": [
+    60,
+    70,
+    60,
+    60,
+    60,
+    240,
+    70,
+    80,
+    75,
+    75,
+    80,
+    100,
+    150,
+    137,
+    137,
+    136,
+    70
+   ],
+   "fx": [
+    24,
+    24,
+    4
+   ],
+   "impact": [
+    32,
+    32,
+    5
+   ]
+  }
+ }
+}

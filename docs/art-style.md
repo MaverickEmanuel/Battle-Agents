@@ -2,7 +2,7 @@
 
 How the agent-family sprites (Clawd, Codex, Spark) are made, and the choices that keep them consistent. Read this before drawing or changing one.
 
-**Status, 2026-12-22:** all 18 sprites (six each of Clawd, Codex and Spark) are drawn at 40x40 with idle loops and approved. The Clawds and Codexes also have their attacks, 18 each, approved the same day; the 18 Spark attacks are still to be drawn. None of this is in the game yet: the live fighters still come from `client/art/`, and this guide doesn't describe them.
+**Status, 2026-12-22:** all 18 sprites (six each of Clawd, Codex and Spark) are drawn at 40x40 with idle loops and approved. All 54 attacks (quick, power and shield for each type) are done and were approved the same day. None of this is in the game yet: the live fighters still come from `client/art/`, and this guide doesn't describe them.
 
 ## The method: Claude places every pixel in code
 
@@ -45,7 +45,7 @@ Maverick made these while reviewing the sprites. Don't change them without askin
 
 ### Attacks
 
-Decisions Maverick made while reviewing the Clawd and Codex attacks. They apply to every family.
+Decisions Maverick made while reviewing the attacks. They apply to every family.
 
 | Topic | Decision |
 |---|---|
@@ -62,6 +62,8 @@ Decisions Maverick made while reviewing the Clawd and Codex attacks. They apply 
 | Screen shake | Save it for the heaviest landing. Special Delivery shakes when the crate lands, not when the van drives through. |
 | Kicks and body moves | Keep them simple and natural: a nudge, a step, one clear kick. Flicking a can over the head and heading it looked wrong. |
 | Unclear props | If a prop isn't recognized, swap the idea for something tied to the character's own prop. A pillow didn't read; a giant version of Night-shift's can did. |
+| Job link | A move must come from what the character does, not just share a theme with it. A dango skewer and a tea dragon didn't say "matcha"; a bamboo whisk and a pouring kettle did. |
+| Repeating a beat | Once is often enough. Flytrap went from two bites to one, and Bombs Away from three bombs to one big one. |
 | Hat as shield | Pulling the hat down did not read as blocking. Taking it off and holding it out tilted did. |
 
 ## Working conventions
@@ -182,6 +184,10 @@ The Antigravity character; "Spark" is a placeholder name. A four-point star with
 - **Hands:** two blue mitts, about 3x3. The star's points are not hands.
 - **Feet:** two small blue squares floating below. Pilot has none, because he is riding.
 - **Hover:** the whole body rises and falls by up to 2px, and the feet follow by half as much.
+- **In attacks:** the star glides instead of stepping. Its top tip leans up to 3px, back for a wind-up and forward for a strike, while the bottom tip stays put and the feet trail behind. It never changes size or colour.
+- **Weight:** the feet normally hover. They press onto the floor only for heavy beats: a stomp, a braced block or a big recoil.
+- **Reach:** hands stay within about 6px of the star, because there is no arm to join them. The body glides to cover the rest.
+- **Pilot:** he never leaves the plane. It pitches by shifting columns, and only makes full turns in Loop the Loop. It may leave the scene only in his power move.
 - **Ears:** headphones don't suit this shape, because the side points are where ears would be.
 
 | Type | Role | Look | Idle loop |
@@ -193,7 +199,20 @@ The Antigravity character; "Spark" is a placeholder name. A four-point star with
 | Pilot | Ship | Yellow propeller plane, goggles, red scarf | Propeller spins, scarf flaps |
 | Astronomer | Research | Purple wizard hat, gold telescope | Telescope tilts, stars twinkle |
 
-Dropped ideas, so they aren't suggested again: Synth and Archivist (Codex); Radio, Earbuds, Satellite and Launch (Spark).
+### Spark attacks
+
+| Type | Quick | Power | Shield |
+|---|---|---|---|
+| Matcha | Whisk Fling: froths the tea, then flings the whisk | Tea Time: tips the bowl, and a giant kettle pours on the opponent | Singing Bowl: the shot rings the empty bowl, and the sound hits back |
+| Boombox | Eject: a cassette pops out and gets swatted across | Max Volume: each stomp raises an equalizer bar, the last off the scale | Disco Ball: a mirror ball blocks, then throws its lights |
+| Probe | Target Lock: a red target locks on, then one pulse | Orbital Strike: signals the sky, and a huge beam comes down | Decoy: a hologram of him takes the shot, then charges |
+| Gardener | Quick Trim: swoops in and snips | Flytrap: roots tunnel across, and a giant flytrap bites once | Sunflower: a giant sunflower blocks, then spits seeds |
+| Pilot | Corkscrew: dives in and drills with air | Bombs Away: flies out of the top and drops one enormous bomb | Loop the Loop: blocks with the plane's belly, loops, then blows a gust |
+| Astronomer | Home Run: bats a falling star with the telescope | Black Hole: a dark speck swells, then collapses | Moon Phase: a full moon blocks, then its crescent spins off |
+
+A bamboo whisk needs a rounded bell of fine tines. Flat ends looked like a paintbrush, and spread tines like a skeleton hand.
+
+Dropped ideas, so they aren't suggested again: Synth and Archivist (Codex); Radio, Earbuds, Satellite and Launch (Spark). Dropped attacks: Dango Dart and Tea Dragon (Matcha).
 
 ## How a sprite is built
 
@@ -216,11 +235,11 @@ To make a hand hold something, paint the body, then the prop, then the arm, so t
 
 ### Attack animations
 
-- **Canvas:** 120x64. The 40x40 sprite sits at (40, 24), so the ground is still the last row, and flipping the frame mirrors a fighter about its own centre. Drawing code keeps the 40x40 coordinates: x runs -40 to 79 and y runs -24 to 39. Nothing may be cropped.
-- **Length:** quick 1140ms, power 1550ms, shield 1180ms, to match the live game. The hit lands at about 64%. A move may set its own `total` when it needs more time (Twin Launch 1900ms, Undercover 1440ms). Codex power moves run 1850 to 2150ms.
+- **Canvas:** 120x64. The 40x40 sprite sits at (40, 24), so the ground is still the last row, and flipping the frame mirrors a fighter about its own centre. Drawing code keeps the 40x40 coordinates: x runs -40 to 79 and y runs -24 to 39. Nothing may be cropped, except things that enter or leave the scene, such as Pilot's plane.
+- **Length:** quick 1140ms, power 1550ms, shield 1180ms, to match the live game. The hit lands at about 64%. A move may set its own `total` when it needs more time (Twin Launch 1900ms, Undercover 1440ms). Codex power moves run 1850 to 2150ms, and Spark's 2100 to 2550ms.
 - **Start and end:** the first and last frames are the approved still.
 - **Reach:** fighters stand 111px apart, centre to centre. Lunges go up to about 30px, and an effect covers the rest of the gap.
-- **Files:** `tools/art/moves.py` has the shared code: `Stage` (the big canvas), `place()` (turns a rigid prop and redraws its outline), `Fx` and `burst()` (effects). `clawd_moves.py` and `codex_moves.py` have the moves. `Actor` in `codex_moves.py` draws the Codex body on the big stage, with steps, crouches and head leans. A new family needs `<family>_moves.py` with `STILL` and `MOVES`.
+- **Files:** `tools/art/moves.py` has the shared code: `Stage` (the big canvas), `place()` (turns a rigid prop and redraws its outline), `Fx` and `burst()` (effects). `clawd_moves.py`, `codex_moves.py` and `spark_moves.py` have the moves. `Actor` in `codex_moves.py` draws the Codex body on the big stage, with steps, crouches and head leans; the one in `spark_moves.py` draws the star, with leans and trailing feet. A new family needs `<family>_moves.py` with `STILL` and `MOVES`.
 - **Turning props:** 0 and 90 degrees are clean, and 45 is usually fine. Other angles look ragged on small or textured props, so use them only for a passing frame. Keep round parts, such as the lens, unturned and move them instead.
 - **Falling objects:** aim them at x 131, the opponent's centre. Shots from the side land at x 120, the near edge.
 - **Contrast:** outline white flashes in ink, and use `tan` rather than `brown` for small coffee drops. Check on both backgrounds.
@@ -236,7 +255,7 @@ Once a family is approved, build it into `assets/sprites/<family>/`:
 - `<type>.<slot>.fx.png`, `.fx2.png`, `.ret.png`, `.trail.png`, `.impact.png`, `.impact2.png`: projectile, a second projectile, its trip back, its trail (smoke, or the coils of a spring), and the impacts. Only the ones a move needs.
 - `moves.json`: per type and slot, the frame times (`ms`), when the effect leaves (`launch`), lands (`hit`), returns (`back`) or is blocked (`block`), its start position and path, and each strip's `[width, height, frames]`
 
-A `volley` move lists its shots, each with its own strips (`fx`, `imp`), `launch`, `hit`, `start`, `end`, `push` and optional `shake`, `arc`, `hops`, `ease`, `stay`, `through`, `behind` and `at`. A `punch` move holds at full stretch for `hold` ms and is home at `back`. `absorb` means the blocked shot is swallowed instead of bouncing off.
+A `volley` move lists its shots, each with its own strips (`fx`, `imp`), `launch`, `hit`, `start`, `end`, `push` and optional `shake`, `arc`, `hops`, `ease`, `stay`, `through`, `behind` and `at`. A `punch` move holds at full stretch for `hold` ms and is home at `back`. A shot with no `fx` only plays its impact strip, and `pace` sets that strip's ms per frame; this is how things that grow on the spot work (equalizer bars, orbital beam, flytrap, kettle, black hole). `absorb` means the blocked shot is swallowed instead of bouncing off.
 
 How each `path` moves (fly, ground, beam, swing, shots, volley, punch) is worked out in `scene()` in `moves_page.py`, which is the reference for adding attacks to the game later.
 
