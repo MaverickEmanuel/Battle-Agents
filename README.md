@@ -1,17 +1,17 @@
 <div align="center">
 
-<img src="assets/hero-banner.png" alt="Battle Agents — Prompt. Catch. Duel." width="100%" />
+<img src="assets/hero-banner.png" alt="Battle Agents: Prompt. Unlock. Duel." width="100%" />
 
 <br />
 
 # ⚔️ BATTLE AGENTS
 
-### **Prompt your AI coding agents. Catch wild elemental fighters. Duel solo or over Wi-Fi.**
+### **Prompt your AI coding agents. Unlock their fighters. Duel solo or over Wi-Fi.**
 
 <p>
   <img src="https://img.shields.io/badge/Node.js-22%2B-339933?style=for-the-badge&logo=nodedotjs&logoColor=white" alt="Node.js 22+" />
   <img src="https://img.shields.io/badge/Runtime%20Dependencies-ZERO-ff9d33?style=for-the-badge" alt="Zero Runtime Dependencies" />
-  <img src="https://img.shields.io/badge/Graphics-Canvas%202D%20%2B%20Pixel%20SVG-21a7e2?style=for-the-badge" alt="Canvas 2D + Pixel SVG" />
+  <img src="https://img.shields.io/badge/Graphics-Canvas%202D%20Pixel%20Art-21a7e2?style=for-the-badge" alt="Canvas 2D pixel art" />
   <img src="https://img.shields.io/badge/Audio-Web%20Audio%20Chiptune-9c5cff?style=for-the-badge" alt="Web Audio Chiptune" />
   <a href="https://github.com/MaverickEmanuel/Battle-Agents/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/MaverickEmanuel/Battle-Agents/ci.yml?branch=main&style=for-the-badge&label=CI" alt="CI status" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-ffda54?style=for-the-badge" alt="MIT License" /></a>
@@ -20,8 +20,8 @@
 <p>
   <a href="#-in-action">In Action</a> •
   <a href="#-quick-start">Quick Start</a> •
-  <a href="#-prompt-to-catch-engine">Prompt-to-Catch</a> •
-  <a href="#-meet-the-8-battle-agents">Roster</a> •
+  <a href="#-unlocking-agents">Unlocking</a> •
+  <a href="#-meet-the-18-agents">Roster</a> •
   <a href="#-tactical-combat--elemental-web">Combat</a> •
   <a href="#-zero-dependency-craft--built-in-labs">Dev Labs</a> •
   <a href="#-behind-the-scenes">AI Swarm Story</a>
@@ -31,14 +31,14 @@
 
 ---
 
-**Battle Agents** is a zero-dependency retro 16-bit pixel-art creature battler built for developers who live in AI coding agents. While the local server runs, every real prompt you send to **Codex**, **Claude Code**, or **Antigravity** automatically rolls a wild encounter to catch rarer, stronger elemental fighters — then pits them against a tactical 3-tier CPU Gauntlet or friends on your local Wi-Fi.
+**Battle Agents** is a zero-dependency retro pixel-art battler built for developers who live in AI coding agents. Its 18 fighters come in three families: **Claude**, **Codex** and **Antigravity**. While the local server runs, the work you do in Claude Code, Codex and Antigravity unlocks that tool's fighters. Then take them against a three-level CPU, or friends on your Wi-Fi.
 
 ## 🎬 In Action
 
 <div align="center">
-  <img src="assets/battle-demo.gif" alt="Battle Agents live gameplay demo showing Kindle vs Frostwing elemental VFX, shields, and alternating turns" width="84%" />
+  <img src="assets/battle-demo.gif" alt="A duel: Barista blocks Astronomer's Black Hole behind a steam shield, then Forks it back" width="84%" />
   <br />
-  <sub><em>Strict alternating turns, 24 choreographed pixel VFX attacks, live damage previews, floating combat tags, and Guard +26 counterplay.</em></sub>
+  <sub><em>Barista blocks Astronomer's Black Hole, hits back, then Forks it. All 54 attacks are drawn by hand, pixel by pixel.</em></sub>
 </div>
 
 <br />
@@ -46,14 +46,14 @@
 <table>
   <tr>
     <td width="50%" align="center">
-      <img src="assets/screenshot-lobby.png" alt="Battle Agents Arena Lobby and 8-Fighter Roster" width="100%" />
+      <img src="assets/screenshot-lobby.png" alt="Battle Agents lobby with the arena and the roster" width="100%" />
       <br />
-      <sub><strong>Battle Arena &amp; Roster</strong> — Pick your fighter, scout elemental matchups, and choose Spar / Rival / Boss AI or Gauntlet Ladder.</sub>
+      <sub><strong>Battle Arena &amp; Roster</strong> — Pick your fighter, check the matchup, and see how close each locked agent is.</sub>
     </td>
     <td width="50%" align="center">
-      <img src="assets/screenshot-battle.png" alt="Active battle HUD with active turn highlight, shields, cooldowns, and turn log" width="100%" />
+      <img src="assets/screenshot-battle.png" alt="A battle in progress with a Fork ready to use" width="100%" />
       <br />
-      <sub><strong>Live Tactical HUD</strong> — Active-turn glow, Guard shields, recharge timers, one-per-duel switching, and live combat telemetry.</sub>
+      <sub><strong>Live Tactical HUD</strong> — Damage previews, shields, recharge timers, one switch per duel, and a Fork ready to fire.</sub>
     </td>
   </tr>
 </table>
@@ -62,7 +62,7 @@
 
 ## ⚡ Quick Start
 
-Play in **3 seconds** with zero installation, or launch the full Node.js server to unlock live prompt-catching and LAN Wi-Fi multiplayer.
+Play in **3 seconds** with zero installation, or launch the full Node.js server to unlock agents and duel over Wi-Fi.
 
 ### 🕹️ Option 1 — Offline Solo Practice (single HTML file)
 
@@ -75,10 +75,10 @@ open dist/battle-agents.html   # or double-click it
 
 The build produces one self-contained file that runs in Chrome, Safari, or Firefox with no server.
 
-- All **8 elemental fighters** are unlocked immediately for solo duels and Gauntlet practice.
+- All **18 agents** are unlocked for solo practice.
 - Practice scores persist for your browser session without touching your main save.
 
-### 🚀 Option 2 — Full Mode (Prompt Catching + LAN Wi-Fi Multiplayer)
+### 🚀 Option 2 — Full Mode (Unlocks + LAN Wi-Fi Multiplayer)
 
 Requires **Node.js 22+**. The game server has zero runtime npm packages, so there is nothing to install to play.
 
@@ -92,139 +92,105 @@ npm start
 
 Then open **`http://127.0.0.1:4321`** in your browser:
 1. Click your player badge in the top-right to set your callsign.
-2. Start with **Kindle** (Fire) and **Torrent** (Water) — keep coding with Codex, Claude Code, or Antigravity to catch the other 6 wild agents!
+2. Start with **Barista**, **Tracer** and **Astronomer**, one from each family. Keep coding to unlock the other 15.
 3. Battle the CPU (`+10 pts` per win) or click **Create Room** to challenge anyone on the same Wi-Fi (`+30 pts` per win).
 
 ---
 
-## 🎯 Prompt-to-Catch Engine
+## 🎯 Unlocking Agents
 
-Every time you send a real prompt while coding, Battle Agents silently rolls a wild encounter in the background — no manual check-ins, no duplicate waste, and **rarer agents pack stronger battle stats**.
+There are no random drops. Each agent has one achievement, and it only counts work in that family's own tool:
 
-| Supported AI Tool | Local Source Watched | Filtering |
-| :--- | :--- | :--- |
-| **Codex** | `~/.codex/sessions/**/*.jsonl` | Counts new human prompts; ignores subagent threads & system wrappers |
-| **Claude Code** | `~/.claude/history.jsonl` | Counts new prompts; skips `/` slash commands |
-| **Antigravity** | `~/.gemini/antigravity-cli/brain/*/transcript.jsonl` | Counts new user prompts; ignores system & tool events |
+| Achievement | Claude | Codex | Antigravity |
+| :--- | :--- | :--- | :--- |
+| Use 25M tokens | Headphones | Gamer | Boombox |
+| Use the tool on 7 different days | Detective | Night-shift | Probe |
+| Use 100M tokens | Hard-hat | Janitor | Gardener |
+| Win the Gauntlet: beat a CPU of all 6 elements on Rival or Boss, using only that family | Rocket | Courier | Pilot |
+| Use 300M tokens | Scholar | Scientist | Matcha |
 
-- **15.0% combined catch chance per prompt** when all 6 wild agents are uncaught (`6% + 4% + 2.2% + 1.6% + 0.8% + 0.4%`).
-- **Zero duplicate waste:** Already-caught agents are removed from the wild pool; every catch triggers a celebratory toast, unlock VFX burst, and chiptune fanfare.
+Another 22 achievements cover total tokens, habits and battles. Wear any of them as a title in Wi-Fi rooms. The **Progress** page tracks all 37.
+
+| Tool | Files read |
+| :--- | :--- |
+| **Codex** | `~/.codex/sessions/**/*.jsonl` |
+| **Claude Code** | `~/.claude/history.jsonl` (prompts) and `~/.claude/projects/**/*.jsonl` (tokens) |
+| **Antigravity** | `~/.gemini/antigravity-cli/brain/*/.system_generated/logs/transcript.jsonl` |
+
+- **Counting starts at zero** the first time this version runs. After that, it catches up on what you did while the game was closed.
+- **Tokens include cache reads**, so they add up faster than you might expect.
+- Slash commands and subagent prompts don't count as prompts.
 
 > [!NOTE]
-> **Privacy & Local-First Guarantee**
-> Battle Agents tracks **only prompt counts and event identifiers** using byte offsets — **zero prompt text is ever saved or transmitted**. Guest trackers send only prompt counts and a private pairing key to your local LAN host. Keep `save.json` private (it is gitignored by default) and run this casual HTTP game only on trusted local Wi-Fi.
+> **Privacy**
+> Battle Agents reads those files on your computer and keeps only prompt counts, token counts and the days you used each tool. **Prompt text is never saved or sent.** Guest trackers send the same counts, plus a private pairing key, to your LAN host. Keep `save.json` private (it is gitignored) and run the game only on Wi-Fi you trust.
 
 ---
 
-## 👾 Meet the 8 Battle Agents
+## 👾 Meet the 18 Agents
 
-All 8 fighters are hand-authored on a crisp **40×40 pixel grid** with bespoke attack poses and elemental VFX.
+Every agent is placed pixel by pixel on a **40×40 grid**, with an idle loop and three attacks of its own.
 
-<table>
-  <thead>
-    <tr>
-      <th align="center">Sprite</th>
-      <th>Agent</th>
-      <th>Element</th>
-      <th>Rarity &amp; Odds</th>
-      <th align="center">SPD</th>
-      <th>Signature Moves</th>
-      <th>Strong (+20%) / Weak (-15%)</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td align="center"><img src="assets/sprites/kindle.png" alt="Kindle" width="56" /></td>
-      <td><strong>Kindle</strong></td>
-      <td>🔥 Fire</td>
-      <td>Starter <em>(Owned)</em></td>
-      <td align="center"><code>84</code></td>
-      <td>Spark Bite · Ember Rush · Flame Coil</td>
-      <td>▲ Leaf, Ice<br />▼ Water, Earth</td>
-    </tr>
-    <tr>
-      <td align="center"><img src="assets/sprites/torrent.png" alt="Torrent" width="56" /></td>
-      <td><strong>Torrent</strong></td>
-      <td>💧 Water</td>
-      <td>Starter <em>(Owned)</em></td>
-      <td align="center"><code>54</code></td>
-      <td>Jet Shot · Tidal Slam · Shell Guard</td>
-      <td>▲ Fire, Earth<br />▼ Leaf, Volt</td>
-    </tr>
-    <tr>
-      <td align="center"><img src="assets/sprites/sprig.png" alt="Sprig" width="56" /></td>
-      <td><strong>Sprig</strong></td>
-      <td>🌿 Leaf</td>
-      <td>🟢 Common · <strong>6%</strong></td>
-      <td align="center"><code>71</code></td>
-      <td>Vine Snap · Briar Burst · Root Wrap</td>
-      <td>▲ Water, Spirit<br />▼ Fire, Ice</td>
-    </tr>
-    <tr>
-      <td align="center"><img src="assets/sprites/voltik.png" alt="Voltik" width="56" /></td>
-      <td><strong>Voltik</strong></td>
-      <td>⚡ Volt</td>
-      <td>🔵 Uncommon · <strong>4%</strong></td>
-      <td align="center"><code>98</code></td>
-      <td>Arc Fang · Thunder Dive · Static Veil</td>
-      <td>▲ Water, Rose<br />▼ Earth, Spirit</td>
-    </tr>
-    <tr>
-      <td align="center"><img src="assets/sprites/wisp.png" alt="Wisp" width="56" /></td>
-      <td><strong>Wisp</strong></td>
-      <td>👻 Spirit</td>
-      <td>🟣 Rare · <strong>2.2%</strong></td>
-      <td align="center"><code>90</code></td>
-      <td>Hex Touch · Night Rift · Fade</td>
-      <td>▲ Ice, Volt<br />▼ Leaf, Rose</td>
-    </tr>
-    <tr>
-      <td align="center"><img src="assets/sprites/crag.png" alt="Crag" width="56" /></td>
-      <td><strong>Crag</strong></td>
-      <td>🪨 Earth</td>
-      <td>🟣 Rare · <strong>1.6%</strong></td>
-      <td align="center"><code>38</code></td>
-      <td>Stone Fist · Fault Line · Granite Wall</td>
-      <td>▲ Fire, Volt<br />▼ Water, Rose</td>
-    </tr>
-    <tr>
-      <td align="center"><img src="assets/sprites/frostwing.png" alt="Frostwing" width="56" /></td>
-      <td><strong>Frostwing</strong></td>
-      <td>❄️ Ice</td>
-      <td>🩷 Epic · <strong>0.8%</strong></td>
-      <td align="center"><code>69</code></td>
-      <td>Cold Claw · Blizzard · Ice Mirror</td>
-      <td>▲ Leaf, Rose<br />▼ Fire, Spirit</td>
-    </tr>
-    <tr>
-      <td align="center"><img src="assets/sprites/bloom.png" alt="Bloom" width="56" /></td>
-      <td><strong>Bloom</strong></td>
-      <td>🌹 Rose</td>
-      <td>🟡 Mythic · <strong>0.4%</strong></td>
-      <td align="center"><code>78</code></td>
-      <td>Thorn Lash · Petal Storm · Rose Ward</td>
-      <td>▲ Earth, Spirit<br />▼ Volt, Ice</td>
-    </tr>
-  </tbody>
-</table>
+### Claude
+
+| | Agent | Element | SPD | Moves | How to unlock |
+| :---: | :--- | :--- | :---: | :--- | :--- |
+| <img src="assets/sprites/clawd/barista.png" alt="Barista" width="64" /> | **Barista** | ☕ Caffeinated | `88` | Espresso Shot · Boil Over · Steam Screen | **Starter** |
+| <img src="assets/sprites/clawd/headphones.png" alt="Headphones" width="64" /> | **Headphones** | 🎧 Focus | `58` | Sharp Note · Bass Drop · Noise Cancelling | Use 25M tokens in Claude Code |
+| <img src="assets/sprites/clawd/detective.png" alt="Detective" width="64" /> | **Detective** | 🐛 Debug | `64` | Close Inspection · Burning Clue · Undercover | Use Claude Code on 7 different days |
+| <img src="assets/sprites/clawd/hardhat.png" alt="Hard-hat" width="64" /> | **Hard-hat** | 🧹 Refactor | `42` | Wrench Toss · Wrecking Ball · Brick Up | Use 100M tokens in Claude Code |
+| <img src="assets/sprites/clawd/rocket.png" alt="Rocket" width="64" /> | **Rocket** | 🚀 Ship | `80` | Booster Bump · Twin Launch · Retro Burn | Beat a CPU of all 6 elements on Rival or Boss, using only Claude fighters. Needs one Claude Code prompt |
+| <img src="assets/sprites/clawd/scholar.png" alt="Scholar" width="64" /> | **Scholar** | 🔬 Research | `46` | Paper Cut · Heavy Reading · Hardcover | Use 300M tokens in Claude Code |
+
+### Codex
+
+| | Agent | Element | SPD | Moves | How to unlock |
+| :---: | :--- | :--- | :---: | :--- | :--- |
+| <img src="assets/sprites/codex/tracer.png" alt="Tracer" width="64" /> | **Tracer** | 🐛 Debug | `62` | Breakpoint · Bug Swarm · High Beam | **Starter** |
+| <img src="assets/sprites/codex/gamer.png" alt="Gamer" width="64" /> | **Gamer** | 🎧 Focus | `72` | Rapid Fire · Block Drop · Pause | Use 25M tokens in Codex |
+| <img src="assets/sprites/codex/nightshift.png" alt="Night-shift" width="64" /> | **Night-shift** | ☕ Caffeinated | `90` | Kick the Can · Caffeine Rush · Family Size | Use Codex on 7 different days |
+| <img src="assets/sprites/codex/janitor.png" alt="Janitor" width="64" /> | **Janitor** | 🧹 Refactor | `48` | Dust Bunny · Twister · Wet Floor | Use 100M tokens in Codex |
+| <img src="assets/sprites/codex/courier.png" alt="Courier" width="64" /> | **Courier** | 🚀 Ship | `76` | Surprise Package · Special Delivery · Return to Sender | Beat a CPU of all 6 elements on Rival or Boss, using only Codex fighters. Needs one Codex prompt |
+| <img src="assets/sprites/codex/scientist.png" alt="Scientist" width="64" /> | **Scientist** | 🔬 Research | `50` | Bubble Trouble · Chain Reaction · Crystal Growth | Use 300M tokens in Codex |
+
+### Antigravity
+
+| | Agent | Element | SPD | Moves | How to unlock |
+| :---: | :--- | :--- | :---: | :--- | :--- |
+| <img src="assets/sprites/spark/astronomer.png" alt="Astronomer" width="64" /> | **Astronomer** | 🔬 Research | `66` | Home Run · Black Hole · Moon Phase | **Starter** |
+| <img src="assets/sprites/spark/boombox.png" alt="Boombox" width="64" /> | **Boombox** | 🎧 Focus | `78` | Eject · Max Volume · Disco Ball | Use 25M tokens in Antigravity |
+| <img src="assets/sprites/spark/probe.png" alt="Probe" width="64" /> | **Probe** | 🐛 Debug | `84` | Target Lock · Orbital Strike · Decoy | Use Antigravity on 7 different days |
+| <img src="assets/sprites/spark/gardener.png" alt="Gardener" width="64" /> | **Gardener** | 🧹 Refactor | `56` | Quick Trim · Flytrap · Sunflower | Use 100M tokens in Antigravity |
+| <img src="assets/sprites/spark/pilot.png" alt="Pilot" width="64" /> | **Pilot** | 🚀 Ship | `96` | Corkscrew · Bombs Away · Loop the Loop | Beat a CPU of all 6 elements on Rival or Boss, using only Antigravity fighters. Needs one Antigravity prompt |
+| <img src="assets/sprites/spark/matcha.png" alt="Matcha" width="64" /> | **Matcha** | ☕ Caffeinated | `94` | Whisk Fling · Tea Time · Singing Bowl | Use 300M tokens in Antigravity |
 
 <details>
-<summary><strong>📊 Full Move Damage &amp; Cooldown Table</strong> (click to expand)</summary>
+<summary><strong>📊 Full Move Table</strong> (click to expand)</summary>
 
 <br />
 
-All fighters start at **100 HP**. Basic moves always have `0` cooldown; Guard moves deal neutral elemental damage and raise a **26-damage shield** against the next incoming hit.
+Everyone starts at **100 HP**. Quick attacks never need to recharge.
 
-| Agent | Basic Move (DMG / CD) | Power Move (DMG / CD) | Guard Move (DMG / Shield / CD) |
+| Agent | Quick | Power (damage / recharge) | Shield (block / hit back / recharge) |
 | :--- | :--- | :--- | :--- |
-| **Kindle** | Spark Bite (`21` / `0t`) | Ember Rush (`36` / `2t`) | Flame Coil (`8` / `🛡 26` / `2t`) |
-| **Torrent** | Jet Shot (`17` / `0t`) | Tidal Slam (`39` / `3t`) | Shell Guard (`12` / `🛡 26` / `1t`) |
-| **Sprig** | Vine Snap (`18` / `0t`) | Briar Burst (`34` / `2t`) | Root Wrap (`11` / `🛡 26` / `1t`) |
-| **Voltik** | Arc Fang (`24` / `0t`) | Thunder Dive (`32` / `1t`) | Static Veil (`5` / `🛡 26` / `3t`) |
-| **Wisp** | Hex Touch (`22` / `0t`) | Night Rift (`40` / `2t`) | Fade (`11` / `🛡 26` / `2t`) |
-| **Crag** | Stone Fist (`19` / `0t`) | Fault Line (`45` / `3t`) | Granite Wall (`14` / `🛡 26` / `1t`) |
-| **Frostwing** | Cold Claw (`23` / `0t`) | Blizzard (`43` / `2t`) | Ice Mirror (`13` / `🛡 26` / `2t`) |
-| **Bloom** | Thorn Lash (`25` / `0t`) | Petal Storm (`44` / `2t`) | Rose Ward (`14` / `🛡 26` / `1t`) |
+| **Barista** | Espresso Shot (`16`) | Boil Over (`32` / `2t`) | Steam Screen (`26` / `13` / `2t`) |
+| **Headphones** | Sharp Note (`17`) | Bass Drop (`38` / `2t`) | Noise Cancelling (`26` / `10` / `2t`) |
+| **Detective** | Close Inspection (`20`) | Burning Clue (`32` / `2t`) | Undercover (`26` / `14` / `2t`) |
+| **Hard-hat** | Wrench Toss (`21`) | Wrecking Ball (`39` / `2t`) | Brick Up (`30` / `16` / `2t`) |
+| **Rocket** | Booster Bump (`15`) | Twin Launch (`42` / `3t`) | Retro Burn (`15` / `8` / `2t`) |
+| **Scholar** | Paper Cut (`18`) | Heavy Reading (`38` / `2t`) | Hardcover (`26` / `17` / `2t`) |
+| **Tracer** | Breakpoint (`19`) | Bug Swarm (`41` / `3t`) | High Beam (`26` / `10` / `2t`) |
+| **Gamer** | Rapid Fire (`17`) | Block Drop (`41` / `3t`) | Pause (`26` / `8` / `2t`) |
+| **Night-shift** | Kick the Can (`15`) | Caffeine Rush (`37` / `3t`) | Family Size (`26` / `8` / `2t`) |
+| **Janitor** | Dust Bunny (`21`) | Twister (`44` / `3t`) | Wet Floor (`30` / `14` / `2t`) |
+| **Courier** | Surprise Package (`14`) | Special Delivery (`46` / `3t`) | Return to Sender (`15` / `5` / `2t`) |
+| **Scientist** | Bubble Trouble (`19`) | Chain Reaction (`40` / `3t`) | Crystal Growth (`26` / `13` / `2t`) |
+| **Astronomer** | Home Run (`18`) | Black Hole (`31` / `2t`) | Moon Phase (`26` / `12` / `2t`) |
+| **Boombox** | Eject (`18`) | Max Volume (`35` / `2t`) | Disco Ball (`26` / `10` / `2t`) |
+| **Probe** | Target Lock (`20`) | Orbital Strike (`32` / `2t`) | Decoy (`26` / `7` / `2t`) |
+| **Gardener** | Quick Trim (`21`) | Flytrap (`37` / `2t`) | Sunflower (`30` / `12` / `2t`) |
+| **Pilot** | Corkscrew (`13`) | Bombs Away (`41` / `3t`) | Loop the Loop (`15` / `5` / `2t`) |
+| **Matcha** | Whisk Fling (`19`) | Tea Time (`31` / `2t`) | Singing Bowl (`26` / `10` / `2t`) |
 
 </details>
 
@@ -232,53 +198,57 @@ All fighters start at **100 HP**. Basic moves always have `0` cooldown; Guard mo
 
 ## ⚔️ Tactical Combat & Elemental Web
 
-Battle Agents looks like a nostalgic handheld classic, but plays like a sharp turn-based mind game:
+- **⚡ Speed opens, turns alternate:** Higher `SPD` goes first (ties go to the host). A knockout ends the match on the spot, and after 40 turns the higher HP wins.
+- **🛡️ Shields hit back:** Raising a shield takes your turn and does no damage. It stays up until something hits it, blocks part of that hit, then hits back.
+- **👻 Fork:** Block a power attack and you can Fork it on your next turn. A ghost of the agent you blocked steps out and performs its own power move, with its original element.
+- **🔄 One free switch per duel:** Swap to any agent you own to fix a bad matchup. Your HP, shield, recharge and turn carry over.
+- **🤖 Three CPU levels:** `Spar` makes beginner mistakes, `Rival` reads two turns ahead and `Boss` reads four. The Gauntlet Ladder brings a new element every fight.
+- **⌨️ Keyboard:** `1`, `2` and `3` use your moves. `Enter` starts a duel or a rematch.
 
-- **⚡ Speed Opens, Turns Alternate:** Higher `SPD` acts first (ties go to host). Every move immediately hands initiative to the opponent; knockouts end the match on the spot (40-turn cap goes to higher HP).
-- **🛡️ Guard & `Fork` Counter-Move:** Every agent's 3rd move deals neutral damage and raises a **26-point shield**. **Block an enemy's Power Attack to unlock `Fork`** — a one-turn ghost copy of their Power Attack that keeps its original element!
-- **🔄 One Free Switch Per Duel:** On your turn, swap once into any unlocked agent to flip a bad elemental matchup. Your HP, cooldowns, and turn carry over so you can strike immediately.
-- **🤖 3 CPU AI Tiers & Gauntlet Ladder:** Test builds against `Spar`, `Rival`, or `Boss` tactical AI, pick a specific matchup, or climb the rotating Gauntlet Ladder for win streaks.
-- **⌨️ Snappy Keyboard Controls:** Press `1`, `2`, or `3` to fire moves instantly, and `Enter` to start a duel or jump straight into a rematch.
+### Six Elements
 
-### Strictly Antisymmetric 8-Type Matchup Web
+Attacks do **+10%** against the two elements yours beats, and **−8%** against the two that beat yours. Each element also has its own strength.
 
-Every element deals **`+20%` Super Effective** damage to exactly **2 types** and **`-15%` Resisted** damage to exactly **2 types** (arrows point to Super Effective `+20%` targets):
+| Element | Beats | Own strength |
+| :--- | :--- | :--- |
+| ☕ **Caffeinated** | Focus, Debug | Quick attacks recharge other moves twice as fast. |
+| 🎧 **Focus** | Debug, Ship | The next attack after raising a shield does 30% more. |
+| 🐛 **Debug** | Ship, Research | Hits back with an extra 30% of the damage it blocked. |
+| 🚀 **Ship** | Research, Refactor | Biggest power move in the family, but the shield blocks only 15. |
+| 🔬 **Research** | Refactor, Caffeinated | Gains 2 damage every turn, up to 10. |
+| 🧹 **Refactor** | Caffeinated, Focus | The shield blocks 30 and heals 6 when hit. |
 
 ```mermaid
 flowchart LR
-    Fire["🔥 Fire"] --> Leaf["🌿 Leaf"]
-    Fire --> Ice["❄️ Ice"]
-    Water["💧 Water"] --> Fire
-    Water --> Earth["🪨 Earth"]
-    Leaf --> Water
-    Leaf --> Spirit["👻 Spirit"]
-    Volt["⚡ Volt"] --> Water
-    Volt --> Rose["🌹 Rose"]
-    Earth --> Fire
-    Earth --> Volt
-    Ice --> Leaf
-    Ice --> Rose
-    Spirit --> Ice
-    Spirit --> Volt
-    Rose --> Earth
-    Rose --> Spirit
+    Caffeinated["☕ Caffeinated"] --> Focus["🎧 Focus"]
+    Caffeinated["☕ Caffeinated"] --> Debug["🐛 Debug"]
+    Focus["🎧 Focus"] --> Debug["🐛 Debug"]
+    Focus["🎧 Focus"] --> Ship["🚀 Ship"]
+    Debug["🐛 Debug"] --> Ship["🚀 Ship"]
+    Debug["🐛 Debug"] --> Research["🔬 Research"]
+    Ship["🚀 Ship"] --> Research["🔬 Research"]
+    Ship["🚀 Ship"] --> Refactor["🧹 Refactor"]
+    Research["🔬 Research"] --> Refactor["🧹 Refactor"]
+    Research["🔬 Research"] --> Caffeinated["☕ Caffeinated"]
+    Refactor["🧹 Refactor"] --> Caffeinated["☕ Caffeinated"]
+    Refactor["🧹 Refactor"] --> Focus["🎧 Focus"]
 ```
 
 ---
 
 ## 🛠️ Zero-Dependency Craft & Built-in Labs
 
-Built entirely from scratch using **Node.js 22 built-ins**, **Vanilla ES Modules**, **HTML5 Canvas 2D**, **crisp inline pixel SVGs**, and **procedural Web Audio synthesis** — zero frameworks, zero runtime npm packages, zero external audio assets required at runtime.
+Built entirely from scratch using **Node.js 22 built-ins**, **Vanilla ES Modules**, **Canvas 2D**, and **procedural Web Audio synthesis** — zero frameworks, zero runtime npm packages, no audio files.
 
-- **24 Choreographed Elemental Animations** — Wind-up poses, bespoke projectiles, screen shake, floating damage badges, shield flashes, ghost `Fork` echoes, and victory fireworks.
-- **Procedural 8-Bit Audio Engine** — Synthesized lobby & battle chiptune BGM (`audio.js`) paired with per-element attack cues (`cues.js`, `element-audio.js`, `mystic-audio.js`) and live volume control.
+- **54 hand-drawn attacks:** Each agent performs its own quick, power and shield moves, drawn on whole screen pixels so they stay sharp.
+- **Procedural 8-Bit Audio Engine** — Synthesized lobby & battle chiptune BGM (`audio.js`) paired with per-element attack cues (`cues.js`, `element-audio.js`, `mystic-audio.js`), timed to each launch and hit, and live volume control.
 - **4 Standalone Interactive Labs** — Run `npm run build`, then open any file in `dist/` straight in Chrome to explore the game's craft:
 
 | Output (in `dist/`) | What It Does | Build Command |
 | :--- | :--- | :--- |
-| **`battle-agents.html`** | Self-contained offline solo practice with all 8 agents unlocked | `npm run build:game` |
-| **`attack-lab.html`** | Interactive choreography lab to preview all **24 move animations** | `npm run build:game` |
-| **`art-review.html`** | Pixel sprite & valley arena gallery | `npm run build:art` |
+| **`battle-agents.html`** | Self-contained offline solo practice with all 18 agents unlocked | `npm run build:game` |
+| **`attack-lab.html`** | Plays all **54 attacks** from either side, into a shield or as a Fork, with a timeline and slow motion | `npm run build:game` |
+| **`art-review.html`** | Every agent in the arena, side by side | `npm run build:art` |
 | **`sound-lab.html`** | Synthesized elemental SFX & audio cue tester (also writes `battle-sounds.wav`) | `npm run build:sound` |
 
 `npm run build` makes all of them.
@@ -292,12 +262,8 @@ Built entirely from scratch using **Node.js 22 built-ins**, **Vanilla ES Modules
 
 1. **Host starts the game** (`npm start` or `Play.command`) and clicks **Create Room** to get a 6-character room code and one-click Wi-Fi invite link (`http://<host-lan-ip>:4321/?room=XXXXXX`).
 2. **Friends on the same Wi-Fi** open the invite URL (or visit the host address, click **Join Room**, and enter the code — open rooms also appear for 1-click quick-join).
-3. **Guest Prompt Catching:** Guests who want their own Codex / Claude Code / Antigravity prompts to catch wild agents on the host can clone the repo (without `save.json`) and run the pairing command displayed under their prompt counter:
+3. **Guest unlocks:** Guests who want their own work to unlock agents on the host can clone the repo (without `save.json`) and run the pairing command shown on their Progress page:
    ```bash
-   # Standard guest tracker (Codex, Claude Code & Antigravity)
-   node server/guest.js http://<host-ip>:4321 <your-pairing-key>
-
-   # Or the full standalone CLI tracker with status output
    node server/track.js http://<host-ip>:4321 <your-pairing-key>
    ```
    Use only one tracker per player. Guest profiles tie to their browser cookie, and rooms reset cleanly when the host stops.
@@ -313,26 +279,28 @@ Built entirely from scratch using **Node.js 22 built-ins**, **Vanilla ES Modules
 Battle-Agents/
 ├── client/                # Browser game (plain ES modules, no framework)
 │   ├── index.html, style.css, bits.ttf
-│   ├── app.js             # UI controller, turn choreography, modals & hotkeys
+│   ├── app.js             # Screens, turns, dialogs and hotkeys
 │   ├── practice.js        # Offline solo engine used by the standalone build
-│   ├── art/               # sprites.js (40×40 pixel SVGs), poses-*.js, field.js (Canvas valley)
+│   ├── art/               # sheets.js (loads the sprites), arena.js (the two fighters), minis.js (cards), field.js (valley)
 │   ├── audio/             # audio.js (chiptune BGM), cues.js + *-audio.js (per-element SFX)
-│   ├── fx/                # vfx.js, choreography.js + fire-water/wild/arcane attack casts
+│   ├── fx/                # attacks.js (plays the 54 attacks), vfx.js (ambience, damage numbers, fireworks)
 │   └── labs/              # Entry points for Attack Lab and Art Review
 ├── server/                # Node-only code
-│   ├── server.js          # HTTP server, rooms, API & save persistence
-│   ├── tracker.js         # Real-time Codex, Claude Code & Antigravity prompt watcher
-│   └── guest.js, track.js # LAN guest prompt sync CLIs
+│   ├── server.js          # HTTP server, rooms and API
+│   ├── save.js            # Loads, repairs and upgrades save.json
+│   ├── tracker.js, antigravity.js  # Counts prompts, tokens and days in the three tools
+│   └── guest.js, track.js # Tracker for Wi-Fi guests
 ├── shared/                # Pure logic imported by both browser and server
-│   ├── agents.js          # 8 fighter definitions, move pools & base stats
-│   ├── turns.js           # Strict alternating turns, speed initiative, Guard, Fork & switching
-│   ├── matchups.js        # 8-type antisymmetric matchup chart
-│   ├── catch.js           # Weighted per-prompt wild drop engine & rarity tiers
-│   └── cpu.js, combat-kit.js  # 3-tier tactical CPU AI, Gauntlet ladder & Antigravity log parser
+│   ├── agents.js          # The 18 agents: families, elements, moves and stats
+│   ├── turns.js           # Turns, shields, Fork, switching and element strengths
+│   ├── matchups.js        # The six-element chart
+│   ├── achievements.js    # The 37 achievements and what they unlock
+│   └── cpu.js             # CPU opponents and the Gauntlet Ladder
 ├── tools/                 # Build scripts (Vite) that write the standalone pages to dist/
-├── docs/build-log.md      # The multi-agent swarm coordination log
+│   └── art/               # Python scripts that draw the sprites
+├── docs/                  # Art style guide, and the log of the original build
 ├── assets/                # README banner, demo GIF, screenshots, roster & sprites
-└── *.test.js              # 23 native node:test tests, beside the code they cover
+└── *.test.js              # node:test tests, beside the code they cover
 ```
 
 </details>
@@ -341,15 +309,17 @@ Battle-Agents/
 
 ## 🤖 Behind the Scenes
 
-Battle Agents has a fun meta origin: not only do your AI coding prompts catch fighters inside the game, **the game itself was co-built by a multi-agent swarm** of **Codex** and **Gemini (Antigravity)** specialist agents coordinating through a shared workspace contract — splitting pixel VFX choreography, procedural chiptune audio, tactical CPU AI, and cross-tool prompt tracking without clobbering each other's modules.
+Battle Agents has a fun meta origin: not only does your AI coding unlock fighters inside the game, **the first version was itself co-built by a multi-agent swarm** of **Codex** and **Gemini (Antigravity)** specialist agents coordinating through a shared workspace contract — splitting pixel VFX choreography, procedural chiptune audio, tactical CPU AI, and cross-tool prompt tracking without clobbering each other's modules.
 
-Curious how they coordinated? Check out the preserved build log in [`docs/build-log.md`](docs/build-log.md).
+The 18 agents and their attacks came later, and replaced the original eight. [`docs/art-style.md`](docs/art-style.md) explains how they are drawn.
+
+Curious how the swarm coordinated? Check out the preserved build log in [`docs/build-log.md`](docs/build-log.md).
 
 ---
 
 ## 🧪 Running Tests
 
-Run the full native Node test suite (covers combat turns, Fork counter-moves, switching, rarity catch math, CPU AI, audio cues, sprite poses, prompt watchers, and multiplayer server flows):
+Run the full native Node test suite (covers turns, Fork, switching, achievements, CPU play, attack timing, audio cues, save upgrades, usage tracking and Wi-Fi rooms):
 
 ```bash
 npm test
@@ -360,7 +330,7 @@ npm test
 | Command | What it does |
 | :--- | :--- |
 | `npm start` | Run the game server on port 4321 (no install needed) |
-| `npm run dev` | Vite dev server with hot reload; proxies the API to `npm start` |
+| `npm run dev` | Vite dev server with hot reload; proxies the API and sprites to `npm start` |
 | `npm run lint` | ESLint |
 | `npm run build` | Build the standalone pages into `dist/` |
 

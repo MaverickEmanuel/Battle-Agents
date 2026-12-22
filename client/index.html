@@ -1,10 +1,13 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Battle Agents</title><link rel=stylesheet href="/style.css">
-<header><div class="wrap row"><strong><svg width="42" height="36" viewBox="0 0 14 12" fill="#ffda54"><path d="M2 1h2v2H2zm8 0h2v2h-2zM2 5h2V3h6v2h2v2h2v4h-2V9h-2v2H4V9H2v2H0V7h2z"/><path fill="#1e243a" d="M4 6h2v2H4zm4 0h2v2H8z"/></svg>Battle <em>Agents</em></strong><button data-do="board" id="board">Leaderboard</button><button id="user" data-do="profile">Player</button></div></header>
+<header><div class="wrap row"><strong><svg width="42" height="36" viewBox="0 0 14 12" fill="#ffda54"><path d="M2 1h2v2H2zm8 0h2v2h-2zM2 5h2V3h6v2h2v2h2v4h-2V9h-2v2H4V9H2v2H0V7h2z"/><path fill="#1e243a" d="M4 6h2v2H4zm4 0h2v2H8z"/></svg>Battle <em>Agents</em></strong><nav><button data-do="view:arena" aria-pressed="true">Arena</button><button data-do="view:progress" aria-pressed="false">Progress</button></nav><button data-do="board" id="board">Leaderboard</button><button id="user" data-do="profile">Player</button></div></header>
 <main class=wrap>
+<div id=arena-view>
 <div class="row title"><h1>Battle Arena</h1><button class=plain data-do="music" id="music">Music off</button><button class=plain data-do="sound" id="sound">Sound on</button><label class="volume">Volume <input id="volume" type="range" min="0" max="100" value="20"><span id="level">20%</span></label></div>
 <section><div class=scene><canvas></canvas><div id=stage></div></div><div id=turn role=status aria-live=polite hidden></div><div id=controls></div></section>
-<div class="row title"><h2>My Agents</h2><span id=count></span><button class=plain data-do="track" id=progress></button></div>
+<div class="row title"><h2>My Agents</h2><span id=count></span><button class=plain data-do="view:progress">How to unlock more ▸</button></div>
 <div class="row scout"><span id=scout></span><button class=plain data-do="types">Element guide ▸</button></div><div id=cards></div>
+</div>
+<div id=progress hidden></div>
 </main>
 <dialog><button id=close aria-label=Close>×</button><div id=content></div></dialog><output hidden></output>
 <script type=module src="/app.js"></script>

@@ -1,24 +1,16 @@
-// Shared browser + Node elemental matchup chart for Battle Agents.
-// Strictly antisymmetric 8-type web: every type has 2 super-effective targets (1.2x) and 2 weaknesses (0.85x).
-export const TYPE_CHART = Object.freeze({
-  Fire: Object.freeze(['Leaf', 'Ice']),
-  Water: Object.freeze(['Fire', 'Earth']),
-  Leaf: Object.freeze(['Water', 'Spirit']),
-  Volt: Object.freeze(['Water', 'Rose']),
-  Earth: Object.freeze(['Fire', 'Volt']),
-  Ice: Object.freeze(['Leaf', 'Rose']),
-  Spirit: Object.freeze(['Ice', 'Volt']),
-  Rose: Object.freeze(['Earth', 'Spirit'])
-})
+// The element wheel, shared by browser and server. Each element is strong against the next two
+// and weak to the two before it. Every family has one fighter of each element.
+export const TYPES=Object.freeze(['Caffeinated','Focus','Debug','Ship','Research','Refactor'])
+export const STRONG=1.1
+export const WEAK=0.92
+export const BONUS=Object.freeze({super:'+10%',resist:'−8%',normal:'Even'})
+export const TYPE_CHART=Object.freeze(Object.fromEntries(TYPES.map((t,i)=>[t,Object.freeze([TYPES[(i+1)%6],TYPES[(i+2)%6]])])))
 
-export function typeMatchup(atkType, defType) {
-  if (TYPE_CHART[atkType]?.includes(defType)) return { mult: 1.2, label: 'super' }
-  if (TYPE_CHART[defType]?.includes(atkType)) return { mult: 0.85, label: 'resist' }
-  return { mult: 1, label: 'normal' }
+export function typeMatchup(atkType,defType){
+ if(TYPE_CHART[atkType]?.includes(defType))return {mult:STRONG,label:'super'}
+ if(TYPE_CHART[defType]?.includes(atkType))return {mult:WEAK,label:'resist'}
+ return {mult:1,label:'normal'}
 }
-
-export function getMatchupHints(type) {
-  const strong = TYPE_CHART[type] ? [...TYPE_CHART[type]] : []
-  const weak = Object.keys(TYPE_CHART).filter(t => TYPE_CHART[t].includes(type))
-  return { strong, weak }
+export function getMatchupHints(type){
+ return {strong:[...(TYPE_CHART[type]||[])],weak:TYPES.filter(t=>TYPE_CHART[t].includes(type))}
 }

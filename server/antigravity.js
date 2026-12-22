@@ -1,7 +1,7 @@
 import { readdirSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-export * from './cpu.js'
+// Finds and reads Antigravity's local transcripts.
 export function antigravityPromptFiles(root = join(homedir(), '.gemini', 'antigravity-cli', 'brain')) {
   try {
     const files = []

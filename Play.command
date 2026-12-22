@@ -14,7 +14,7 @@ open_solo() {
   fi
 }
 server_ready() {
-  [[ "$(curl --noproxy '*' --max-time 1 -fs "$game_url/health")" == "battle-agents-poses-5" ]]
+  [[ "$(curl --noproxy '*' --max-time 1 -fs "$game_url/health")" == "battle-agents-v2" ]]
 }
 if server_ready; then
   open_game "$game_url/"

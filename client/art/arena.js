@@ -1,0 +1,158 @@
+// The two fighters on the battlefield: idle loops, raised shields, switches and attacks, on one pixel canvas.
+import {drawAttack,drawBody,FORK_FADE,FORK_LEAD,GAP,kickAt,lengthOf,planTurn,shakeAt,shieldTime} from '../fx/attacks.js'
+import {drawable,ghostStrip,idleFrame,idleStrip,load,moveOf,still,strips} from './sheets.js'
+
+const STANCE=GAP+40,DROP=420
+export function createArena(scene,field){
+ const canvas=document.createElement('canvas'),g=canvas.getContext('2d')
+ canvas.className='arena'
+ canvas.setAttribute('aria-hidden','true')
+ scene.append(canvas)
+ const calm=matchMedia('(prefers-reduced-motion: reduce)')
+ const sides=[{id:null,guard:false},{id:null,guard:false}]
+ let left=0,top=0,turn=null
+
+ // Every sprite pixel covers a whole number of screen pixels.
+ function layout(){
+  const w=scene.clientWidth,h=scene.clientHeight,dpr=window.devicePixelRatio||1
+  if(!w||!h)return
+  const s=Math.max(1,Math.floor(Math.min(w/164,h/76)*dpr))/dpr
+  const floor=field.offsetTop+field.offsetHeight*.83
+  const above=Math.ceil(floor/s),below=Math.ceil((h-floor)/s),cols=Math.ceil(w/s)|1
+  if(canvas.width!==cols||canvas.height!==above+below){canvas.width=cols;canvas.height=above+below}
+  left=(cols-STANCE)/2;top=above-40
+  const snap=x=>Math.round(x*dpr)/dpr
+  Object.assign(canvas.style,{width:cols*s+'px',height:(above+below)*s+'px',left:snap((w-cols*s)/2)+'px',top:snap(floor-above*s)+'px'})
+ }
+ new ResizeObserver(layout).observe(scene)
+ layout()
+
+ // Draw in one side's own coordinates, facing the other side.
+ function from(side,fn){
+  g.save()
+  if(side){g.translate(left+STANCE,top);g.scale(-1,1)}else g.translate(left,top)
+  fn()
+  g.restore()
+ }
+ // The far fighter as seen from the near one.
+ const facing=(kick,fn)=>{g.save();g.translate(GAP+kick+40,0);g.scale(-1,1);fn();g.restore()}
+
+ function rest(side,now){
+  const p=sides[side]
+  if(!p.id)return
+  if(p.guard){
+   const m=moveOf(p.id,2),pic=strips(p.id,2)
+   if(!drawable(pic.body))return
+   return drawBody(g,m,pic,calm.matches?m.block-1:Math.min(m.block-1,(now-(p.since||0))*2))
+  }
+  const img=calm.matches?still(p.id):idleStrip(p.id)
+  if(!drawable(img))return
+  const u=(now-(p.entered??-DROP))/DROP
+  const lift=u<1&&!calm.matches?Math.round(-34*(1-u)**2):0
+  g.drawImage(img,(calm.matches?0:idleFrame(p.id,now+side*730))*40,0,40,40,0,lift,40,40)
+ }
+
+ function drawTurn(now,t){
+  const {ev,side,plan,move,pic,shield}=turn,far=1-side
+  if(plan.kind==='raise'){
+   from(far,()=>rest(far,now))
+   return from(side,()=>drawBody(g,move,pic,Math.min(t,move.block-1)))
+  }
+  const shieldPic=shield&&strips(sides[far].id,2)
+  if(plan.turnAt!=null&&t>=plan.turnAt){
+   // The shield hits back: now the defender is the one attacking.
+   const u=shieldTime(plan,shield,t)
+   g.translate(0,shakeAt(shield,u))
+   return from(far,()=>drawAttack(g,shield,shieldPic,u,{foe:kick=>facing(kick,()=>rest(side,now))}))
+  }
+  const foe=kick=>facing(kick,()=>shield?drawBody(g,shield,shieldPic,shieldTime(plan,shield,t)):rest(far,now))
+  const u=t-plan.lead,look=shield?{tx:Math.min(120,GAP+40-shield.guard-2),behindShield:true,foe}:{foe}
+  g.translate(0,shakeAt(move,u))
+  from(side,()=>{
+   if(!ev.fork)return drawAttack(g,move,pic,u,look)
+   // Fork: the copier steps back and a ghost of the original fighter performs its own move.
+   const out=t-(plan.lead+lengthOf(move))
+   g.save()
+   g.translate(-Math.round(Math.min(22,Math.max(4,left))*Math.min(1,t/160)*(out>0?Math.max(0,1-out/FORK_FADE):1)),0)
+   rest(side,now)
+   g.restore()
+   const seen=out>0?1-out/FORK_FADE:Math.min(1,t/FORK_LEAD)
+   if(u<0||out>0){
+    foe(kickAt(move,u))
+    g.globalAlpha=Math.max(0,Math.round(seen*4)/4)
+    drawBody(g,move,{body:pic.ghost},Math.max(0,u))
+    g.globalAlpha=1
+   }else drawAttack(g,move,{...pic,body:pic.ghost},u,look)
+  })
+ }
+ function draw(now){
+  g.setTransform(1,0,0,1,0,0)
+  g.clearRect(0,0,canvas.width,canvas.height)
+  g.imageSmoothingEnabled=false
+  if(turn&&!calm.matches)drawTurn(now,turn.t)
+  else{
+   for(const side of [1,0])from(side,()=>rest(side,now))
+  }
+  g.setTransform(1,0,0,1,0,0)
+ }
+ let stopped=false
+ requestAnimationFrame(function tick(now){
+  if(stopped)return
+  if(turn&&!turn.held)turn.step(now)
+  draw(now)
+  requestAnimationFrame(tick)
+ })
+
+ // Shows who is standing there. drop makes a newcomer fall into place.
+ function set(chars,guards,{drop=-1}={}){
+  sides.forEach((p,i)=>{
+   if(p.id!==chars[i]){p.id=chars[i];load(p.id).catch(()=>{});if(drop===i)p.entered=performance.now()}
+   if(!p.guard&&guards[i])p.since=0
+   p.guard=!!guards[i]
+  })
+ }
+ async function prepare(side,ev){
+  const shield=ev.shield?moveOf(sides[1-side].id,2):null
+  await Promise.all([ev.source,...sides.map(p=>p.id)].map(load))
+  const move=moveOf(ev.source,ev.move),pic={...strips(ev.source,ev.move)}
+  if(ev.fork)pic.ghost=ghostStrip(ev.source,ev.move)
+  return {ev,side,move,pic,shield,plan:planTurn(ev,move,shield),t:0}
+ }
+ // Plays one turn from start to finish. on: {raise, launch, hit(last), answer, counter}, each called as it happens.
+ async function play(side,ev,on={},{slow=1}={}){
+  const next=await prepare(side,ev),{plan}=next,me=sides[side],foe=sides[1-side]
+  const cues=[]
+  if(plan.kind==='raise')cues.push([0,()=>on.raise?.()])
+  else{
+   for(const t of plan.launches)cues.push([t,()=>on.launch?.()])
+   for(const t of plan.hits)cues.push([t,()=>on.hit?.(t===plan.main)])
+   if(plan.counterAt!=null)cues.push([plan.answerAt,()=>on.answer?.()],[plan.counterAt,()=>on.counter?.()])
+  }
+  cues.sort((a,b)=>a[0]-b[0])
+  const quiet=calm.matches,scale=quiet?(plan.counterAt!=null?760:460)/plan.end:slow
+  await new Promise(done=>{
+   let start=null,wait=null
+   const finish=()=>{clearInterval(wait);if(turn===next){turn=null;done()}}
+   next.step=now=>{
+    start??=now
+    next.t=Math.min(plan.end,(now-start)/scale)
+    on.time?.(next.t,plan)
+    while(cues.length&&cues[0][0]<=next.t)cues.shift()[1]()
+    if(next.t>=plan.end)finish()
+   }
+   turn=next
+   // Hidden tabs get no animation frames. Keep the duel moving there too.
+   wait=setInterval(()=>{if(document.hidden)next.step(performance.now())},200)
+  })
+  if(ev.move===2){me.guard=true;me.since=0}
+  else if(me.guard)me.since=performance.now()
+  if(ev.shield)foe.guard=false
+ }
+ // Freezes one moment of a turn, for the Attack Lab.
+ async function hold(side,ev,at){
+  const next=await prepare(side,ev)
+  turn={...next,held:true,t:at*next.plan.end}
+  return next.plan
+ }
+ return {set,play,hold,release(){turn=null},layout,destroy(){stopped=true;canvas.remove()}}
+}

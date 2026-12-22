@@ -1,7 +1,9 @@
 import {elementsA} from './element-audio.js'
 import {elementsB} from './mystic-audio.js'
 export const rate=24000
-export const names=['Fire','Water','Leaf','Volt','Spirit','Earth','Ice','Rose','Shield','Victory','Defeat','Room joined','Unlock','Select']
+export const names=['Ship','Caffeinated','Spare 1','Debug','Focus','Refactor','Research','Spare 2','Shield','Victory','Defeat','Room joined','Unlock','Select']
+// Which element cue each fighter element uses, until they get sounds of their own.
+export const SOUNDS={Ship:0,Caffeinated:1,Debug:3,Focus:4,Refactor:5,Research:6}
 function element(id,power){return (id<4?elementsA:elementsB)(id,power,rate)}
 export function stereo(id,power=false){
  if(id<8)return element(id,power)

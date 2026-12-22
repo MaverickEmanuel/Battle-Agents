@@ -2,7 +2,7 @@
 
 How the agent-family sprites (Clawd, Codex, Spark) are made, and the choices that keep them consistent. Read this before drawing or changing one.
 
-**Status, 2026-12-22:** all 18 sprites (six each of Clawd, Codex and Spark) are drawn at 40x40 with idle loops and approved. All 54 attacks (quick, power and shield for each type) are done and were approved the same day. None of this is in the game yet: the live fighters still come from `client/art/`, and this guide doesn't describe them.
+**Status, 2026-12-22:** all 18 sprites (six each of Clawd, Codex and Spark) are drawn at 40x40 with idle loops and approved. All 54 attacks (quick, power and shield for each type) are done and were approved the same day. All of it is in the game: `client/art/sheets.js` loads the sprites and `client/fx/attacks.js` plays the attacks. They replaced the original eight fighters.
 
 ## The method: Claude places every pixel in code
 

@@ -1,6 +1,6 @@
 # Local runtime saves (contain player profiles and pairing keys)
 save.json
-save.json.tmp
+save.json.*
 
 # Build output (npm run build): offline game, labs, sound sample
 dist/

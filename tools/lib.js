@@ -36,4 +36,19 @@ export function inlineStyle() {
   return read('client/style.css').replace('bits.ttf', 'data:font/ttf;base64,' + font)
 }
 
+// The fighters' art as one script, so pages work from file://. The source stays assets/sprites/.
+// The enlarged stills (<id>.png) are for people to look at, so they are left out.
+export function spriteScript() {
+  const data = {}
+  for (const family of ['clawd', 'codex', 'spark']) {
+    const dir = path.join(root, 'assets/sprites', family)
+    for (const file of fs.readdirSync(dir).sort()) {
+      const bytes = () => fs.readFileSync(path.join(dir, file))
+      if (file.endsWith('.json')) data[family + '/' + file] = JSON.parse(bytes())
+      else if (/\..+\.png$/.test(file)) data[family + '/' + file] = 'data:image/png;base64,' + bytes().toString('base64')
+    }
+  }
+  return '<script>globalThis.SPRITE_DATA=' + JSON.stringify(data) + '</script>'
+}
+
 export const stylesheetTag = '<link rel=stylesheet href="/style.css">'

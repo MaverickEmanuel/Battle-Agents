@@ -1,0 +1,72 @@
+// Loads save.json and upgrades old versions once. The original is always copied aside first.
+import {constants,copyFileSync,existsSync,readFileSync,renameSync,writeFileSync} from 'node:fs'
+import {randomBytes} from 'node:crypto'
+import {achievements,isDay,newProgress,TOOLS} from '../shared/achievements.js'
+import {TYPES} from '../shared/matchups.js'
+
+export const VERSION=2
+export const id=()=>randomBytes(16).toString('hex')
+export const validName=n=>typeof n==='string'&&/^[a-zA-Z0-9_-]{2,16}$/.test(n)
+const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{}
+const count=n=>Number.isSafeInteger(n)&&n>0?n:0
+const listOf=(x,ok)=>Array.isArray(x)?[...new Set(x.filter(ok))].sort():[]
+
+export function newUser(key){
+ return {name:'Scout'+key.slice(0,4),score:0,wins:0,count:0,tracker:id(),streak:0,bestStreak:0,title:'',earned:{},progress:newProgress()}
+}
+// Copies the known fields and repairs anything missing or of the wrong type.
+export function cleanUser(key,raw){
+ const u=obj(raw),out=newUser(key),p=obj(u.progress)
+ if(validName(u.name))out.name=u.name
+ if(typeof u.tracker==='string'&&/^[a-f0-9]{32}$/.test(u.tracker))out.tracker=u.tracker
+ for(const k of ['score','wins','count','streak','bestStreak'])out[k]=count(u[k])
+ out.bestStreak=Math.max(out.bestStreak,out.streak)
+ for(const a of achievements)if(count(obj(u.earned)[a.id]))out.earned[a.id]=u.earned[a.id]
+ if(out.earned[u.title])out.title=u.title
+ const type=t=>TYPES.includes(t),q=out.progress
+ for(const t of TOOLS){
+  const old=obj(obj(p.tools)[t])
+  q.tools[t]={tokens:count(old.tokens),prompts:count(old.prompts),days:listOf(old.days,isDay)}
+  q.gauntlet[t]=listOf(obj(p.gauntlet)[t],type)
+ }
+ for(const k of Object.keys(q.cleared))q.cleared[k]=listOf(obj(p.cleared)[k],type)
+ for(const k of ['cpuWins','lanWins','bestRun'])q[k]=count(p[k])
+ q.nights=listOf(p.nights,isDay)
+ return out
+}
+// Version 1 stored fighters as positions in the old list of 8. Those numbers mean nothing now, so
+// everyone starts again with the three starters and keeps their name, score, streaks and pairing key.
+export function migrate(raw){
+ const db=obj(raw),users=Object.fromEntries(Object.entries(obj(db.users)).filter(([k,u])=>/^[a-f0-9]{32}$/.test(k)&&Object.keys(obj(u)).length).map(([k,u])=>{
+  const {name,tracker,score,wins,count,streak,bestStreak}=u
+  return [k,cleanUser(k,{name,tracker,score,wins,count,streak,bestStreak})]
+ }))
+ return {version:VERSION,host:/^[a-f0-9]{32}$/.test(db.host)?db.host:id(),users}
+}
+function backup(file){
+ let to=file+'.v1-backup'
+ if(existsSync(to))to+='-'+Date.now()
+ copyFileSync(file,to,constants.COPYFILE_EXCL)
+ return to
+}
+export function writeSave(file,db){
+ writeFileSync(file+'.tmp',JSON.stringify(db),{mode:0o600})
+ renameSync(file+'.tmp',file)
+}
+export function loadSave(file,log=console.log){
+ if(!existsSync(file))return {version:VERSION,host:id(),users:{}}
+ let raw
+ try{raw=JSON.parse(readFileSync(file,'utf8'))}catch{raw=null}
+ if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error(file+' is damaged and could not be read. It has not been changed. Restore a backup, or move it away to start fresh.')
+ if(raw.version===undefined){
+  log('Upgrading your save. The old one is kept at '+backup(file))
+  const db=migrate(raw)
+  writeSave(file,db)
+  return db
+ }
+ if(raw.version!==VERSION)throw Error(file+' is from a different version of Battle Agents. It has not been changed.')
+ const db=migrate(raw)
+ for(const [k,u] of Object.entries(obj(raw.users)))if(db.users[k])db.users[k]=cleanUser(k,u)
+ if(Number.isFinite(raw.trackedAt)&&raw.trackedAt>0)db.trackedAt=raw.trackedAt
+ return db
+}

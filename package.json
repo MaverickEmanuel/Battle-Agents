@@ -1,7 +1,7 @@
 {
   "name": "battle-agents",
   "version": "1.0.0",
-  "description": "Zero-dependency retro pixel-art battle game where prompting your AI coding agents (Codex, Claude Code, Antigravity) catches wild elemental fighters for solo & LAN Wi-Fi duels.",
+  "description": "Zero-dependency retro pixel-art battle game where using your AI coding agents (Codex, Claude Code, Antigravity) unlocks their fighters for solo & LAN Wi-Fi duels.",
   "license": "MIT",
   "type": "module",
   "engines": {

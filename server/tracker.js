@@ -1,9 +1,13 @@
+// Watches local Codex, Claude Code and Antigravity logs. Reports prompts, tokens and active days
+// per tool; prompt text is only checked for being a real prompt and is never kept or sent.
 import { closeSync, openSync, readSync, readdirSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { antigravityPromptFiles, parseAntigravityPrompt } from '../shared/combat-kit.js'
+import { antigravityPromptFiles, parseAntigravityPrompt } from './antigravity.js'
 
-function sessionFiles(root) {
+const CHUNK = 2 ** 20
+
+function jsonlFiles(root) {
   try {
     return readdirSync(root, { recursive: true, withFileTypes: true })
       .filter(entry => entry.isFile() && entry.name.endsWith('.jsonl'))
@@ -23,101 +27,177 @@ function isChild(record) {
   )
 }
 
-// Keep byte offsets and identifiers only. Re-read an unfinished line next poll.
-export function watchPrompts(onCount, {
+const sum = (...values) => values.reduce((n, v) => n + (Number.isFinite(v) && v > 0 ? v : 0), 0)
+
+export function localDay(ts) {
+  const d = new Date(ts)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+// since: count everything logged from this moment on. Passing the time of the last saved report
+// picks up what happened while the game was closed. Without it, counting starts now.
+export function watchUsage(onReports, {
   codex = join(process.env.CODEX_HOME || join(homedir(), '.codex'), 'sessions'),
   claude = join(process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'), 'history.jsonl'),
+  claudeProjects = join(process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'), 'projects'),
   antigravity = join(process.env.ANTIGRAVITY_HOME || join(homedir(), '.gemini', 'antigravity-cli'), 'brain'),
-  interval = 2000
+  interval = 2000,
+  since
 } = {}) {
-  const start = Date.now()
+  const now = Date.now()
+  const resume = Number.isFinite(since) && since < now
+  const start = resume ? since : now
   const positions = new Map()
   const seen = new Set()
+  const counted = new Map()
 
-  function accept(row, state, source) {
-    if (!row || state.child) return false
-    if (source === 'codex' && isChild(row)) state.child = true
-    let key
-    if (source === 'claude') {
-      if (!row.display?.trim?.() || row.display.trimStart().startsWith('/') ||
-          !Number.isFinite(row.timestamp) || row.timestamp < start) return false
-      key = 'claude:' + row.sessionId + ':' + row.timestamp
-    } else if (source === 'antigravity') {
-      const hit = parseAntigravityPrompt(row, start)
-      if (!hit) return false
-      key = hit.key
-    } else {
-      if (row.type !== 'event_msg' || Date.parse(row.timestamp) < start) return false
-      const event = row.payload
-      const completed = event?.type === 'item_completed' && event.item?.type === 'UserMessage'
-      if (!completed && event?.type !== 'user_message') return false
-      // Some builds write both formats for the same user action.
-      state.format ??= event.type
-      if (state.format !== event.type) return false
-      const input = completed ? event.item.content?.find(part => part?.type === 'text')?.text : event.message
-      if (typeof input !== 'string' || !input.trim() ||
-          /^\s*<(send_user_message_question_reply|environment_context|turn_aborted)\b/.test(input)) return false
-      const id = event.item?.id || event.id
-      if (id) key = 'codex:' + id
-    }
-    if (!key) return true
+  function remember(key) {
     if (seen.has(key)) return false
     seen.add(key)
     if (seen.size > 4096) seen.delete(seen.values().next().value)
     return true
   }
 
+  // Tokens in this row, cache reads included.
+  function tokensIn(row, state, source) {
+    if (source === 'claudeProjects') {
+      const usage = row.type === 'assistant' && row.message?.usage
+      if (!usage) return 0
+      // One response is logged on several lines, so count only what is new for its id.
+      const total = sum(usage.input_tokens, usage.output_tokens, usage.cache_creation_input_tokens, usage.cache_read_input_tokens)
+      const id = row.message.id
+      if (!id) return total
+      const before = counted.get(id) || 0
+      if (total <= before) return 0
+      counted.set(id, total)
+      if (counted.size > 8192) counted.delete(counted.keys().next().value)
+      return total - before
+    }
+    if (source === 'codex') {
+      const info = row.type === 'event_msg' && row.payload?.type === 'token_count' && row.payload.info
+      const total = info && info.total_token_usage?.total_tokens
+      if (!Number.isFinite(total)) return 0
+      // Codex logs a running total for the session.
+      const step = state.total === undefined ? sum(info.last_token_usage?.total_tokens) : total - state.total
+      state.total = total
+      return Math.max(0, step)
+    }
+    if (source === 'antigravity' && Number.isFinite(row.input_tokens)) {
+      return sum(row.input_tokens, row.cache_read_tokens, row.output_tokens)
+    }
+    return 0
+  }
+
+  function isPrompt(row, state, source, path) {
+    if (source === 'claude') {
+      if (!row.display?.trim?.() || row.display.trimStart().startsWith('/') || !Number.isFinite(row.timestamp)) return false
+      return remember('claude:' + row.sessionId + ':' + row.timestamp)
+    }
+    if (source === 'antigravity') {
+      const hit = parseAntigravityPrompt(row, start)
+      return !!hit && remember(path + hit.key)
+    }
+    if (source !== 'codex' || state.child || row.type !== 'event_msg') return false
+    const event = row.payload
+    const completed = event?.type === 'item_completed' && event.item?.type === 'UserMessage'
+    if (!completed && event?.type !== 'user_message') return false
+    // Some builds write both formats for the same user action.
+    state.format ??= event.type
+    if (state.format !== event.type) return false
+    const input = completed ? event.item.content?.find(part => part?.type === 'text')?.text : event.message
+    if (typeof input !== 'string' || !input.trim() ||
+        /^\s*<(send_user_message_question_reply|environment_context|turn_aborted)\b/.test(input)) return false
+    const id = event.item?.id || event.id
+    return !id || remember('codex:' + id)
+  }
+
+  function accept(row, state, source, path, add) {
+    if (!row || typeof row !== 'object') return
+    if (source === 'codex' && isChild(row)) state.child = true
+    const logged = row.timestamp ?? row.created_at
+    let ts = typeof logged === 'number' ? logged : Date.parse(logged)
+    const tokens = tokensIn(row, state, source)
+    if (!Number.isFinite(ts)) {
+      // Undated rows can only be trusted to be new when we saw them arrive.
+      if (state.replay) return
+      ts = Date.now()
+    }
+    if (ts < start) return
+    const prompt = isPrompt(row, state, source, path)
+    if (tokens || prompt) add(source === 'claudeProjects' ? 'claude' : source, ts, prompt ? 1 : 0, Math.round(tokens))
+  }
+
+  // Reads the next chunk of new lines. Returns true while there is more to read.
+  function advance(path, source, initial, add) {
+    let fd
+    try {
+      const { size, dev, ino, mtimeMs } = statSync(path)
+      const file = dev + ':' + ino
+      let state = positions.get(file)
+      if (!state || size < state.offset) {
+        const replay = initial && resume && mtimeMs >= start
+        state = { offset: initial && !replay ? size : 0, replay }
+        positions.set(file, state)
+        if (state.offset && source === 'codex') {
+          fd = openSync(path, 'r')
+          const header = Buffer.alloc(Math.min(size, 512 * 1024))
+          readSync(fd, header, 0, header.length, 0)
+          const end = header.indexOf(10)
+          state.child = isChild(parse(end === -1 ? header : header.subarray(0, end)))
+        }
+      }
+      if (size === state.offset) {
+        state.replay = false
+        return false
+      }
+      fd ??= openSync(path, 'r')
+      // Bound the work per read even when a session contains giant image data.
+      const bytes = Buffer.alloc(Math.min(size - state.offset, CHUNK))
+      const length = readSync(fd, bytes, 0, bytes.length, state.offset)
+      let begin = 0
+      for (let end = bytes.indexOf(10); end >= 0; end = bytes.indexOf(10, begin)) {
+        if (!state.skip) accept(parse(bytes.subarray(begin, end)), state, source, path, add)
+        state.skip = false
+        begin = end + 1
+      }
+      if (!begin && length === CHUNK) {
+        state.skip = true
+        begin = length
+      }
+      state.offset += begin
+      return begin > 0 && state.offset < size
+    } catch {
+      // Missing installs, log rotation and unreadable files are independent.
+      return false
+    } finally {
+      if (fd !== undefined) closeSync(fd)
+    }
+  }
+
   function poll(initial = false) {
-    let count = 0
+    const at = Date.now()
+    const reports = new Map()
+    const add = (tool, ts, prompts, tokens) => {
+      const day = localDay(ts), night = new Date(ts).getHours() < 4, key = tool + day + night
+      const r = reports.get(key) || { tool, day, night, prompts: 0, tokens: 0 }
+      r.prompts += prompts
+      r.tokens += tokens
+      reports.set(key, r)
+    }
     const targets = [
       ...(claude ? [[claude, 'claude']] : []),
-      ...(codex ? sessionFiles(codex).map(p => [p, 'codex']) : []),
+      ...(claudeProjects ? jsonlFiles(claudeProjects).map(p => [p, 'claudeProjects']) : []),
+      ...(codex ? jsonlFiles(codex).map(p => [p, 'codex']) : []),
       ...(antigravity ? antigravityPromptFiles(antigravity).map(p => [p, 'antigravity']) : [])
     ]
     for (const [path, source] of targets) {
-      let fd
-      try {
-        const { size, dev, ino } = statSync(path)
-        const file = dev + ':' + ino
-        let state = positions.get(file)
-        if (!state || size < state.offset) {
-          state = { offset: initial ? size : 0 }
-          positions.set(file, state)
-          if (initial && source === 'codex' && size) {
-            fd = openSync(path, 'r')
-            const header = Buffer.alloc(Math.min(size, 512 * 1024))
-            readSync(fd, header, 0, header.length, 0)
-            const end = header.indexOf(10)
-            state.child = isChild(parse(end === -1 ? header : header.subarray(0, end)))
-          }
-        }
-        if (state.child || size === state.offset) continue
-        fd ??= openSync(path, 'r')
-        // Bound per-poll work even when a session contains giant image data.
-        const bytes = Buffer.alloc(Math.min(size - state.offset, 2 ** 20))
-        const length = readSync(fd, bytes, 0, bytes.length, state.offset)
-        let begin = 0
-        for (let end = bytes.indexOf(10); end >= 0; end = bytes.indexOf(10, begin)) {
-          if (!state.skip && accept(parse(bytes.subarray(begin, end)), state, source)) count++
-          state.skip = false
-          begin = end + 1
-        }
-        if (!begin && length === 2 ** 20) {
-          state.skip = true
-          begin = length
-        }
-        state.offset += begin
-      } catch {
-        // Missing installs, log rotation and unreadable files are independent.
-      } finally {
-        if (fd !== undefined) closeSync(fd)
-      }
+      // Catch up fully at start. After that, one chunk per file and poll is plenty.
+      while (advance(path, source, initial, add) && initial);
     }
-    if (count) onCount(count)
+    if (reports.size) onReports([...reports.values()], at)
   }
   poll(true)
   const timer = setInterval(poll, interval)
   timer.unref()
   return () => clearInterval(timer)
 }
-watchPrompts.supportsAntigravity = true

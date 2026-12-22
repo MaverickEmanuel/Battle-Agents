@@ -1,10 +1,8 @@
 #!/usr/bin/env node
-import { closeSync, openSync, readSync, statSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
-import { watchPrompts } from './tracker.js'
-import { antigravityPromptFiles, parseAntigravityPrompt } from '../shared/combat-kit.js'
+import { watchUsage } from './tracker.js'
 
-const USAGE = `Battle Agents Guest Prompt Tracker
+const USAGE = `Battle Agents Guest Tracker
 
 Usage:
   node track.js <serverUrl> <token>
@@ -12,72 +10,9 @@ Usage:
 Example:
   node track.js http://192.168.1.42:4321 0123456789abcdef0123456789abcdef
 
-Watches local Codex, Claude, and Antigravity prompts and credits your LAN
-Battle Agents profile. Press Ctrl+C to stop.`
-
-function parseJsonLine(bytes) {
-  try {
-    return JSON.parse(bytes.toString('utf8'))
-  } catch {
-    return null
-  }
-}
-
-function watchAntigravityPrompts(onCount, { root, interval = 2000 } = {}) {
-  const start = Date.now()
-  const positions = new Map()
-  const seen = new Set()
-
-  function poll(initial = false) {
-    let count = 0
-    for (const filePath of antigravityPromptFiles(root)) {
-      let fd
-      try {
-        const { size, dev, ino } = statSync(filePath)
-        const fileKey = `${dev}:${ino}`
-        let state = positions.get(fileKey)
-        if (!state || size < state.offset) {
-          state = { offset: initial ? size : 0, skip: false }
-          positions.set(fileKey, state)
-        }
-        if (size === state.offset) continue
-        fd = openSync(filePath, 'r')
-        const bytes = Buffer.alloc(Math.min(size - state.offset, 2 ** 20))
-        const length = readSync(fd, bytes, 0, bytes.length, state.offset)
-        let begin = 0
-        for (let end = bytes.indexOf(10); end >= 0; end = bytes.indexOf(10, begin)) {
-          if (!state.skip) {
-            const parsed = parseAntigravityPrompt(parseJsonLine(bytes.subarray(begin, end)), start)
-            if (parsed) {
-              const dedupeKey = `${fileKey}:${parsed.key}`
-              if (!seen.has(dedupeKey)) {
-                seen.add(dedupeKey)
-                if (seen.size > 4096) seen.delete(seen.values().next().value)
-                count++
-              }
-            }
-          }
-          state.skip = false
-          begin = end + 1
-        }
-        if (!begin && length === 2 ** 20) {
-          state.skip = true
-          begin = length
-        }
-        state.offset += begin
-      } catch {
-        // Ignore transient rotation or unreadable transcript files.
-      } finally {
-        if (fd !== undefined) closeSync(fd)
-      }
-    }
-    if (count) onCount(count)
-  }
-
-  poll(true)
-  const timer = setInterval(poll, interval)
-  return () => clearInterval(timer)
-}
+Watches your local Codex, Claude Code and Antigravity logs and credits your LAN
+Battle Agents profile with prompt counts, token counts and active days for each
+tool. Prompt text never leaves this computer. Press Ctrl+C to stop.`
 
 export function startTracker(serverUrl, token, {
   fetchImpl = globalThis.fetch,
@@ -99,14 +34,14 @@ export function startTracker(serverUrl, token, {
   }
 
   const endpoint = `${parsedUrl.origin}${parsedUrl.pathname.replace(/\/+$/, '')}/api`
-  let pending = 0
+  let pending = []
   let inflight = false
   let stopped = false
   let retryMs = 1000
   let retryTimer = null
 
   function scheduleRetry() {
-    if (stopped || retryTimer || pending <= 0) return
+    if (stopped || retryTimer || !pending.length) return
     const wait = retryMs
     retryMs = Math.min(maxBackoffMs, retryMs * 2)
     retryTimer = setTimeout(() => {
@@ -116,15 +51,14 @@ export function startTracker(serverUrl, token, {
   }
 
   async function flush() {
-    if (stopped || inflight || pending <= 0) return
+    if (stopped || inflight || !pending.length) return
     inflight = true
-    const batch = Math.min(pending, 10000)
-    pending -= batch
+    const batch = pending.splice(0, 20)
     try {
       const res = await fetchImpl(endpoint, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ act: 'track', token, n: batch })
+        body: JSON.stringify({ act: 'track', token, reports: batch })
       })
       if (!res.ok) {
         let detail = `HTTP ${res.status}`
@@ -136,7 +70,7 @@ export function startTracker(serverUrl, token, {
         }
         // Only requeue transient server errors; avoid infinite tight loops on 4xx bad tokens.
         if (res.status >= 500) {
-          pending += batch
+          pending.unshift(...batch)
           log.error(`[track] Server error ${detail}; retrying in ${retryMs}ms`)
           scheduleRetry()
         } else {
@@ -144,41 +78,34 @@ export function startTracker(serverUrl, token, {
         }
       } else {
         retryMs = 1000
-        log.log(`[track] +${batch} prompt${batch === 1 ? '' : 's'} credited to ${endpoint}`)
+        const prompts = batch.reduce((n, r) => n + r.prompts, 0), tokens = batch.reduce((n, r) => n + r.tokens, 0)
+        log.log(`[track] +${prompts} prompts, +${tokens.toLocaleString('en')} tokens credited to ${endpoint}`)
       }
     } catch (err) {
-      pending += batch
+      pending.unshift(...batch)
       log.error(`[track] Network error (${err?.message || err}); retrying in ${retryMs}ms`)
       scheduleRetry()
     } finally {
       inflight = false
-      if (!stopped && pending > 0 && !retryTimer) void flush()
+      if (!stopped && pending.length && !retryTimer) void flush()
     }
   }
 
-  function onCount(n) {
-    if (!Number.isSafeInteger(n) || n <= 0) return
-    pending += n
+  const stopCore = watchUsage(reports => {
+    pending.push(...reports)
     void flush()
-  }
+  }, { interval })
 
-  const stopCore = watchPrompts(onCount, { interval })
-  // Only run our Antigravity tailer if tracker.js does not already watch Antigravity.
-  const stopAntigravity = watchPrompts.supportsAntigravity
-    ? () => {}
-    : watchAntigravityPrompts(onCount, { interval })
-
-  // Keep the event loop alive since watchPrompts unrefs its interval timer.
+  // Keep the event loop alive since watchUsage unrefs its interval timer.
   const keepAlive = setInterval(() => {}, 60_000)
 
-  log.log(`[track] Watching Codex, Claude, and Antigravity prompts -> ${endpoint}`)
+  log.log(`[track] Watching Codex, Claude Code and Antigravity -> ${endpoint}`)
   log.log('[track] Press Ctrl+C to stop.')
 
   return function stop() {
     if (stopped) return
     stopped = true
     stopCore()
-    stopAntigravity()
     clearInterval(keepAlive)
     if (retryTimer) {
       clearTimeout(retryTimer)
