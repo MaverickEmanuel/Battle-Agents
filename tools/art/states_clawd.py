@@ -44,9 +44,12 @@ def deerstalker(s, x=0, y=0):
 def glass(s, x, y, ang):
     """x, y: middle of the lens. The ring stays a clean circle; only the handle turns round it."""
     s.place([('brown', (-1, 5, 2, 6))], (0, 0), (x + .5, y + .5), ang); s.lens(x - 4, y - 4); s.dot('white', (x - 2, y - 2, 2, 1), (x - 2, y - 1, 1, 1))
+def floor_glass(s, shine=1):
+    """Lying on the floor next to him. shine: how far the glint has crossed the lens."""
+    s.part('brown', (39, 35, 2, 2), (41, 36, 2, 2), (43, 37, 2, 2)); s.lens(31, 30); s.dot('white', (32 + shine, 32, 2, 1), (32 + shine, 33, 1, 1))
 def coat(s, y): s.dot('cream', (4, y + 10, 22, 5)); s.dot('brown', (4, y + 12, 22, 1)); s.dot('gold', (14, y + 11, 2, 3))
 def detective_ko(dx=0, dy=0, eyes='cross', hat=(0, 0), lens=None, splits=False, bump=0, shine=0, puff=0):
-    """splits: down on the floor with his legs out sideways. lens: (x, y, angle), 'held', or 'eye' when it leans on his face."""
+    """splits: down on the floor with his legs out sideways. lens: (x, y, angle), 'held', or 'floor' once it lies next to him."""
     s = Stage(dx, dy); y = 24 - bump if splits else 19
     s.clawd(4, y, legs=(0,) * 4 if splits else (5,) * 4, arms=((1, y + 7, 3, 4), *(((26, y + 7, 3, 4),) if lens != 'held' else ()), *(((-2, 36 - bump, 6, 3), (26, 36 - bump, 6, 3)) if splits else ())))
     xeyes(s) if eyes == 'cross' else s.eyes(eyes)
@@ -56,12 +59,9 @@ def detective_ko(dx=0, dy=0, eyes='cross', hat=(0, 0), lens=None, splits=False, 
     deerstalker(s, hat[0], hat[1] + y - 19)
     if lens == 'held':
         s.part('brown', (31, 22, 2, 2), (30, 24, 2, 4)); s.lens(29, 13); s.dot('white', (31, 15, 2, 1), (31, 16, 1, 1)); s.arm((25, 26, 6, 4), join=((24, 26, 1, 4),))
-    elif lens == 'eye':                                                                 # one X seen through the glass
-        s.part('brown', (25, 33, 2, 2), (26, 35, 2, 2), (27, 37, 2, 2)); s.lens(17, 25)
-        cross(s, 19, 27)
-        if shine: s.dot('white', (18 + shine, 26, 1, 1))                      # a glint crosses the rim
     s.loose()
-    if lens and not isinstance(lens, str): glass(s, *lens)
+    if lens == 'floor': floor_glass(s, 1 + shine)
+    elif lens and lens != 'held': glass(s, *lens)
     dust(s, puff, -10, 26)
     return s
 def detective_compact(breath=0, brim=0):
@@ -72,7 +72,7 @@ def detective_compact(breath=0, brim=0):
     for x in range(3, 27):
         for y in range(23 - n, 17 + m): s.px[x + 40, y + 24] = (0, 0, 0, 0)
     deerstalker(s, 0, m)
-    s.part('brown', (39, 35, 2, 2), (41, 36, 2, 2), (43, 37, 2, 2)); s.lens(31, 30); s.dot('white', (33, 32, 2, 1), (33, 33, 1, 1))
+    floor_glass(s)
     return s
 
 # ---------------------------------------------------------------- Hard-hat
@@ -226,20 +226,20 @@ STATES = dict(
         compact=('Low Volume', 'Sits with his legs stretched out in front of him, not listening to anything.', headphones_compact,
             [(1200, D()), (400, D(hands=1)), (1300, D(hands=1, breath=1)), (600, D(breath=1))])),
     detective=dict(
-        ko=('Last Clue', 'Drops into the splits, and his magnifying glass lands against his face, over one crossed-out eye.', detective_ko, [
+        ko=('Last Clue', 'Drops into the splits, his hat lands back on his head, and his magnifying glass lands on the floor next to him.', detective_ko, [
             (90, D(dx=-3, eyes='squint', lens='held')),
             (80, D(dx=-6, dy=-5, hat=(0, -4), lens=(30, 9, 60))),
             (80, D(dx=-8, dy=-6, hat=(0, -9), lens=(33, 0, 150))),
-            (80, D(dx=-8, dy=-2, hat=(1, -16), lens=(34, -8, 240))),
-            (90, D(dx=-6, splits=True, hat=(1, -20), lens=(32, -12, 330), puff=1)),
-            (80, D(dx=-5, splits=True, bump=1, hat=(1, -15), lens=(29, -9, 420), puff=2)),
-            (80, D(dx=-5, splits=True, hat=(0, -8), lens=(25, 0, 510))),
-            (80, D(dx=-5, splits=True, hat=(0, 1), lens=(21, 13, 600))),
-            (90, D(dx=-5, splits=True, lens='eye')),
-            (120, D(dx=-5, splits=True, hat=(-1, 1), lens='eye')),
-            (130, D(dx=-5, splits=True, hat=(-1, 1), lens='eye', shine=1)),
-            (130, D(dx=-5, splits=True, hat=(-1, 1), lens='eye', shine=5)),
-            (570, D(dx=-5, splits=True, hat=(-1, 1), lens='eye'))]),
+            (80, D(dx=-8, dy=-2, hat=(1, -16), lens=(35, -7, 240))),
+            (90, D(dx=-6, splits=True, hat=(1, -20), lens=(37, -10, 330), puff=1)),
+            (80, D(dx=-5, splits=True, bump=1, hat=(1, -15), lens=(38, -6, 420), puff=2)),
+            (80, D(dx=-5, splits=True, hat=(0, -8), lens=(38, 6, 510))),
+            (80, D(dx=-5, splits=True, hat=(0, 1), lens=(37, 21, 600))),
+            (90, D(dx=-5, splits=True, lens='floor')),
+            (80, D(dx=-5, splits=True, hat=(-1, 1), lens=(36, 28, 690))),
+            (120, D(dx=-5, splits=True, hat=(-1, 1), lens='floor')),
+            (130, D(dx=-5, splits=True, hat=(-1, 1), lens='floor', shine=2)),
+            (610, D(dx=-5, splits=True, hat=(-1, 1), lens='floor'))]),
         compact=('Off Duty', 'Dozes with his legs tucked in, his hat tipped low and his magnifying glass on the floor.', detective_compact,
             [(1200, D()), (400, D(brim=1)), (1300, D(brim=1, breath=1)), (600, D(breath=1))])),
     hardhat=dict(

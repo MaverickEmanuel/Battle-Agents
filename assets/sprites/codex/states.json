@@ -154,12 +154,10 @@
   },
   "compact": {
    "name": "Off the Clock",
-   "line": "Stretches out on his back with his parcel for a pillow.",
+   "line": "Naps behind his biggest delivery, with his chin on his folded arms.",
    "ms": [
-    1300,
-    300,
-    1300,
-    600
+    1600,
+    1900
    ]
   }
  },
@@ -188,7 +186,7 @@
   },
   "compact": {
    "name": "Lab Coat Blanket",
-   "line": "Lies under his lab coat with his goggles on like a sleep mask.",
+   "line": "Wraps himself in his lab coat, with his goggles on like a sleep mask.",
    "ms": [
     1300,
     300,

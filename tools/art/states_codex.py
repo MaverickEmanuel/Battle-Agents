@@ -158,12 +158,13 @@ def courier_ko(hit=0, him=None, hat=None, box=None, crate=None, eyes=None, dust=
     if hat: b = tall(); redcap(b, *hat); lower(s, b)
     if box: s.place(BOX, (6, 4.5), box[:2], box[2])
     return s
-def courier_compact(breath=0, body=0):
-    """Stretched out on his back with his head propped on the parcel."""
-    s = Actor(0); parcel(s, 2, 30); b = body
-    s.part('bdark', (36, 33, 3, 6)); s.part('bdark', (32, 33, 3, 6)); s.part('red', (14, 31 - b, 17, 8 + b))
-    s.head(5 - breath, 'shut'); redcap(s, 0, 7); s.loose()
-    s.part('blue', (26, 30 - b, 3, 3))                                                  # a hand on his belly
+def courier_compact(breath=0):
+    """Sitting behind his biggest delivery, asleep with his chin on his folded arms."""
+    s = Actor(2); s.part('bdark', (-2, 36, 5, 3)); s.part('bdark', (27, 36, 5, 3))                                 # a foot out on each side
+    s.part('card', (3, 31, 24, 8)); s.dot('cream', (13, 32, 4, 4)); s.dot('tan', (3, 38, 24, 1))
+    s.dot('white', (20, 34, 5, 3)); s.dot('ink', (21, 35, 3, 1))
+    s.part('red', (1, 29, 28, 3))                                                       # arms folded on the lid
+    s.head(4 - breath, 'shut'); redcap(s, 2, 8)
     return s
 
 # ---------------------------------------------------------------- Scientist
@@ -190,13 +191,12 @@ def scientist_ko(hit=0, him=(0, 0, 0), jar=None, level=5, liquid='bar', pour=0, 
     if jar: s.place(flask(liquid, level), (30.5, 29), jar[:2], jar[2])
     return s
 def scientist_compact(breath=0, body=0):
-    """Lying under his lab coat, goggles over his eyes like a sleep mask."""
+    """Sitting wrapped in his lab coat like a blanket, goggles over his eyes like a sleep mask."""
     s = Actor(3); b = body
-    s.dx = s.home = 3
-    s.part('bdark', (-12, 33, 3, 6)); s.part('bdark', (-8, 33, 3, 6))
-    s.dx = s.home = 12; s.head(12 - breath, 'shut'); goggles(s, 7); s.dot('ink', (10, 20, 4, 1), (19, 20, 4, 1)); s.loose()
-    s.dx = 3; s.part('white', (-4, 32 - b, 17, 7 + b), (-1, 30 - b, 12, 3), (12, 36, 6, 3)); s.dot('steam', (-4, 38, 22, 1), (4, 34 - b, 5, 1), (-1, 35, 1, 3)); s.loose()
-    s.place(flask(), (30.5, 34.5), (48.5, 38.5), 0)
+    s.part('white', (7, 28 - b, 18, 4), (4, 30 - b, 24, 6), (2, 34, 28, 5)); s.dot('steam', (2, 38, 28, 1), (15, 31, 1, 7), (6, 35, 1, 3), (25, 35, 1, 3))
+    s.part('bdark', (9, 36, 4, 3)); s.part('bdark', (18, 36, 4, 3))                                             # toes out at the bottom
+    s.head(3 - breath, 'shut'); goggles(s, 7); s.dot('ink', (9, 20, 5, 1), (18, 20, 5, 1)); s.loose()
+    s.place(flask(), (30.5, 34.5), (38.5, 38.5), 0)
     return s
 
 BREATH = [(1300, D()), (300, D(body=1)), (1300, D(body=1, breath=1)), (600, D(breath=1))]
@@ -270,7 +270,7 @@ STATES = dict(
             (90, D(crate=14, box=(50, 34, 180), eyes='x', hat=(6, 5))),
             (90, D(crate=14, box=(50, 34, 180), eyes='x', hat=(6, 3))),
             (500, D(crate=14, box=(50, 34, 180), eyes='x', hat=(6, 5)))]),
-        compact=('Off the Clock', 'Stretches out on his back with his parcel for a pillow.', courier_compact, BREATH)),
+        compact=('Off the Clock', 'Naps behind his biggest delivery, with his chin on his folded arms.', courier_compact, [(1600, D()), (1900, D(breath=1))])),
     scientist=dict(
         ko=('Frozen Solid', 'His flask flies up, tips over him, and freezes him in a block of ice.', scientist_ko, [
             (90, D(hit=1)),
@@ -289,4 +289,4 @@ STATES = dict(
             (90, D(jar=(51, 33, 360), level=1, ice=3, glint=1)),
             (90, D(jar=(51, 33, 360), level=1, ice=3, glint=2)),
             (440, D(jar=(51, 33, 360), level=1, ice=3))]),
-        compact=('Lab Coat Blanket', 'Lies under his lab coat with his goggles on like a sleep mask.', scientist_compact, BREATH)))
+        compact=('Lab Coat Blanket', 'Wraps himself in his lab coat, with his goggles on like a sleep mask.', scientist_compact, BREATH)))

@@ -68,7 +68,7 @@
  "detective": {
   "ko": {
    "name": "Last Clue",
-   "line": "Drops into the splits, and his magnifying glass lands against his face, over one crossed-out eye.",
+   "line": "Drops into the splits, his hat lands back on his head, and his magnifying glass lands on the floor next to him.",
    "ms": [
     90,
     80,
@@ -79,10 +79,10 @@
     80,
     80,
     90,
+    80,
     120,
     130,
-    130,
-    570
+    610
    ]
   },
   "compact": {
