@@ -4,6 +4,7 @@ import {extname,join,resolve} from 'node:path'
 import {award,recordReport,validReport} from '../shared/achievements.js'
 import {createAccounts} from './accounts.js'
 import {check,createFights} from './fights.js'
+import {createLimiter} from './limits.js'
 import {createLive} from './live.js'
 import {id,isId,validName} from './save.js'
 import {openStore} from './store.js'
@@ -35,7 +36,8 @@ async function readBody(req){
 
 // save: the database file. url: the address other players use.
 // github: online play, where players are GitHub accounts. Without it this is a game on someone's own computer.
-export function createApp({save,url,github,log=console}){
+// ipHeader: where a proxy in front of an online game puts the visitor's address.
+export function createApp({save,url,github,ipHeader,log=console}){
  const online=!!github,store=openStore(save,{local:!online,log:log.log})
  const accounts=online&&createAccounts({store,url,github,log})
  const live=createLive(),fights=createFights({store,listed:!online,here:live.has,tell:live.nudge}),timers=[]
@@ -44,6 +46,15 @@ export function createApp({save,url,github,log=console}){
   timer.unref()
   timers.push(timer)
  }
+ const headers=!online?{}:{
+  'X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin',
+  'Content-Security-Policy':"frame-ancestors 'none'; base-uri 'none'; object-src 'none'",
+  ...(url.startsWith('https:')&&{'Strict-Transport-Security':'max-age=31536000'})
+ }
+ // A fight takes about 7 requests a round, so a player never gets near this. Many visitors can share one address.
+ const playing=createLimiter({burst:120,rate:10}),loggingIn=createLimiter({burst:60,rate:1})
+ const limit=(take,key)=>check(!online||take(key),'Too many requests. Wait a moment and try again.',429)
+ const addressOf=req=>ipHeader&&req.headers[ipHeader.toLowerCase()]||req.socket.remoteAddress
  every(1000,fights.tick)
  every(60000,fights.sweep)
  every(60000,store.forgetSessions)
@@ -126,9 +137,11 @@ export function createApp({save,url,github,log=console}){
  async function api(req,res){
   check(req.headers['content-type']==='application/json','Invalid request')
   checkOrigin(req)
+  const known=whoIs(req)
+  limit(playing,known??addressOf(req))
   const b=await readBody(req)
   if(b.act==='track')return track(b)
-  const key=whoIs(req)??(online?null:newGuest())
+  const key=known??(online?null:newGuest())
   if(!key)return visit(b)
   if(online&&b.act==='logout')return logout(key,req,res)
   if(!online&&key!==store.host)res.setHeader('Set-Cookie','league='+key+'; HttpOnly; SameSite=Strict; Max-Age=31536000')
@@ -138,6 +151,7 @@ export function createApp({save,url,github,log=console}){
  function events(req,res){
   checkOrigin(req)
   const key=whoIs(req)
+  limit(playing,key??addressOf(req))
   check(key,'Log in to do that',401)
   live.open(key,query(req).get('tab'),res,online&&accounts.sessionOf(req))
   fights.back(key)
@@ -148,9 +162,10 @@ export function createApp({save,url,github,log=console}){
   res.end(JSON.stringify(body))
  }
  async function handler(req,res){
+  const path=req.url.split('?')[0],get=req.method==='GET'
   try{
    res.setHeader('Cache-Control','no-store')
-   const path=req.url.split('?')[0],get=req.method==='GET'
+   for(const [k,v] of Object.entries(headers))res.setHeader(k,v)
    if(path==='/health')return res.end('battle-agents-v2')
    const hit=get?asset(path):null
    if(hit){
@@ -159,11 +174,19 @@ export function createApp({save,url,github,log=console}){
     return res.end(fs.readFileSync(hit.file))
    }
    if(get&&path==='/events')return events(req,res)
-   if(online&&get&&path==='/login')return accounts.login(res,query(req).get('room'))
-   if(online&&get&&path==='/login/callback')return await accounts.finish(req,res,query(req))
+   if(online&&get&&/^\/login(\/callback)?$/.test(path)){
+    limit(loggingIn,addressOf(req))
+    return path==='/login'?accounts.login(res,query(req).get('room')):await accounts.finish(req,res,query(req))
+   }
    check(path==='/api'&&req.method==='POST','Invalid request')
    json(res,200,await api(req,res))
-  }catch(e){json(res,e.status??400,{error:e.message})}
+  }catch(e){
+   if(e.status)return json(res,e.status,{error:e.message})
+   // Only the path: what follows it can hold a login code. A reset is the visitor hanging up.
+   if(e.code!=='ECONNRESET')log.error(req.method+' '+path+' failed. '+e.stack)
+   if(res.headersSent)return res.destroy()
+   json(res,500,{error:'Something went wrong. Try again.'})
+  }
  }
  // What the host used on this computer. The time is saved with it, so the next start carries on from there.
  function credit(reports,at){

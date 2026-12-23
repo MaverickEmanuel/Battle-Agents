@@ -38,11 +38,11 @@ export function start(t, options) {
     app.close()
     app = open()
   }
-  function client(ip) {
+  function client(ip, headers) {
     let cookie = ''
     const ask = async (act, data = {}, expected = 200) => {
       const req = Object.assign(Readable.from([JSON.stringify({act,...data})]), {
-        method:'POST', url:'/api', headers:{'content-type':'application/json',cookie},
+        method:'POST', url:'/api', headers:{'content-type':'application/json',cookie,...headers},
         socket:{remoteAddress:ip}
       })
       let body
@@ -160,7 +160,7 @@ export async function online(t, options = {}) {
   app = open()
   t.after(() => app.close())
   return {
-    url, github, said, saved:() => onDisk(save), browser:() => browser(url),
+    url, save, github, said, saved:() => onDisk(save), browser:() => browser(url),
     async player(name) {
       const page = browser(url)
       await page.login(name)
