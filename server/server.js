@@ -98,6 +98,8 @@ function api(key,b){
  check(!b.title||u.earned[b.title],'Title not earned yet')
  u.name=b.name;u.title=b.title||'';save()
  }
+ // The tutorial fight runs in the browser. All the server keeps is that this player has had it.
+ if(b.act==='tutored'&&!u.tutored){u.tutored=true;save()}
  if(b.act==='leave'&&g){
  check(!b.code||g.code===b.code,'Room changed')
  if(fighting()){g.ended='left';finish(g,1-i)}

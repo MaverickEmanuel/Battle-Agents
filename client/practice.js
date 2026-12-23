@@ -5,8 +5,8 @@ import {chooseCpu,cpuTeam,isLevel} from '../shared/cpu.js'
 import {isTeam} from '../shared/fight.js'
 import {lockIn,movesOf,newMatch,viewFor} from '../shared/match.js'
 
-// cpu(match, level) returns the CPU's next pick. The tutorial can pass its own.
-export function createPractice({cpu=(g,level)=>chooseCpu(g,1,movesOf(g,0),{level})}={}){
+// cpu(match, level) returns the CPU's next pick. The tutorial passes its own, and sets up its match.
+export function createPractice({cpu=(g,level)=>chooseCpu(g,1,movesOf(g,0),{level}),setUp,foe='CPU'}={}){
  const me={name:'Player',score:0,count:0,wins:0,streak:0,bestStreak:0,title:'',earned:{},progress:newProgress()}
  let g=null,seq=0
  return function practice(b){
@@ -21,6 +21,7 @@ export function createPractice({cpu=(g,level)=>chooseCpu(g,1,movesOf(g,0),{level
   if(b.act==='solo'||b.act==='rematch'){
    const team=isTeam(b.team)?b.team:STARTERS
    g={...newMatch([team,cpuTeam(b.cpu,me.progress.cpuWins,team)]),code:String(++seq),difficulty:isLevel(b.difficulty)?b.difficulty:'rival'}
+   setUp?.(g)
    lockIn(g,1,cpu(g,g.difficulty))
   }
   if(b.act==='pick'&&g&&g.round===b.round&&g.code===b.code){
@@ -34,7 +35,7 @@ export function createPractice({cpu=(g,level)=>chooseCpu(g,1,movesOf(g,0),{level
   let game=null
   if(g){
    game={...viewFor(g,0),code:g.code,solo:true,difficulty:g.difficulty}
-   game.p=game.p.map((p,i)=>({...p,name:i?'CPU':me.name,title:''}))
+   game.p=game.p.map((p,i)=>({...p,name:i?foe:me.name,title:''}))
   }
   return structuredClone({local:true,game,me,board:[me],openRooms:[]})
  }
