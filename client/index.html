@@ -1,17 +1,17 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Battle Agents</title><link rel=stylesheet href="/style.css">
-<header><div class="wrap row"><a class="brand" href="#" aria-label="Battle Agents home"><strong><svg width="42" height="36" viewBox="0 0 14 12" fill="#ffda54"><path d="M2 1h2v2H2zm8 0h2v2h-2zM2 5h2V3h6v2h2v2h2v4h-2V9h-2v2H4V9H2v2H0V7h2z"/><path fill="#1e243a" d="M4 6h2v2H4zm4 0h2v2H8z"/></svg>Battle <em>Agents</em></strong></a><nav><button data-do="view:arena" aria-pressed="true">Arena</button><button data-do="view:agents" aria-pressed="false">Agents</button><button data-do="view:progress" aria-pressed="false">Progress</button></nav><button data-do="board" id="board">Leaderboard</button><button id="user" data-do="profile">Player</button></div></header>
+<header><div class="wrap row"><a class="brand" href="#" aria-label="Battle Agents home"><strong><svg width="42" height="36" viewBox="0 0 14 12" fill="#ffda54"><path d="M2 1h2v2H2zm8 0h2v2h-2zM2 5h2V3h6v2h2v2h2v4h-2V9h-2v2H4V9H2v2H0V7h2z"/><path fill="#1e243a" d="M4 6h2v2H4zm4 0h2v2H8z"/></svg>Battle <em>Agents</em></strong></a><nav><button data-do="view:arena" aria-pressed="true">Arena</button><button data-do="view:agents" aria-pressed="false">Agents</button><button data-do="view:progress" aria-pressed="false">Progress</button></nav><button data-do="board" id="board">Leaderboard</button><button id="user" data-do="profile" hidden>Player</button><a id=login href="/login" hidden>Log in<span> with GitHub</span></a></div></header>
 <div id=home hidden>
-<div class=hero><div class=hero-text><h1>Battle <em>Agents</em></h1><p>Use your AI coding agents. Unlock their fighters. Duel.</p><a id=play class=play href="#arena">Play</a><p class=hero-note></p></div><div class=scene><canvas></canvas></div></div>
+<div class=hero><div class=hero-text><h1>Battle <em>Agents</em></h1><p>Use your AI coding agents. Unlock their fighters. Duel.</p><a id=play class=play href="#arena">Play</a><p class=hero-note data-say=note></p></div><div class=scene><canvas></canvas></div></div>
 <div class="wrap pitch">
 <h2>How it works</h2>
 <ol class=steps>
-<li><b>Code as usual</b>Use Claude Code, Codex or Antigravity. The game counts your tokens, prompts and active days.</li>
+<li><b>Code as usual</b>Use Claude Code, Codex or Antigravity. Your tokens, prompts and active days count.</li>
 <li><b>Unlock agents</b>You start with three. Each of the other 15 has its own achievement, and nothing is random.</li>
-<li><b>Battle</b>Lead a team of three. Both sides pick in secret, so out-guess the CPU, or a friend on the same Wi-Fi. Your first solo fight shows you the ropes.</li>
+<li><b>Battle</b>Lead a team of three. Both sides pick in secret, so out-guess <span data-say=rival>the CPU, or another player</span>. Your first solo fight shows you the ropes.</li>
 </ol>
 <div class="row pitch-title"><h2>18 agents, three families</h2><a href="#agents">See every agent and attack ▸</a></div>
 <div class=families></div>
-<div class=note><p><b>Your prompts stay private.</b> The game reads usage logs on your own computer and keeps only counts: prompts, tokens and the days you used each tool. Prompt text is never saved or sent. If you connect your tools to a friend's game, only those counts go to it.</p></div>
+<div class=note><p><b>Your prompts stay private.</b> Usage logs are read on your own computer, and only counts are kept: prompts, tokens and the days you used each tool. Prompt text is never saved or sent. If you connect your tools to a game on another computer, only those counts go to it.</p></div>
 <div class=pitch-end><a class=play href="#arena">Play</a><p><a href="https://github.com/MaverickEmanuel/Battle-Agents">Source on GitHub</a></p></div>
 </div>
 </div>
@@ -46,7 +46,7 @@ if(location.protocol==='file:'){
 }else{
  const el=document.querySelector('#controls')
  el.textContent='Starting Battle Agents…'
- const failed=()=>{if(!el.querySelector('button')){if(document.querySelector('#home').hidden)arena.hidden=false;el.textContent='Game unavailable. Stop the previous server with Control-C in Terminal, then reopen Play.command.'}}
+ const failed=()=>{if(!el.querySelector('button')){if(document.querySelector('#home').hidden)arena.hidden=false;el.textContent='The game doesn’t answer. Check your connection and reload the page. If it runs on this computer, press Control-C in its Terminal window and start it again.'}}
  setTimeout(failed,6000)
  document.querySelector('script[type=module]').addEventListener('error',failed)
 }

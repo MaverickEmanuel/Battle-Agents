@@ -54,7 +54,7 @@ add('polyglot','habits','Polyglot','Use all three tools on the same day',3,p=>Ma
 add('first-blood','battles','First Blood','Win any CPU battle',1,p=>p.cpuWins)
 for(const [k,label] of [['spar','Spar'],['rival','Rival'],['boss','Boss']])
  add(k+'-cleared','battles',label+' Cleared','Beat CPU teams of all 6 elements on '+label,6,p=>p.cleared[k].length)
-add('lan-champion','battles','LAN Champion','Win a Wi-Fi duel',1,p=>p.lanWins)
+add('lan-champion','battles','LAN Champion','Win a duel against another player',1,p=>p.lanWins)
 add('unbroken','battles','Unbroken','Win 10 battles in a row',10,p=>p.bestRun)
 export const achievements=Object.freeze(list)
 export const unlockFor=id=>achievements.find(a=>a.agent===id)

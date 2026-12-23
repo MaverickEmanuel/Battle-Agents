@@ -1,4 +1,5 @@
-// Solo fights inside the browser, with no server. Answers the same calls as api() in server/server.js.
+// Solo fights inside the browser: the offline build, the tutorial, and an online game before logging in.
+// Answers the same calls as play() in server/app.js.
 import {newProgress} from '../shared/achievements.js'
 import {STARTERS} from '../shared/agents.js'
 import {chooseCpu,cpuTeam,isLevel} from '../shared/cpu.js'

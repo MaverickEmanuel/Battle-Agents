@@ -6,7 +6,9 @@ const music=createMusic()
 bindVolume()
 import {agents,agent,FAMILIES,STARTERS} from '../shared/agents.js'
 import {achievements,elementsLeft,hasAgent,owned,TOOLS} from '../shared/achievements.js'
-import {amount,bar,progress,tag} from './ui.js'
+import {amount,bar,btn,icon,progress,tag,titleOf} from './ui.js'
+import {boardDialog,boardFailed,boardList,inviteDialog,joinDialog,loginEndedDialog,loginFailedDialog,nameDialog} from './dialogs.js'
+import {WORDS} from './words.js'
 import {createAgentsPage} from './agents-page.js'
 import {createLanding} from './landing.js'
 import {mini} from './art/minis.js'
@@ -21,19 +23,12 @@ import {post,stream} from './api.js'
 import {createLive} from './live.js'
 import {createTutorial} from './tutorial.js'
 const $=s=>document.querySelector(s), dialog=$('dialog')
-const icons={
-board:'M3 2h18v8h-3v3h-4v4h4v4H6v-4h4v-4H6v-3H3zM5 4v4h2V4zm12 0v4h2V4z',
-solo:'M2 2h5l10 11 3-3 2 2-4 4 4 4-2 2-4-4-4 4-2-2 3-3L2 7z',
-create:'M10 2h4v8h8v4h-8v8h-4v-8H2v-4h8z',
-join:'M13 2h9v20h-9v-3h6V5h-6zM8 5l8 7-8 7v-5H1v-4h7z',
-sound:'M1 9h5l7-6v18l-7-6H1zm15-2h3v10h-3zm5-3h2v16h-2z',
-track:'M2 3h20v18H2zm3 3v2l4 4-4 4v2h2l6-6-6-6zm8 10v2h6v-2z'}
-const icon=k=>icons[k]?'<svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="'+icons[k]+'"/></svg>':''
-const btn=(act,label,cls='')=>'<button class="'+cls+'" data-do="'+act+'">'+icon(act)+label+'</button>'
 let musicStarted=false,state,sound=store.get('mute')!=='1',timer,lost=false
 let difficulty=store.get('leagueDiff')||'rival'
 // The teams for the next fight. rivals is null for the ladder. Saving a team between visits is issue #19.
 let team=[...STARTERS],rivals=null,choosing='mine',room=null
+// The words for this way to play. Known from the first answer on.
+let say=null
 if(!['spar','rival','boss'].includes(difficulty))difficulty='rival'
 const scene=$('#arena-view .scene'),field=$('#arena-view canvas')
 draw(field)
@@ -42,14 +37,12 @@ const arena=createArena(scene,field,{rows:92})
 $('#board').innerHTML=icon('board')+'Leaderboard'
 const has=(me,id)=>practiceMode||hasAgent(me,id)
 const roster=me=>practiceMode?agents.map(a=>a.id):owned(me)
-const titleOf=t=>{const a=achievements.find(x=>x.id===t);return a?' <i class="earned-title">'+a.name+'</i>':''}
 function play(...args){if(sound)effect(...args)}
 const soundsFor=(ev,answerType)=>attackSounds(ev,answerType,{effect:play,cue(...args){if(sound)cue(...args)}})
 const fight=createFight($('#arena-view'),{arena,vfx,play,sounds:soundsFor})
 const tutorial=createTutorial()
 const landing=createLanding($('#home'))
 const dex=createAgentsPage($('#agents-view'),{has,sounds:soundsFor})
-if(practiceMode)$('.hero-note').textContent='Solo practice · All 18 agents unlocked'
 function invite(g){return state.url+'/?room='+g.code}
 function toast(msg,{stay=false}={}){
  const el=$('output');el.textContent=msg;el.hidden=false;clearTimeout(timer)
@@ -59,6 +52,7 @@ function modal(title,html){
  if(!dialog.open)opener=placeOf(document.activeElement)
  $('#content').innerHTML='<h3>'+title+'</h3>'+html
  if(!dialog.open)dialog.showModal()
+ $('#content input,#content .gold')?.focus()
 }
 // Redrawing replaces buttons, and takes the keyboard's place with them. This gives it back, or moves it to the agents if
 // one has to be chosen. kept: the place when a round began, as its buttons are off while it plays. opener: the button that
@@ -97,12 +91,17 @@ function renderLobby(me){
 const resultText=(g,me)=>{
  if(g.tutorial)return g.winner===2?'Draw':g.winner?'Defeat':'Tutorial complete!'
  const why=g.ended==='left'?g.p[1].name+' left. ':g.ended==='time'?(g.winner===2?'Nobody picked. ':g.winner?'You ran out of time. ':g.p[1].name+' ran out of time. '):''
- return why+(g.winner===2?'Draw':g.winner?'Defeat':'Victory! +'+(g.solo?10:30)+(me.streak>1?' · 🔥'+me.streak:''))
+ // Fights inside this page come without points. An online one that someone left early is worth none.
+ const points=g.points??10
+ return why+(g.winner===2?'Draw':g.winner?'Defeat':'Victory! '+(points?'+'+points+(me.streak>1?' · 🔥'+me.streak:''):'Too short to count'))
 }
 const need=(list,who)=>list.length===TEAM?'':'Pick '+(TEAM-list.length)+' more'+who
 function render(){
- const {me,game:g}=state,at=document.activeElement,place=at===document.body?kept:placeOf(at)
+ const {me,mode,game:g}=state,at=document.activeElement,place=at===document.body?kept:placeOf(at)
  kept=null
+ $('#user').hidden=mode==='visitor'
+ $('#login').hidden=mode!=='visitor'
+ $('#login').href=loginUrl()
  $('#user').textContent=me.name+' · '+me.score+(me.streak>1?' · 🔥'+me.streak:'')
  $('#music').textContent='♫ Music '+(music.on?'on':'off')
  music.setBattle(fighting(g))
@@ -123,16 +122,20 @@ function render(){
   vfx.setMatchup(...front.map(id=>id&&agent(id).type))
   $('#teams').innerHTML=sides.map((ids,s)=>'<div class="side"><h2>'+(s?g?'…':'CPU':'You')+'</h2><div class="team">'+ids.map(id=>teamCard(fresh(id),false)).join('')+'</div></div>').join('')
  }
- $('#stage').innerHTML=done?'<div class=result>'+resultText(g,me)+'</div>':g&&!two?'<div class=vs>Waiting…</div>':two?'':'<div class=vs>VS</div>'
+ $('#stage').innerHTML=done?'<div class=result>'+resultText(g,me)+'</div>':g&&!two?'<div class=vs>'+(g.quick?'Looking…':'Waiting…')+'</div>':two?'':'<div class=vs>VS</div>'
  const openCount=state.openRooms?.length||0,short=need(team,''),cpuShort=rivals?need(rivals,' for the CPU'):''
  const start=(act,label,cls,missing)=>missing?'<button disabled>'+missing+'</button>':btn(act,label,cls)
- let buttons=start('solo','Solo Battle','gold',short||cpuShort)+(room?btn('joinroom','Join room '+room,'gold'):'')+start('create','Create Room','',short)+btn('join','Join Room'+(openCount?' ('+openCount+')':''))
- if(practiceMode)buttons=start('solo','Solo Battle','gold',short||cpuShort)+btn('details','Wi-Fi setup')
+ const hosted=mode==='online'||mode==='visitor',fightCpu=cls=>start('solo','Solo Battle',cls,short||cpuShort)
+ let buttons=practiceMode?fightCpu('gold')+btn('details','Wi-Fi setup')
+  :(hosted?start('quick','Find a fight',mode==='online'?'gold':'',short):'')+fightCpu(mode==='online'?'':'gold')+(room?btn('joinroom','Join room '+room,'gold'):'')
+   +start('create','Create Room','',short)+btn('join','Join Room'+(openCount?' ('+openCount+')':''))
+   +(mode==='visitor'?'<small class=why>Log in to fight other players.</small>':'')
  if(g){
   const leave=btn('leave',done?'Back to arena':g.tutorial?'Skip tutorial':two?'Forfeit':'Cancel',done?'gold':'exit')
-  if(done&&g.tutorial)buttons=(g.winner?btn('tutorial','Try again','gold'):start('solo','Solo Battle','gold',short||cpuShort))+leave
+  if(done&&g.tutorial)buttons=(g.winner?btn('tutorial','Try again','gold'):fightCpu('gold'))+leave
   else if(done)buttons=(g.solo?btn('rematch',rivals?'Rematch':g.winner===0?'Next challengers':'Try again','gold'):'')+leave
-  else if(!two)buttons='<span class=invite>Same Wi-Fi · Room <b>'+g.code+'</b><br><code>'+invite(g)+'</code></span>'+btn('copy','Copy invite','gold')+leave
+  else if(g.quick&&!two)buttons='<span class=invite>Looking for someone to fight…<br><small>Keep this page open. The fight starts as soon as someone is found.</small></span>'+leave
+  else if(!two)buttons='<span class=invite>'+say.room+' <b>'+g.code+'</b><br><code>'+invite(g)+'</code></span>'+btn('copy','Copy invite','gold')+leave
   else buttons=fight.controls()+leave
  }
  $('#controls').innerHTML=buttons
@@ -160,9 +163,14 @@ function noticeEarned(me){
  const seen=seenNews()
  news.push(...achievements.filter(a=>me.earned[a.id]&&!seen.includes(a.id)&&!news.includes(a)))
 }
-function showNews(){
+// Dialogs that open by themselves come one at a time, and never over a fight. due: the ones about names and invites,
+// which also wait for a room or the tutorial to be over.
+const due=[]
+function showNext(){
  const g=state?.game
- if(!news.length||dialog.open||live.busy||!shown||shown==='home'||fighting(g))return
+ if(live.busy||!shown||shown==='home'||fighting(g))return
+ while(!g&&due.length&&!dialog.open)due.shift()()
+ if(!news.length||dialog.open)return
  const items=news.splice(0),won=items.filter(a=>a.agent)
  store.set('seenAchievements',JSON.stringify([...seenNews(),...items.map(a=>a.id)]))
  play(won.length?'unlock':'badge');vfx.playUnlock()
@@ -178,13 +186,12 @@ function renderProgress(){
  const group=(name,list)=>'<h2>'+name+' <span>'+list.filter(x=>x.done).length+' / '+list.length+'</span></h2><div class="tiles">'+list.map(tile).join('')+'</div>'
  const next=items.filter(x=>!x.done).sort((x,y)=>y.part-x.part).slice(0,3)
  const html='<div class="row title"><h1>Progress</h1><span class="pill">'+items.filter(x=>x.done).length+' / '+items.length+' achievements</span><span class="pill">'+me.count+' prompts</span></div>'
-  +(practiceMode?'<p class="note">Solo practice doesn\'t track anything, and all 18 agents are unlocked. Start the game with Play.command to earn them.</p>'
+  +(inPage?say.progress()
   :'<div class="tools">'+TOOLS.map(t=>{const x=me.progress.tools[t];return '<div class="tool" style="--tint:'+FAMILIES[t].tint+'"><b>'+FAMILIES[t].tool+'</b><strong>'+amount(x.tokens,'tokens')+' tokens</strong><small>'+x.prompts+' prompts · '+x.days.length+(x.days.length===1?' day':' days')+' used</small></div>'}).join('')+'</div>')
-  +(next.length&&!practiceMode?group('Next up',next):'')
+  +(next.length&&!inPage?group('Next up',next):'')
   +TOOLS.map(t=>group(FAMILIES[t].name,items.filter(x=>x.a.family===t))).join('')
   +[['tokens','All tools'],['habits','Habits'],['battles','Battles']].map(([k,n])=>group(n,items.filter(x=>x.a.track===k))).join('')
-  +(practiceMode?'':'<div class="note"><p><b>What is counted:</b> prompts, tokens (cache reads included) and the days you used each tool, from when this version first ran. Prompt text is never saved or sent.</p>'
-  +(state.local?'<p>Tracking runs with the game, and catches up on what you did while it was closed.</p>':'<p>To count your own tools, run this in your own Battle Agents folder:</p><p><code>node server/track.js '+location.origin+' '+me.tracker+'</code></p><p>It sends the host prompt counts, token counts and the days you used each tool. After the first run, it also catches up on what you did while it was closed. Keep this pairing key private.</p>')+'</div>')
+  +(inPage?'':say.progress(state,location.origin))
  const page=$('#progress')
  if(page.shown!==html){page.innerHTML=html;page.shown=html}
 }
@@ -208,7 +215,7 @@ function route(){
  if(view==='agents')dex.layout()
  arena.layout()
  scrollTo(0,0)
- showNews()
+ showNext()
 }
 function go(view){
  if(location.hash.slice(1)===view)route()
@@ -224,11 +231,22 @@ function turnSounds(g,old){
  }
  if(!g.solo&&g.round!==old.round)play('turn')
 }
-// Everything that needs an answer goes through here: the server, or the same rules inside this page.
-const local=practiceMode?createPractice():null
-const reply=async body=>local?local(body):{...await post(body),streamed:true}
+// Everything that needs an answer goes through here: the server, or the same rules inside this page. The second is for the
+// offline build, and for people who have not logged in to an online game.
+let inPage=practiceMode?createPractice():null
+async function reply(body){
+ if(!inPage){
+  const v=await post(body)
+  if(lost){lost=false;toast('Connected')}
+  if(!v.signedOut)return {...v,mode:v.online?'online':'local',streamed:true}
+  inPage=createPractice()
+  body={act:'state'}
+ }
+ return {...inPage(body),mode:practiceMode?'practice':'visitor'}
+}
+const loginUrl=()=>'/login'+(room?'?room='+room:'')
 // The tutorial fight never leaves this page. It ends when it is won, lost, skipped or left for another fight.
-let hadTutorial=practiceMode&&store.get('tutored')==='1'
+let hadTutorial=store.get('tutored')==='1'
 const needsTutorial=me=>!hadTutorial&&!me.tutored
 async function ask(body){
  const {act}=body
@@ -242,19 +260,41 @@ async function ask(body){
  if(!state)new URLSearchParams(location.search).has('room')?tutorial.stop():tutorial.resume()
  let v=await reply(body)
  // The first try to tell the server may have failed.
- if(hadTutorial&&!practiceMode&&!v.me.tutored)v=await reply({act:'tutored'})
+ if(hadTutorial&&!inPage&&!v.me.tutored)v=await reply({act:'tutored'})
  // Any other fight, here or in another tab, ends the tutorial.
  if(v.game)tutorial.stop()
  return tutorial.game?{...v,game:tutorial.game}:v
 }
 async function sawTutorial(){
  hadTutorial=true
- if(practiceMode){store.set('tutored','1');return state}
+ if(inPage){store.set('tutored','1');return state}
  return reply({act:'tutored'}).catch(()=>state)
 }
 const live=createLive({ask,show,failed,free,stream}),{call}=live
+// The first answer, or logged out since the last one.
+function enter(v,act){
+ say=WORDS[v.mode]
+ for(const el of document.querySelectorAll('[data-say]'))el.textContent=say[el.dataset.say]
+ if(!team.every(id=>has(v.me,id)))team=[...STARTERS]
+ if(state){
+  due.length=0
+  return act==='logout'?toast('You are logged out'):modal(...loginEndedDialog())
+ }
+ const asked=new URLSearchParams(location.search),code=asked.get('room'),visitor=v.mode==='visitor'
+ if(visitor&&asked.get('login')==='failed')modal(...loginFailedDialog())
+ if(v.me.named===false)due.push(()=>modal(...nameDialog(state.me,{first:true})))
+ // Someone in a fight goes straight back to it, whatever the link says.
+ if(!v.game&&/^[0-9a-f]{6}$/i.test(code)){
+  room=code.toUpperCase()
+  due.push(()=>room&&modal(...visitor?inviteDialog(room):joinDialog(room,names(team))))
+ }
+ const to=room||asked.has('login')?'/#arena':v.game&&!location.hash?'#arena':''
+ if(to)history.replaceState(null,'',to)
+ // The first try may have failed, and then a page is open already.
+ if(shown)route()
+}
 async function show(v,act){
- if(lost){lost=false;toast('Connected')}
+ if(v.mode!==state?.mode)enter(v,act)
  if(JSON.stringify(v)!==JSON.stringify(state)||act!=='state'){
  const g=v.game,old=state?.game
  if(g&&old?.code===g.code&&g.log.length>old.log.length){
@@ -270,46 +310,40 @@ async function show(v,act){
  }
  if(state&&g?.winner==null)turnSounds(g,old)
  noticeEarned(v.me)
- const asked=new URLSearchParams(location.search).get('room')
- // Someone in a fight goes straight back to it.
- if(!state&&g&&!location.hash)history.replaceState(null,'','#arena')
- if(!state&&!g&&/^[0-9a-f]{6}$/i.test(asked)){
-  room=asked.toUpperCase()
-  modal('Join room '+room,'<p>You will bring '+names(team)+'.</p>'+btn('joinroom','Join fight','gold')+btn('ok','Change my team first')+'<p class=error></p>')
-  history.replaceState(null,'','/#arena')
- }
  if(g)room=null
  state=v;render()
  }
- if(act!=='state')dialog.close()
+ // Only what is done in a dialog closes one. The player may have opened another since.
+ if(/^(join|name|logout)$/.test(act))dialog.close()
 }
 function failed(e,act){
  if(!lost)play('error')
- if(act==='state'){lost=true;toast('Reconnecting… Check that Play.command is running.',{stay:true})}
+ if(act==='state'){lost=true;toast(say?.lost?.(state)??'Reconnecting…',{stay:true})}
  else if(dialog.open&&$('#content p.error'))$('#content p.error').textContent=e.message
  else toast(e.message)
 }
 function free(){
  if(!shown)route()
- showNews()
+ showNext()
 }
 function send(move){
  const g=state.game,pick=!live.busy&&fighting(g)&&fight.pick(move)
  if(pick)call('pick',{...pick,round:g.round,code:g.code})
 }
 // Buttons that commit to something. The rest just tap.
-const CONFIRMS=/^(solo|tutorial|rematch|create|connect|save|joinroom|(quickjoin|move|agentin):.*)$/
+const CONFIRMS=/^(solo|tutorial|rematch|quick|create|connect|save|joinroom|login|(quickjoin|move|agentin):.*)$/
 document.addEventListener('click',e=>{
  const el=e.target.closest('button,a[href^="#"]'),k=el?.dataset.do||(el?.href?'link':'')
  if(!state||!k||live.busy&&/^(move|agentin|change|keep)/.test(k))return
- const {me,game:g}=state
+ const {me,mode,game:g}=state
  if(k==='music'){music.toggle();render()}
  else if(music.on&&!musicStarted)music.start()
  musicStarted=true
  if(k==='sound'){sound=!sound;store.set('mute',sound?'0':'1');quiet();render()}
  play(k==='leave'?'back':CONFIRMS.test(k)?'confirm':'tap')
+ if(k==='login'||mode==='visitor'&&/^(quick|create|join|joinroom)$/.test(k))return location.assign(loginUrl())
  if(k==='copy'){
- const fallback=()=>modal('Share on Wi-Fi','<p>Send this link to your opponent.</p><input readonly value="'+invite(g)+'">')
+ const fallback=()=>modal(say.share,'<p>Send this link to your opponent.</p><input readonly value="'+invite(g)+'">')
  if(navigator.clipboard)navigator.clipboard.writeText(invite(g)).then(()=>toast('Invite copied'),fallback)
  else fallback()
  }
@@ -339,8 +373,9 @@ document.addEventListener('click',e=>{
   +'<div><b>Context</b><p>Each agent has '+RULES.blocks+' blocks. Quick fills '+fillOf(0)+', Power and Shield fill '+fillOf(1)+', and a round of rest clears '+RULES.rest+'. A full agent compacts: it sits out a round, returns empty, and takes '+RULES.wear*100+'% more damage for the rest of the fight. This adds up each time. Your last agent never compacts.</p></div>'
   +'<div><b>Winning</b><p>Knock out all three. Each agent has '+RULES.hp+' HP.</p></div></div>'+btn('ok','Got it','gold'))
  if(practiceMode&&k==='board')return modal('Practice record','<p>'+me.wins+' wins · '+me.score+' points this session</p>')
- if(k==='board')openBoard(me)
- if(k==='profile')modal('Player name','<input aria-label="Player name" maxlength=16 value="'+me.name+'">'+(Object.keys(me.earned).length?'<label class="pick-title">Title <select id="title-sel"><option value="">None</option>'+achievements.filter(a=>me.earned[a.id]).map(a=>'<option value="'+a.id+'"'+(a.id===me.title?' selected':'')+'>'+a.name+'</option>').join('')+'</select></label>':'')+btn('save','Save','gold')+'<p class=error></p>')
+ if(k==='board')openBoard()
+ if(k==='profile')modal(...nameDialog(me,{online:mode==='online'}))
+ if(k==='logout')call('logout')
  if(k==='save')call('name',{name:$('#content input').value.trim(),title:$('#title-sel')?.value||''})
  if(practiceMode&&k==='details')return modal('Solo practice','<p>All 18 agents are available here. For Wi-Fi duels, achievements and saved scores, open Play.command in the Battle Agents folder.</p>')
  if(k==='join'){
@@ -352,19 +387,17 @@ document.addEventListener('click',e=>{
  if(k==='solo')solo()
  if(k==='tutorial')call('tutorial')
  if(k==='rematch')call('rematch',soloPayload())
+ if(k==='quick')call('quick',{team})
  if(k==='create')call('create',{team})
  if(k==='leave')call('leave',{code:g.code})
  if(k.startsWith('move:'))send(+k.slice(5))
  if(k.startsWith('agentin:')&&fight.select(+k.slice(8))||k==='change'&&fight.change()||k==='keep'&&fight.keep())redraw()
  if(k==='ok')dialog.close()
 })
-async function openBoard(me){
- modal('Leaderboard','<p>Solo +10 · Wi-Fi +30 · This host'+(me.bestStreak?' · Best streak 🔥'+me.bestStreak:'')+'</p><div role=status><p>Loading…</p></div>')
- const el=$('#content [role=status]')
- try{
-  const {board,rank}=await post({act:'board'})
-  el.innerHTML=(rank?'<p>Your rank: <b>'+rank+'</b></p>':'')+(board.length?'<ol>'+board.map(x=>'<li>'+x.name+titleOf(x.title)+'<span>'+x.wins+' wins · '+x.score+' pts</span></li>').join('')+'</ol>':'<p>Nobody has won a fight yet.</p>')
- }catch{el.innerHTML='<p>The leaderboard didn’t load.</p>'+btn('board','Try again')}
+async function openBoard(){
+ modal(...boardDialog(say.points,!inPage&&state.me.bestStreak))
+ const list=$('#board-list')
+ list.innerHTML=await post({act:'board'}).then(boardList,()=>boardFailed)
 }
 // After choosing an agent or opening the Change screen: new buttons, and the keyboard goes where it is needed.
 function redraw(){
@@ -398,7 +431,13 @@ document.addEventListener('keydown',e=>{
 })
 $('#close').onclick=()=>{play('back');dialog.close()}
 dialog.addEventListener('cancel',()=>play('back'))
-dialog.addEventListener('close',()=>{refocus(opener);showNews()})
+dialog.addEventListener('keydown',e=>{
+ if(e.key!=='Enter'||!e.target.matches('input'))return
+ // The dialog may be gone at once. This press must not also reach the button that gets the keyboard back.
+ e.preventDefault()
+ if(!e.repeat)$('#content [data-do=save],#content [data-do=connect]')?.click()
+})
+dialog.addEventListener('close',()=>{refocus(opener);showNext()})
 $('#diff-sel').onchange=e=>{difficulty=e.target.value;store.set('leagueDiff',difficulty);render()}
 addEventListener('hashchange',route)
 call()
