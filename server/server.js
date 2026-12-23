@@ -31,6 +31,8 @@ const server=http.createServer((req,res)=>app.handler(req,res)).on('error',err=>
  if(!env.TEST_GAME)watchUsage(app.credit,{since:app.trackedSince()})
  console.log('Host http://127.0.0.1:'+port+'   Friends '+url)
 })
+// A proxy keeps connections open to use them again. Node hangs up after 5 seconds, which can cross with a new request.
+server.keepAliveTimeout=120000
 // Pages come back by themselves once the game is up again.
 function stop(){
  const quit=()=>{app?.close();process.exit(0)}

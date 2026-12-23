@@ -169,8 +169,12 @@ export function createApp({save,url,github,ipHeader,log=console}){
    if(path==='/health')return res.end('battle-agents-v2')
    const hit=get?asset(path):null
    if(hit){
+    const {size,mtimeMs}=fs.statSync(hit.file),tag='"'+size.toString(36)+'-'+Math.trunc(mtimeMs).toString(36)+'"'
     res.setHeader('Content-Type',hit.type)
-    if(hit.cache)res.setHeader('Cache-Control',hit.cache)
+    // The browser asks each time, but only gets a file again when it has changed. A proxy that packs files marks tags with W/.
+    res.setHeader('Cache-Control',hit.cache??'no-cache')
+    res.setHeader('ETag',tag)
+    if(req.headers['if-none-match']?.replace(/^W\//,'')===tag){res.statusCode=304;return res.end()}
     return res.end(fs.readFileSync(hit.file))
    }
    if(get&&path==='/events')return events(req,res)

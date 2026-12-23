@@ -77,11 +77,11 @@ export function start(t, options) {
     return ask
   }
   // Pages and art are plain GETs.
-  async function get(url) {
-    const headers = {}, out = {}
-    const res = { statusCode:200, setHeader(k,v) { headers[k.toLowerCase()]=v }, end(v) { out.body=v } }
-    await app.handler(Object.assign(Readable.from([]), { method:'GET', url, headers:{}, socket:{remoteAddress:'127.0.0.1'} }), res)
-    return { status:res.statusCode, type:headers['content-type'], size:out.body.length, text:String(out.body) }
+  async function get(url, sent = {}) {
+    const headers = {}, out = {body:''}
+    const res = { statusCode:200, setHeader(k,v) { headers[k.toLowerCase()]=v }, end(v = '') { out.body=v } }
+    await app.handler(Object.assign(Readable.from([]), { method:'GET', url, headers:sent, socket:{remoteAddress:'127.0.0.1'} }), res)
+    return { status:res.statusCode, type:headers['content-type'], tag:headers.etag, size:out.body.length, text:String(out.body) }
   }
   return { get, host: client('127.0.0.1'), client, restart, saved: () => onDisk(save) }
 }

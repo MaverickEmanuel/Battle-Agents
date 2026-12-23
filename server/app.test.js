@@ -178,6 +178,16 @@ test('serves the game and the fighters\' art, and nothing else',async t=>{
  for(const path of ['/save.json','/save.db','/assets/roster.png','/sprites/roster.png','/sprites/../roster.png','/sprites/clawd/../../roster.png','/sprites/clawd/%2e%2e/idle.json','/sprites/clawd/','/sprites/clawd/none.png','/sprites/kindle.png','/package.json','/server/server.js','/shared/fight.test.js','/tools/lib.js'])assert.equal((await get(path)).status,400,path)
 })
 
+test('sends a file again only when it has changed',async t=>{
+ const {get}=start(t),{tag}=await get('/shared/agents.js')
+ for(const known of [tag,'W/'+tag]){
+  const {status,size}=await get('/shared/agents.js',{'if-none-match':known})
+  assert.deepEqual([status,size],[304,0])
+ }
+ assert.equal((await get('/shared/agents.js',{'if-none-match':'"older"'})).status,200)
+ assert.equal((await get('/style.css',{'if-none-match':tag})).status,200)
+})
+
 test('the tutorial only records that this player has had it', async t => {
   const {host,client,saved} = start(t)
   const guest = client('192.168.1.20')

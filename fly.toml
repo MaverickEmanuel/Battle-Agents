@@ -37,5 +37,5 @@ kill_timeout = 10
     grace_period = "10s"
 
 [[vm]]
-  size = "shared-cpu-1x"
+  size = "shared-cpu-2x"
   memory = "512mb"
