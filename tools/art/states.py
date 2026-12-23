@@ -1,6 +1,7 @@
 # Knockout and compacting art for the 3v3 fights. Run: python3 tools/art/states.py (needs Pillow)
 # Writes <id>.ko.png, <id>.compact.png and states.json to assets/sprites/<family>/. Frames are 120x64, like the attack
-# strips. A knockout plays once and ends on a pose that can be held or faded out. Compacting is a seamless loop.
+# strips. A knockout plays once and ends on a pose that can be held or faded out. Compacting is a seamless loop: the agent just rests, almost still,
+# so it doesn't distract from the fight.
 # STATES[family][id][state] = name, line, pose function, frames [(ms, settings)].
 import json, math, os
 import draw
@@ -51,22 +52,13 @@ def barista_ko(at=(15, 26), ang=0, legs=(5, 5, 5, 5), eyes='cross', mug=None, wi
     if wisp is not None: steam(s, 14, -4, wisp)
     if dust: s.dot('steam', (-2 - dust * 3, 37 - dust, 4, 3), (-7 - dust * 3, 38, 3, 1), (29 + dust * 3, 37 - dust, 4, 3), (35 + dust * 3, 38, 3, 1))
     return s
-def barista_compact(up=0, eyes='happy', k=0, hop=0):
-    """He stands on the plunger of a big coffee press. up: how far it is raised, 0 to 7. The loose bits under it end as two tidy rows."""
-    s = Stage(); s.part('sky', (1, 26, 28, 13)); plate = 33 - up                        # glass jar
-    room = 38 - plate - 1
-    if up:
-        for i, (x, f, c) in enumerate(((2, .9, 'purple'), (6, .2, 'gold'), (10, .7, 'red'), (14, .1, 'purple'), (17, .95, 'orange'), (21, .4, 'gold'), (25, .8, 'purple'), (24, 0, 'red'), (3, .1, 'orange'), (12, 1, 'gold'))):
-            s.dot(c, (x, plate + 2 + round(f * (room - 3)), 3, 3))
-    else:
-        for y, cs in ((35, ('purple', 'gold', 'red', 'orange', 'purple')), (37, ('orange', 'purple', 'gold', 'red', 'gold'))):
-            for i, c in enumerate(cs): s.dot(c, (1 + i * 6 - (y == 37 and i > 0) * 2, y, 6 if i < 4 else 28 - i * 6 + (y == 37) * 2, 2))
-    s.dot('ink', (1, plate - 1, 28, 1), (1, plate + 1, 28, 1)); s.dot('grey', (1, plate, 28, 1))    # filter
-    s.dy = plate - 40 - hop; barista_body(s, eyes=eyes, stub=False)
-    for c, *r in MUG: (s.dot if c in ('ink', 'brown', 'green') else s.part)(c, *r)
-    s.arm((24, 26, 5, 3), join=((23, 26, 1, 3),)); s.loose()
-    s.dot('ink', (0, 25, 1, 14), (29, max(25, plate - 5), 1, 39 - max(25, plate - 5))); s.dot('white', (2, 27, 1, 5))                         # the near side of the glass
-    steam(s, 32, 16 + plate - 40 - hop, k)
+def barista_compact(breath=0, wisp=0):
+    """Legs folded under him, like a cat, with his mug on the floor."""
+    s = Stage(); n = breath; s.clawd(4, 24 - n, legs=(n,) * 4, arms=((1, 34 - n, 3, 4), (26, 34 - n, 3, 4))); s.eyes('shut', dy=-1)
+    s.part('green', (7, 18 - n, 16, 4), (4, 21 - n, 22, 2)); s.dot('white', (14, 19 - n, 2, 2))
+    s.dot('green', (7, 34 - n, 16, 5), (10, 32 - n, 10, 2))
+    s.place(MUG, (34.5, 32), (38.5, 39), 0)
+    s.dot('steam', (38 + wisp % 2, 23, 1, 1), (39 - wisp % 2, 24, 1, 1))
     return s
 
 # ---------------------------------------------------------------- Tracer
@@ -92,22 +84,16 @@ def tracer_ko(dx=0, dy=0, c=0, h=0, hx=0, face='cross', feet=((0, 0), (0, 0)), a
     if pest: bug(s, *pest)
     if dust: s.dot('steam', (0 - dust * 3, 37 - dust, 4, 3), (-5 - dust * 3, 38, 3, 1), (27 + dust * 3, 36 - dust, 4, 3))
     return s
-LOGS = ('red', 'gold', 'meter', 'white', 'red', 'bar', 'gold', 'meter')
-def tracer_compact(n=0, eyes=None, h=0, light=1, flow=None, pack=0):
-    """The flashlight's beam pulls loose log blocks in. n: how many are stacked on his screen. pack: they squeeze into one."""
-    s = Codex(2); s.body('coat', arms=((6, 29, 3, 2),)); s.part('blue', (6, 31, 3, 2)); s.dot('grey', (14, 28, 1, 8))
-    def face(s):
-        g, size = ((1, 3), (0, 3), (0, 2), (0, 1))[pack]; w, t = 4 * size + 3 * g, 2 * size + g; x0, y0 = 15 - w // 2, 20 - t // 2 - (g > 0)
-        for i in range(n): s.dot(LOGS[i], (x0 + i % 4 * (size + g), y0 + (1 - i // 4) * (size + g), size, size))
-    tracer_head(s, h, eyes, 0, None if eyes else face); s.torso(); s.loose()
-    if light:
-        for i in range(24): s.dot('beam', (31 + i, 28 - i // 4, 1, min(5 + i // 4 * 2, 39 - 28 + i // 4)))
-    if flow is not None:                                                                # blocks shrink as they near the lens
-        for i in range(4):
-            u = (flow + i * 3) % 12; x = 58 - u * 2 - u * u // 24; z = 3 if u < 6 else 2
-            y = 29 + round((((-7, 4, -2, 6)[i]) * (12 - u)) / 12); c = LOGS[(i * 3) % 8]
-            if x > 32: s.part(c, (x, min(y, 38 - z), z, z))
-    s.part('yellow', (22, 29, 6, 3)); s.part('gold', (28, 28, 2, 5)); s.part('blue', (22, 29, 3, 3))
+def tracer_compact(breath=0, back=0):
+    """Lying on his front with his chin on his hands. breath lifts his head, back lifts his jacket."""
+    s = Codex(8)
+    s.part('bdark', (-9, 36, 4, 3)); s.part('bdark', (-7, 35, 4, 3))                    # feet behind him
+    s.part('coat', (-3, 31 - back, 17, 8 + back)); s.dot('dark', (-3, 38, 17, 1))
+    s.head(9 - breath, 'shut'); s.dx = 6
+    s.part('coat', (8, 8, 14, 3), (6, 10, 18, 3)); s.part('dark', (5, 13, 20, 2)); s.dot('coat', *[(x, 13, 1, 2) for x in range(7, 25, 3)])
+    s.loose()
+    s.part('blue', (15, 36, 4, 3)); s.part('blue', (23, 36, 4, 3))                      # hands under his chin
+    lamp(s, 38, 34, 0)
     return s
 
 # ---------------------------------------------------------------- Astronomer
@@ -132,16 +118,12 @@ def astronomer_ko(at=(17, 22), ang=0, eyes='cross', cap=(0, 0), scope=None, feet
     if scope: s.place(TELE, (7.5, 3), scope[:2], scope[2])
     if dust: s.dot('steam', (-1 - dust * 3, 37 - dust, 4, 3), (-6 - dust * 3, 38, 3, 1), (31 + dust * 3, 37 - dust, 4, 3), (37 + dust * 3, 38, 3, 1))
     return s
-def astronomer_compact(a=7, b=7, eyes='shut', dy=0, pop=0, bits=0):
-    """The telescope slides into itself. a, b: how much of the thin and middle tubes still shows."""
-    s = Spark(17, 22, 15, 14, 0, dy, 0, 0, (0, 0, 0)); s.eyes(eyes, dy=-1); hat(s)
-    w = a + b + 9; x = 18 - w // 2
-    if a: s.part('gold', (x, 29, a, 2))
-    if b: s.part('gold', (x + a, 28, b, 4)); s.dot('tan', (x + a, 28, 1, 4))
-    s.part('gold', (x + a + b, 27, 9, 6)); s.dot('tan', (x + a + b, 27, 1, 6)); s.dot('panel', (x + w - 1, 28, 1, 4))
-    s.hand(x - 3, 28); s.hand(x + w, 28)
-    s.loose()
-    if pop: d = pop * 3; twinkle(s, x - 9 - d, 29 - d); twinkle(s, x + w + 10 + d, 29 - d)
+def astronomer_compact(breath=0, hands=0):
+    """Sitting on the ground, eyes shut, with his hat hung on the upright telescope."""
+    s = Spark(17, 22, 15, 14, 0, 3 - breath, 0, 0, (0, 0, 0)); s.eyes('shut'); s.loose()
+    for x in (10, 20): s.part('sblue', (x, 36, 3, 3))                                    # feet stretched out on the floor
+    s.hand(6, 30 - hands); s.hand(26, 30 - hands)
+    s.place(TELE, (0, 3), (45, 39), -90); hat(s, 28, 9)
     return s
 
 STATES = dict(
@@ -161,9 +143,8 @@ STATES = dict(
             (220, D(at=(15, 26), ang=-180, legs=(3, 5, 5, 3), mug=(15, 6, 360), wisp=1)),
             (220, D(at=(15, 26), ang=-180, legs=(3, 5, 5, 3), mug=(15, 6, 360), wisp=2)),
             (240, D(at=(15, 26), ang=-180, legs=(3, 5, 5, 3), mug=(15, 6, 360), wisp=3))]),
-        compact=('Coffee Press', 'Hops on the plunger of a big coffee press until the loose bits inside are packed into tidy rows.', barista_compact,
-            [(200, D(up=7, k=0)), (90, D(up=7, k=1, hop=2)), (90, D(up=5, eyes='shut', k=1)), (180, D(up=5, eyes='shut', k=2)), (90, D(up=5, k=2, hop=2)), (90, D(up=3, eyes='shut', k=3)), (180, D(up=3, eyes='shut', k=3)),
-             (90, D(up=3, k=0, hop=2)), (90, D(up=1, eyes='shut', k=0)), (180, D(up=0, eyes='shut', k=1)), (260, D(up=0, k=2)), (260, D(up=0, k=3)), (90, D(up=2, k=0, hop=1)), (90, D(up=5, k=1, hop=2))]))),
+        compact=('Coffee Break', 'Settles down with his legs tucked under him and his mug beside him.', barista_compact,
+            [(1000, D()), (800, D(breath=1)), (900, D(breath=1, wisp=1)), (700, D(wisp=1))]))),
     codex=dict(tracer=dict(
         ko=('Lost Signal', 'His screen cuts out like an old TV, he slumps to the floor, and the bug he was chasing gets away.', tracer_ko, [
             (90, D(dx=-2, hx=-2, face='cross', torch=(25, 24, -30))),
@@ -182,8 +163,8 @@ STATES = dict(
             (130, D(dx=-5, c=3, h=6, face='off', arms='down', torch=(36, 34, 0), pest=(7, 9, 1))),
             (130, D(dx=-5, c=3, h=6, face='off', arms='down', torch=(36, 34, 0), pest=(8, 9, 0))),
             (260, D(dx=-5, c=3, h=6, face='off', arms='down', torch=(36, 34, 0), pest=(9, 9, 1)))]),
-        compact=('Log Vacuum', 'His flashlight pulls in loose logs, stacks them on his screen and squeezes them into one block.', tracer_compact,
-            [(170, D(eyes='line', flow=0))] + [(150, D(n=i, flow=i, h=i % 2)) for i in range(1, 9)] + [(140, D(n=8, pack=1, light=0)), (140, D(n=8, pack=2, light=0, h=1)), (260, D(n=8, pack=3, light=0, h=1)), (320, D(eyes='happy', light=0)), (120, D(eyes='line', light=0))]))),
+        compact=('Sleep Mode', 'Lies on his front with his chin on his hands, flashlight off.', tracer_compact,
+            [(1300, D()), (300, D(back=1)), (1300, D(back=1, breath=1)), (500, D(breath=1))]))),
     spark=dict(astronomer=dict(
         ko=('Fallen Star', 'Tumbles out of the sky with his hat and telescope, and ends up seeing stars.', astronomer_ko, [
             (90, D(at=(14, 21), ang=-10, eyes='wide', cap=(-4, -3), scope=(31, 22, -40), feet=((8, 35), (18, 35)))),
@@ -196,9 +177,8 @@ STATES = dict(
             (90, D(at=(17, 25), ang=-372, cap=(-2, -3), scope=(46, 35, -360), feet=((-1, 37), (33, 37)))),
             (90, D(at=(17, 25), ang=-372, cap=(-2, 4), scope=(46, 35, -360), feet=((-1, 37), (33, 37))))] +
             [(120, D(at=(17, 25), ang=-372, cap=(-2, 3), scope=(46, 35, -360), feet=((-1, 37), (33, 37)), orbit=i)) for i in range(7)]),
-        compact=('Telescoping', 'Slides his telescope into itself, one tube at a time, then lets it spring back out.', astronomer_compact,
-            [(260, D()), (120, D(a=5)), (120, D(a=2)), (200, D(a=0, dy=1, pop=1)), (120, D(a=0, pop=2)), (120, D(a=0, b=5)), (120, D(a=0, b=2)), (200, D(a=0, b=0, dy=1, pop=1)), (160, D(a=0, b=0, eyes='happy', pop=2)), (420, D(a=0, b=0, eyes='happy')),
-             (90, D(a=0, b=4, eyes='happy')), (90, D(a=3, b=7, dy=-1))]))))
+        compact=('Stargazer’s Nap', 'Sits on the ground with his eyes shut and his hat hung on his telescope.', astronomer_compact,
+            [(1300, D()), (300, D(hands=1)), (1400, D(hands=1, breath=1)), (600, D(breath=1))]))))
 
 def build():
     for family, agents in STATES.items():

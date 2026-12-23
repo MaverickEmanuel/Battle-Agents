@@ -45,9 +45,10 @@ export function createArena(scene,field){
   drawBody(g,a,{body:a.strip},calm.matches?(loop?0:total):loop?t%total:Math.min(t,total))
  }
  function waiting(side,now){
-  benches[side].forEach((b,i)=>{
-   const [x,y]=BENCH[i]
-   if(x<-left)return
+  // Back to front. Resting poses are wider, so they get extra room where there is some.
+  benches[side].toReversed().forEach((b,n,all)=>{
+   const i=all.length-1-n,[slot,y]=BENCH[i],x=b.compacting?Math.max(-left,slot-14):slot
+   if(slot<-left)return
    g.save()
    g.translate(x,y)
    if(b.art)drawState(b.art,now-b.since,true)
@@ -136,7 +137,7 @@ export function createArena(scene,field){
  }
  // Up to two teammates behind each fighter: [{id, compacting}]. They are left out where there is no room, as on phones.
  function bench(side,team){
-  benches[side]=team.slice(0,2).map(({id,compacting})=>{
+  benches[side]=team.toSorted((a,b)=>!!a.compacting-!!b.compacting).slice(0,2).map(({id,compacting})=>{
    const old=benches[side].find(b=>b.id===id&&b.compacting===!!compacting)
    if(old)return old
    const b={id,compacting:!!compacting,since:performance.now()}

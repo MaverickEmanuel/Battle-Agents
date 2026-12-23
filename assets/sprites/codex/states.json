@@ -23,23 +23,13 @@
    ]
   },
   "compact": {
-   "name": "Log Vacuum",
-   "line": "His flashlight pulls in loose logs, stacks them on his screen and squeezes them into one block.",
+   "name": "Sleep Mode",
+   "line": "Lies on his front with his chin on his hands, flashlight off.",
    "ms": [
-    170,
-    150,
-    150,
-    150,
-    150,
-    150,
-    150,
-    150,
-    150,
-    140,
-    140,
-    260,
-    320,
-    120
+    1300,
+    300,
+    1300,
+    500
    ]
   }
  }

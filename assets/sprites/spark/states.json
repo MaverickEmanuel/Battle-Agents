@@ -23,21 +23,13 @@
    ]
   },
   "compact": {
-   "name": "Telescoping",
-   "line": "Slides his telescope into itself, one tube at a time, then lets it spring back out.",
+   "name": "Stargazer’s Nap",
+   "line": "Sits on the ground with his eyes shut and his hat hung on his telescope.",
    "ms": [
-    260,
-    120,
-    120,
-    200,
-    120,
-    120,
-    120,
-    200,
-    160,
-    420,
-    90,
-    90
+    1300,
+    300,
+    1400,
+    600
    ]
   }
  }

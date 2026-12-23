@@ -284,14 +284,15 @@ Commit approved sprites together with the code that draws them. Before a big rev
 
 ## Knockout and compacting
 
-**Awaiting approval (2026-12-23).** Drawn for the three starters first, for the 3v3 fights. The code is `tools/art/states.py`; run it to rebuild `<id>.ko.png`, `<id>.compact.png` and `states.json` in each family's folder. Frames are 120x64, like the attack strips.
+Drawn for the three starters first, for the 3v3 fights. The code is `tools/art/states.py`; run it to rebuild `<id>.ko.png`, `<id>.compact.png` and `states.json` in each family's folder. Frames are 120x64, like the attack strips.
 
+- **Status:** Maverick approved the knockouts on 2026-12-23. The resting loops are awaiting approval.
 - **Knockout:** plays once in about 1.7 seconds: hit, fall, settle. It is comic, never gory, and its last frame can be held or faded out.
-- **Compacting:** a calm loop of about 2 seconds that shows loose bits being squeezed into something small and tidy.
+- **Compacting:** the agent just rests: sitting, lying down or relaxing, in a loop of about 3.5 seconds with almost no movement. Maverick decided this on 2026-12-23, because an agent busy doing something would distract from the fight. Slow breathing of 1px is enough. No props in use, nothing flashing, and no X eyes, so resting never looks like a knockout.
 - **Turning bodies:** a whole body may tumble through the air. Its outline is redrawn after each turn, and X eyes are drawn afterwards so they stay crisp.
 
 | Type | Knockout | Compacting |
 |---|---|---|
-| Barista | Not a Drop: flips onto his back, and the mug lands on his feet without spilling | Coffee Press: hops on a plunger until the bits below are tidy rows |
-| Tracer | Lost Signal: the screen cuts out like an old TV, he slumps, and a bug escapes onto his beanie | Log Vacuum: the beam pulls in log blocks, which stack and shrink on his screen |
-| Astronomer | Fallen Star: tumbles down, his hat lands back on him, and stars circle | Telescoping: slides the telescope into itself, one tube at a time |
+| Barista | Not a Drop: flips onto his back, and the mug lands on his feet without spilling | Coffee Break: legs tucked under him, mug on the floor |
+| Tracer | Lost Signal: the screen cuts out like an old TV, he slumps, and a bug escapes onto his beanie | Sleep Mode: lies on his front, chin on his hands, flashlight off |
+| Astronomer | Fallen Star: tumbles down, his hat lands back on him, and stars circle | Stargazer's Nap: sits with his eyes shut, hat hung on the upright telescope |
