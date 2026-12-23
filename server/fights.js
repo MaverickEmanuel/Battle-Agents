@@ -16,7 +16,9 @@ const level=(d,other)=>typeof d==='string'&&isLevel(d)?d:other
 const waiting=g=>g.p.length===1
 const running=g=>g?.p.length===2&&g.winner==null
 
-export function createFights({store}){
+// listed: waiting rooms are on everyone's screen. here(id): does this player have a page open?
+// tell(ids,by): what these players see has changed, or what everyone sees if ids is null. by is the page that did it.
+export function createFights({store,listed,here,tell}){
  // Everything unfinished, by its code. And what each player is looking at, which can be a fight that is over.
  const fights=new Map(),active=new Map()
  const startClock=g=>Object.assign(g,{seen:[false,false],deadline:Date.now()+SHOW+PICK})
@@ -65,35 +67,58 @@ export function createFights({store}){
  function expire(g){
   if(Date.now()<g.deadline+LATE)return
   const late=[0,1].filter(s=>!g.picks[s]),out=late.filter(s=>g.missed[s])
-  if(out.length){g.ended='time';return finish(g,out.length===2?2:1-out[0])}
-  let revealed=false
-  for(const s of late){g.missed[s]=true;revealed=lockIn(g,s,randomPick(g,s),{auto:true})}
-  afterPick(g,revealed)
+  if(out.length){g.ended='time';finish(g,out.length===2?2:1-out[0])}
+  else{
+   let revealed=false
+   for(const s of late){g.missed[s]=true;revealed=lockIn(g,s,randomPick(g,s),{auto:true})}
+   afterPick(g,revealed)
+  }
+  tell(g.keys)
  }
- function begin(g){
+ // Whose pages show this player's name: also the other side's, or everyone's while their room is listed.
+ function audience(id){
+  const g=active.get(id)
+  return !g?[id]:listed&&waiting(g)?null:g.keys
+ }
+ function begin(g,by){
   keep(g)
   fights.set(g.code,g)
   active.set(g.keys[0],g)
+  tell(audience(g.keys[0]),by)
  }
- function beginSolo(id,team,cpu,difficulty){
+ function beginSolo(id,team,cpu,difficulty,by){
   const g={...newMatch([team,cpuTeam(cpu,store.player(id).progress.cpuWins,team)]),code:newCode(),keys:[id,null],solo:true,difficulty}
   openRound(g)
-  begin(g)
+  begin(g,by)
  }
- function join(g,id,team){
+ const beginRoom=(id,team,quick,by)=>begin({...newMatch([team]),code:newCode(),keys:[id],solo:false,quick,missed:[false,false]},by)
+ function join(g,id,team,by){
   Object.assign(g,newMatch([g.p[0].team.map(a=>a.id),team]),{keys:[g.keys[0],id]})
   openRound(g)
   keep(g)
   active.set(id,g)
+  tell(listed?null:g.keys,by)
  }
- function leave(id){
-  const g=active.get(id)
+ function leave(id,by){
+  const g=active.get(id),others=running(g)||waiting(g)?audience(id):[id]
   if(running(g)){g.ended='left';finish(g,1-g.keys.indexOf(id))}
   else if(waiting(g)){
    store.dropFight(g.code)
    fights.delete(g.code)
   }
   active.delete(id)
+  tell(others,by)
+ }
+ // Someone else who wants a fight now and has a page open. Private rooms are only for whoever has the code.
+ const opponentFor=id=>[...fights.values()].find(g=>waiting(g)&&(g.quick||listed)&&g.keys[0]!==id&&here(g.keys[0]))
+ // A page opened. If its player was waiting for a fight, someone may have started waiting while they were gone.
+ function back(id){
+  const mine=active.get(id)
+  if(!mine?.quick||!waiting(mine))return
+  const g=opponentFor(id)
+  if(!g)return
+  leave(id)
+  join(g,id,mine.p[0].team.map(a=>a.id))
  }
  const checkFree=id=>check(!active.has(id),'Leave your current fight first')
  const checkTeam=(id,team)=>{
@@ -102,50 +127,58 @@ export function createFights({store}){
   return team
  }
  const acts={
-  solo(id,b){
+  solo(id,b,by){
    checkFree(id)
-   beginSolo(id,checkTeam(id,b.team),b.cpu,level(b.difficulty,'rival'))
+   beginSolo(id,checkTeam(id,b.team),b.cpu,level(b.difficulty,'rival'),by)
   },
-  rematch(id,b){
+  rematch(id,b,by){
    const g=active.get(id)
-   if(g?.solo&&g.winner!=null)beginSolo(id,checkTeam(id,b.team??g.p[0].team.map(a=>a.id)),b.cpu,level(b.difficulty,g.difficulty))
+   if(g?.solo&&g.winner!=null)beginSolo(id,checkTeam(id,b.team??g.p[0].team.map(a=>a.id)),b.cpu,level(b.difficulty,g.difficulty),by)
   },
-  create(id,b){
+  create(id,b,by){
    checkFree(id)
-   begin({...newMatch([checkTeam(id,b.team)]),code:newCode(),keys:[id],solo:false,missed:[false,false]})
+   beginRoom(id,checkTeam(id,b.team),false,by)
   },
-  join(id,b){
+  quick(id,b,by){
+   checkFree(id)
+   const team=checkTeam(id,b.team),g=opponentFor(id)
+   if(g)join(g,id,team,by)
+   else beginRoom(id,team,true,by)
+  },
+  join(id,b,by){
    checkFree(id)
    const team=checkTeam(id,b.team),g=fights.get(b.code)
    check(g&&waiting(g),'Room unavailable')
-   join(g,id,team)
+   join(g,id,team,by)
   },
-  pick(id,b){
+  pick(id,b,by){
    const g=active.get(id),i=g?.keys.indexOf(id),pick={agent:b.agent,move:b.move}
    check(running(g)&&g.code===b.code&&g.round===b.round&&!g.picks[i]&&isLegal(g.p[i],pick),'Move unavailable')
    const revealed=lockIn(g,i,pick)
    if(!g.solo)g.missed[i]=false
    afterPick(g,revealed)
+   tell(g.keys,by)
   },
-  leave(id,b){
+  leave(id,b,by){
    const g=active.get(id)
    if(!g)return
    check(!b.code||g.code===b.code,'Room changed')
-   leave(id)
+   leave(id,by)
   }
  }
  function act(id,b){
-  const g=active.get(id)
+  const g=active.get(id),by={id,tab:b.tab}
   if(g)g.touched=Date.now()
   if(running(g)&&!g.solo){
    const i=g.keys.indexOf(id)
    if(b.seen===g.code+':'+g.round&&!g.seen[i]){
     g.seen[i]=true
-    if(g.seen[1-i])g.deadline=Math.min(g.deadline,Date.now()+PICK)
+    const deadline=Date.now()+PICK
+    if(g.seen[1-i]&&deadline<g.deadline){g.deadline=deadline;tell(g.keys,by)}
    }
    expire(g)
   }
-  if(Object.hasOwn(acts,b.act))acts[b.act](id,b)
+  if(Object.hasOwn(acts,b.act))acts[b.act](id,b,by)
  }
  // The clock also runs when nobody asks. Checking a fight again changes nothing.
  function tick(){
@@ -157,13 +190,13 @@ export function createFights({store}){
  // Everything one player may see of a fight. Never the other side's pick, and never anyone's key.
  function gameFor(g,i){
   const view=viewFor(g,i)
-  return {...view,code:g.code,solo:g.solo,difficulty:g.difficulty,ended:g.ended,
+  return {...view,code:g.code,solo:g.solo,quick:g.quick,difficulty:g.difficulty,ended:g.ended,
    p:view.p.map((p,s)=>{const k=g.keys[i?1-s:s],{name,title}=k?store.player(k):{name:'CPU',title:''};return {...p,name,title}})}
  }
  function view(id){
   const g=active.get(id)
-  const openRooms=[...fights.values()].filter(r=>waiting(r)&&r.keys[0]!==id).map(r=>{const {name,title}=store.player(r.keys[0]);return {code:r.code,host:name,title}})
+  const openRooms=!listed?[]:[...fights.values()].filter(r=>waiting(r)&&r.keys[0]!==id).map(r=>{const {name,title}=store.player(r.keys[0]);return {code:r.code,host:name,title}})
   return {openRooms,game:g&&gameFor(g,g.keys.indexOf(id)),...(running(g)&&!g.solo&&{left:Math.max(0,g.deadline-Date.now())})}
  }
- return {act,view,tick,sweep}
+ return {act,view,audience,back,tick,sweep}
 }

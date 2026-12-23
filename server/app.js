@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import {extname,join,resolve} from 'node:path'
 import {award,recordReport,validReport} from '../shared/achievements.js'
 import {check,createFights} from './fights.js'
+import {createLive} from './live.js'
 import {id,isId,validName} from './save.js'
 import {openStore} from './store.js'
 const root=resolve(import.meta.dirname,'..')
@@ -34,7 +35,7 @@ async function readBody(req){
 // save: the database file. url: the address other players use.
 export function createApp({save,url,log=console}){
  const store=openStore(save,{local:true,log:log.log})
- const fights=createFights({store}),timers=[]
+ const live=createLive(),fights=createFights({store,listed:true,here:live.has,tell:live.nudge}),timers=[]
  function every(ms,fn){
   const timer=setInterval(()=>{try{fn()}catch(e){log.error(e)}},ms)
   timer.unref()
@@ -42,6 +43,7 @@ export function createApp({save,url,log=console}){
  }
  every(1000,fights.tick)
  every(60000,fights.sweep)
+ every(25000,live.beat)
 
  // Whoever plays on this computer is the host. Guests are known by their cookie.
  function whoIs(req){
@@ -49,6 +51,7 @@ export function createApp({save,url,log=console}){
   const key=req.headers.cookie?.match(/(?:^|; )league=([a-f0-9]{32})/)?.[1]
   return key&&key!==store.host&&store.player(key)?key:null
  }
+ const checkOrigin=req=>check(!req.headers.origin||req.headers.origin==='http://'+req.headers.host,'Invalid origin')
  function newGuest(){
   const key=id()
   store.addPlayer(key)
@@ -60,16 +63,21 @@ export function createApp({save,url,log=console}){
   if(!rank||rank>board.length)board.push({name,wins,score,title})
   return {board,rank}
  }
- function rename(key,b){
+ function rename(key,b,by){
   check(validName(b.name),'Use 2–16 letters, numbers, _ or -')
   check(!b.title||typeof b.title==='string'&&Object.hasOwn(store.player(key).earned,b.title),'Title not earned yet')
   store.update(key,u=>{u.name=b.name;u.title=b.title||''})
+  live.nudge(fights.audience(key),by)
  }
  function play(key,b){
+  const by={id:key,tab:b.tab}
   if(b.act==='board')return leaderboard(key)
-  if(b.act==='name')rename(key,b)
+  if(b.act==='name')rename(key,b,by)
   // The tutorial fight runs in the browser. All the server keeps is that this player has had it.
-  if(b.act==='tutored')store.update(key,u=>{u.tutored=true})
+  if(b.act==='tutored'){
+   store.update(key,u=>{u.tutored=true})
+   live.nudge([key],by)
+  }
   fights.act(key,b)
   return {url,me:store.player(key),local:key===store.host,...fights.view(key)}
  }
@@ -88,16 +96,24 @@ export function createApp({save,url,log=console}){
    earned=award(u).map(a=>a.id)
    if(named)u.batches=Object.fromEntries([...Object.entries(u.batches).filter(([k])=>k!==b.from),[b.from,b.batch]].slice(-20))
   })
+  live.nudge([key])
   return {earned}
  }
  async function api(req,res){
   check(req.headers['content-type']==='application/json','Invalid request')
-  check(!req.headers.origin||req.headers.origin==='http://'+req.headers.host,'Invalid origin')
+  checkOrigin(req)
   const b=await readBody(req)
   if(b.act==='track')return track(b)
   const key=whoIs(req)??newGuest()
   if(key!==store.host)res.setHeader('Set-Cookie','league='+key+'; HttpOnly; SameSite=Strict; Max-Age=31536000')
   return play(key,b)
+ }
+ function events(req,res){
+  checkOrigin(req)
+  const key=whoIs(req)
+  check(key,'Log in to do that',401)
+  live.open(key,new URLSearchParams(req.url.split('?')[1]).get('tab'),res)
+  fights.back(key)
  }
  function json(res,status,body){
   res.statusCode=status
@@ -115,9 +131,10 @@ export function createApp({save,url,log=console}){
     if(hit.cache)res.setHeader('Cache-Control',hit.cache)
     return res.end(fs.readFileSync(hit.file))
    }
+   if(get&&path==='/events')return events(req,res)
    check(path==='/api'&&req.method==='POST','Invalid request')
    json(res,200,await api(req,res))
-  }catch(e){json(res,400,{error:e.message})}
+  }catch(e){json(res,e.status??400,{error:e.message})}
  }
  // What the host used on this computer. The time is saved with it, so the next start carries on from there.
  function credit(reports,at){
@@ -128,6 +145,7 @@ export function createApp({save,url,log=console}){
    })
    store.setMeta('trackedAt',at)
   })
+  live.nudge([store.host])
  }
  function trackedSince(){
   if(!store.meta('trackedAt'))store.setMeta('trackedAt',Date.now())
@@ -135,7 +153,8 @@ export function createApp({save,url,log=console}){
  }
  function close(){
   timers.forEach(clearInterval)
+  live.close()
   store.close()
  }
- return {handler,credit,trackedSince,close}
+ return {handler,credit,trackedSince,hangUp:live.close,close}
 }

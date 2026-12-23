@@ -54,3 +54,12 @@ for (const [signal,result] of [['SIGTERM',[0,null]],['SIGKILL',[null,'SIGKILL']]
   assert.deepEqual((await ask(second, {act:'state'})).game, game)
   assert.equal((await ask(second, {act:'pick',...pick(game,0)})).game.round, 2)
 })
+
+test('stopping ends open streams straight away', async t => {
+  const game = await launch(t, { SAVE:join(folder(t), 'save.db') })
+  const stream = (await fetch(game.url + '/events?tab=one')).text(), asked = Date.now()
+  game.child.kill('SIGTERM')
+  assert.equal(await stream, 'retry: 2000\n\n')
+  assert.deepEqual(await game.exit, [0,null])
+  assert(Date.now() - asked < 2500, 'waited for the time limit')
+})

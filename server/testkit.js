@@ -1,7 +1,7 @@
 // Shared by the server's tests.
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { once } from 'node:events'
+import { EventEmitter, once } from 'node:events'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -35,7 +35,7 @@ export function start(t, options) {
   }
   function client(ip) {
     let cookie = ''
-    return async (act, data = {}, expected = 200) => {
+    const ask = async (act, data = {}, expected = 200) => {
       const req = Object.assign(Readable.from([JSON.stringify({act,...data})]), {
         method:'POST', url:'/api', headers:{'content-type':'application/json',cookie},
         socket:{remoteAddress:ip}
@@ -52,6 +52,24 @@ export function start(t, options) {
       assert.equal(res.statusCode, expected, body.error || act)
       return body
     }
+    // Opens an event stream, as one of the player's pages does.
+    ask.listen = async tab => {
+      const res = Object.assign(new EventEmitter(), {
+        statusCode:200, text:'', setHeader() {}, write(x) { this.text+=x }, end() { this.emit('close') }
+      })
+      await app.handler(Object.assign(Readable.from([]), { method:'GET', url:'/events?tab='+tab, headers:{cookie}, socket:{remoteAddress:ip} }), res)
+      let read = 0
+      return {
+        status:res.statusCode, close:() => res.emit('close'), text:() => res.text,
+        // How often the page was told something changed since it last looked.
+        news() {
+          const fresh = res.text.slice(read)
+          read = res.text.length
+          return fresh.split('data: changed\n\n').length - 1
+        }
+      }
+    }
+    return ask
   }
   // Pages and art are plain GETs.
   async function get(url) {
