@@ -44,6 +44,10 @@ In solo games the server makes the CPU's move when the browser next polls after 
 
 Buttons use `data-do="action"` or `data-do="action:value"`, and one click listener in `app.js` handles them all.
 
+## The 3v3 prototype
+
+`client/labs/team-fights/` is a playable test of team fights (issue #15), separate from the live game. `npm run build:team` writes `dist/team-fights.html`. `rules.js` holds the rules and every number, and `node tools/simulate-team-fights.js` checks match length and one-move habits; pass a setting such as `--hp=50` to try a change.
+
 ## Usage tracking
 
 `server/tracker.js` checks the three tools' logs every 2 seconds and reports `{tool, day, night, prompts, tokens}`. Prompt text is read only to decide whether a line is a real prompt.

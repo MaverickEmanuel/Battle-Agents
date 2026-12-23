@@ -286,7 +286,7 @@ Commit approved sprites together with the code that draws them. Before a big rev
 
 Drawn for the three starters first, for the 3v3 fights. The code is `tools/art/states.py`; run it to rebuild `<id>.ko.png`, `<id>.compact.png` and `states.json` in each family's folder. Frames are 120x64, like the attack strips.
 
-- **Status:** Maverick approved the knockouts on 2026-12-23. The resting loops are awaiting approval.
+- **Status:** Maverick approved the knockouts and the resting loops on 2026-12-23. The other 15 types still need both.
 - **Knockout:** plays once in about 1.7 seconds: hit, fall, settle. It is comic, never gory, and its last frame can be held or faded out.
 - **Compacting:** the agent just rests: sitting, lying down or relaxing, in a loop of about 3.5 seconds with almost no movement. Maverick decided this on 2026-12-23, because an agent busy doing something would distract from the fight. Slow breathing of 1px is enough. No props in use, nothing flashing, and no X eyes, so resting never looks like a knockout.
 - **Turning bodies:** a whole body may tumble through the air. Its outline is redrawn after each turn, and X eyes are drawn afterwards so they stay crisp.

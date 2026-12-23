@@ -6,7 +6,7 @@ const extra = `
 main{padding-bottom:40px}
 header .row{height:46px}
 .title{margin:12px 0 10px}
-.scene{aspect-ratio:400/105}
+.scene{aspect-ratio:400/135}
 #reveal .hidden-pick{margin-left:auto}
 #say{background:var(--ink);color:#fff;text-align:center;padding:6px;min-height:30px}
 #reveal{position:absolute;z-index:5;top:8%;left:0;right:0;display:flex;justify-content:space-between;padding:0 12%}

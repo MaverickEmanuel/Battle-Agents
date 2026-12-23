@@ -5,8 +5,9 @@ import {drawable,ghostStrip,idleFrame,idleStrip,load,moveOf,stateArt,still,strip
 const STANCE=GAP+40,DROP=420
 // Waiting teammates stand further back: smaller and higher up. Each place is [left of the active fighter,
 // up from its floor], in their own smaller pixels.
-const BENCH=[[-38,-15],[-80,-10]],BENCH_SIZE=.6
-export function createArena(scene,field){
+const BENCH=[[-38,-15],[-80,-10]],BENCH_SIZE=.55
+// rows: how many sprite pixels tall the scene is at least. More rows make smaller fighters.
+export function createArena(scene,field,{rows=76}={}){
  const canvas=document.createElement('canvas'),g=canvas.getContext('2d')
  canvas.className='arena'
  canvas.setAttribute('aria-hidden','true')
@@ -19,7 +20,7 @@ export function createArena(scene,field){
  function layout(){
   const w=scene.clientWidth,h=scene.clientHeight,dpr=window.devicePixelRatio||1
   if(!w||!h)return
-  const s=Math.max(1,Math.floor(Math.min(w/164,h/76)*dpr))/dpr
+  const s=Math.max(1,Math.floor(Math.min(w/164,h/rows)*dpr))/dpr
   const floor=field.offsetTop+field.offsetHeight*.83
   const above=Math.ceil(floor/s),below=Math.ceil((h-floor)/s),cols=Math.ceil(w/s)|1
   if(canvas.width!==cols||canvas.height!==above+below){canvas.width=cols;canvas.height=above+below}

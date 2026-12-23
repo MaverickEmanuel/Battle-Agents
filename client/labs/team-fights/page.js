@@ -30,7 +30,7 @@ let rules={...DEFAULTS,...saved.rules},level=saved.level||'normal',speed=saved.s
 let game,view,log,cpuPick,chosen,busy,picking=null,serial=0,began
 
 draw($('.scene canvas'))
-const arena=createArena($('.scene'),$('.scene canvas'))
+const arena=createArena($('.scene'),$('.scene canvas'),{rows:92})
 const wait=ms=>new Promise(done=>setTimeout(done,ms/speed))
 const save=()=>{try{localStorage.setItem(STORE,JSON.stringify({rules:Object.fromEntries(Object.entries(rules).filter(([k,v])=>v!==DEFAULTS[k])),level,speed}))}catch{/* private window */}}
 const name=id=>agent(id).name
