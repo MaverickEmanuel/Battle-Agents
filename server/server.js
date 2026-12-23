@@ -33,6 +33,9 @@ const server=http.createServer((req,res)=>app.handler(req,res)).on('error',err=>
 })
 // A proxy keeps connections open to use them again. Node hangs up after 5 seconds, which can cross with a new request.
 server.keepAliveTimeout=120000
+// Nobody holds a place in line by sending slowly, or by not reading. Event streams say something every 25 seconds.
+server.requestTimeout=15000
+server.timeout=60000
 // Pages come back by themselves once the game is up again.
 function stop(){
  const quit=()=>{app?.close();process.exit(0)}

@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { DatabaseSync } from 'node:sqlite'
 import { online, pick, report, start, TEAM } from './testkit.js'
 
 test('two accounts finish a fight by room code, told by their streams when to look', async t => {
@@ -90,7 +91,7 @@ test('only the game\'s own pages may ask, and its cookies stay on https', async 
   const post = origin => ada.visit('/api', { method:'POST', headers:{'content-type':'application/json',origin}, body:'{"act":"state"}' }).then(r => r.status)
   assert.deepEqual([await post(game.url),await post('https://evil.test'),await post('null')], [200,400,400])
   assert.equal((await ada.visit('/events', { headers:{origin:'https://evil.test'} })).status, 400)
-  const secure = await online(t, { app:{ url:'https://play.test' } }), {headers} = await secure.browser().visit('/login')
+  const secure = await online(t, { app:{ url:'https://play.test' } }), {headers} = await secure.browser().visit('/login', { headers:{host:'play.test'} })
   assert.match(headers['set-cookie'][0], /^login=[^;]+; HttpOnly; SameSite=Lax; Path=\/login; Max-Age=600; Secure$/)
 })
 
@@ -102,4 +103,65 @@ test('a tracker counts for its account, whichever computer it runs on', async t 
   assert.equal((await ada('state')).me.count, 1)
   for (const token of ['0'.repeat(32),{},undefined]) await tracker('track', {token,reports:[report('claude',5)]}, 400)
   await page.close()
+})
+
+test('leaving at once gives the other side nothing, and leaving later does', async t => {
+  const game = await online(t), ada = await game.player('ada'), bob = await game.player('bob')
+  async function fight(rounds) {
+    const {code} = (await ada('create', {team:TEAM})).game
+    let theirs = (await bob('join', {code,team:TEAM})).game
+    for (let i = 0; i < rounds; i++) {
+      await ada('pick', pick((await ada('state')).game,2))
+      theirs = (await bob('pick', pick(theirs,2))).game
+    }
+    await bob('leave')
+    const {game:{winner,ended,points},me} = await ada('state')
+    await ada('leave')
+    return [winner,ended,points,me.score,me.wins]
+  }
+  assert.deepEqual(await fight(0), [0,'left',0,0,0])
+  assert.deepEqual(await fight(2), [0,'left',0,0,0])
+  assert.deepEqual(await fight(3), [0,'left',30,30,1])
+})
+
+test('a result that could not be saved is saved as soon as it can be', async t => {
+  t.mock.timers.enable({ apis:['setInterval'] })
+  const game = await online(t), ada = await game.player('ada'), bob = await game.player('bob')
+  const {code} = (await ada('create', {team:TEAM})).game
+  let theirs = (await bob('join', {code,team:TEAM})).game
+  for (let i = 0; i < 3; i++) {
+    await ada('pick', pick((await ada('state')).game,2))
+    theirs = (await bob('pick', pick(theirs,2))).game
+  }
+  const other = new DatabaseSync(game.save)
+  other.exec("CREATE TRIGGER broken BEFORE UPDATE ON players BEGIN SELECT RAISE(ABORT,'no room'); END")
+  await bob('leave', {}, 500)
+  assert.equal((await ada('state')).me.wins, 0)
+  other.exec('DROP TRIGGER broken')
+  other.close()
+  t.mock.timers.tick(1000)
+  assert.deepEqual([(await ada('state')).me.wins,(await ada('state')).me.score], [1,30])
+  t.mock.timers.tick(5000)
+  game.restart()
+  const {me,game:left} = await ada('state')
+  assert.deepEqual([me.wins,me.score,left], [1,30,undefined])
+})
+
+test('a link to an older address leads to the public one', async t => {
+  const game = await online(t), page = game.browser(), from = path => page.visit(path, { headers:{host:'old.test'} })
+  for (const path of ['/','/?room=ABC123','/login?room=ABC123']) {
+    const {status,headers} = await from(path)
+    assert.deepEqual([status,headers.location], [302,game.url + path])
+  }
+  assert.equal(await (await from('/health')).body(), 'battle-agents-v2')
+})
+
+test('days nobody can have worked are not counted', async t => {
+  const game = await online(t), ada = await game.player('ada'), {me} = await ada('state'), tracker = game.browser()
+  const on = day => ({...report('claude', 1000),day})
+  await tracker('track', {token:me.tracker,reports:[on('0001-01-01'),on('9999-12-31'),on('2020-05-05')]})
+  assert.deepEqual((await ada('state')).me.progress.tools.claude, {tokens:0,prompts:0,days:[]})
+  await tracker('track', {token:me.tracker,reports:[report('claude', 1000),on('2020-05-05')]})
+  const {tokens,days} = (await ada('state')).me.progress.tools.claude
+  assert.deepEqual([tokens,days.length], [1000,1])
 })

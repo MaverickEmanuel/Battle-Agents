@@ -1,3 +1,9 @@
+// Whose address this is. A home gets a whole block of IPv6 addresses, so everyone in one block counts as one visitor.
+export function networkOf(address=''){
+ if(!address.includes(':')||address.startsWith('::ffff:'))return address
+ const [left,right]=address.split('::').map(part=>part?part.split(':'):[])
+ return [...left,...Array(right?8-left.length-right.length:0).fill('0'),...right??[]].slice(0,4).join(':')
+}
 // Token buckets: a key can do `burst` things at once, and earns `rate` more each second.
 export function createLimiter({burst,rate,most=20000}){
  const buckets=new Map()

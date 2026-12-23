@@ -5,7 +5,7 @@ import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, write
 import { createServer } from 'node:net'
 import { join } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
-import { folder, launch, onDisk, pick, TEAM } from './testkit.js'
+import { browser, folder, launch, onDisk, pick, TEAM } from './testkit.js'
 
 const A = 'a'.repeat(32)
 const old = JSON.stringify({version:2,host:A,users:{[A]:{name:'Maker',score:420,wins:31,tracker:'1'.repeat(32)}}})
@@ -76,8 +76,8 @@ test('an online game says what it is missing, and has no host once it runs', asy
   assert.match(wrong.said, /PUBLIC_URL must be a full address/)
   const game = await launch(t, { ...env, ...keys })
   assert.deepEqual(await ask(game, {act:'state'}), {online:true,signedOut:true,url:'https://play.test'})
-  const {status,headers} = await fetch(game.url + '/login', { redirect:'manual' })
-  assert.deepEqual([status,headers.get('location').split('?')[0]], [302,'https://github.com/login/oauth/authorize'])
+  const {status,headers} = await browser(game.url).visit('/login', { headers:{host:'play.test'} })
+  assert.deepEqual([status,headers.location.split('?')[0]], [302,'https://github.com/login/oauth/authorize'])
 })
 
 test('the host\'s own work counts, also what was done while the game was closed', async t => {

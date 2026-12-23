@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {spawnSync} from 'node:child_process'
-import {mkdtempSync,readFileSync,rmSync,statSync,writeFileSync} from 'node:fs'
+import {mkdtempSync,readFileSync,rmSync,statSync,utimesSync,writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {DatabaseSync} from 'node:sqlite'
@@ -49,7 +49,7 @@ test('the first start copies everything from save.json, and later ones never do 
   s.write({...v2,users:{[A]:{name:'Older',score:1}}})
   db=s.open()
   assert.deepEqual([db.host,db.player(A).name,db.player(A).score],[A,'Maker',430])
-  assert.equal(s.said.length,1)
+  assert.match(s.said[1],/^An older version of the game changed /)
 })
 
 test('a version 1 save is upgraded on the way in, and the file itself is left alone',t=>{
@@ -157,4 +157,22 @@ test('changes made one after another all count, and a failed one changes nothing
     throw Error('no')
   }),/no/)
   assert.equal(db.player(A).score,450)
+})
+
+test('says so when an older version changed save.json after it was copied',t=>{
+  const s=box(t,v2)
+  s.open().close()
+  s.said.length=0
+  s.open().close()
+  assert.deepEqual(s.said,[])
+  utimesSync(s.old,new Date(),new Date(Date.now()+5000))
+  s.open()
+  assert.match(s.said[0],/changed .*save\.json after it was copied/)
+})
+
+test('a database is only ever used by one game at a time',t=>{
+  const s=box(t),first=s.open()
+  assert.throws(()=>s.open({local:true,patience:0}),/already using .*save\.db/)
+  first.close()
+  assert.equal(s.open({local:true,patience:0}).host,first.host)
 })

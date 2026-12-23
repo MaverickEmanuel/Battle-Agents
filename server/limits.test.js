@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
-import { createLimiter } from './limits.js'
+import { createLimiter, networkOf } from './limits.js'
 import { online, start, TEAM } from './testkit.js'
 
 const github = { clientId:'id', clientSecret:'secret', url:'http://github.test', apiUrl:'http://github.test' }
@@ -95,4 +95,22 @@ test('an error of ours is a plain 500, and the log holds nothing private', async
   assert.match(game.said[0], /^POST \/api failed\. Error: no such/)
   assert.match(game.said[1], /^GET \/login\/callback failed\. Error: /)
   for (const secret of ['secret',value,new URL(back).searchParams.get('code')]) assert(!game.said.join().includes(secret))
+})
+
+test('everyone in one block of IPv6 addresses counts as one visitor', () => {
+  assert.equal(networkOf('2001:db8:1:2:aaaa::1'), networkOf('2001:db8:1:2::ffff'))
+  assert.equal(networkOf('2001:db8::1'), '2001:db8:0:0')
+  assert.equal(networkOf('2001:db8::3:4:5:6:7'), '2001:db8:0:3')
+  assert.notEqual(networkOf('2001:db8:1:2::1'), networkOf('2001:db8:1:3::1'))
+  assert.notEqual(networkOf('::ffff:10.0.0.1'), networkOf('::ffff:10.0.0.2'))
+  assert.equal(networkOf('203.0.113.5'), '203.0.113.5')
+})
+
+test('changing your name over and over is refused before it costs the other side their moves', async t => {
+  const game = await online(t), ada = await game.player('ada'), bob = await game.player('bob')
+  const {code} = (await ada('create', {team:TEAM})).game
+  await bob('join', {code,team:TEAM})
+  for (const name of ['Bob1','Bob2','Bob3','Bob4','Bob5']) await bob('name', {name})
+  assert.deepEqual(await bob('name', {name:'Bob6'}, 429), {error:'Too many requests. Wait a moment and try again.'})
+  assert.equal((await bob('state')).me.name, 'Bob5')
 })

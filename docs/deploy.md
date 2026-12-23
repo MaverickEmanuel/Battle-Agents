@@ -61,17 +61,34 @@ Merge to `main`, then run `fly deploy` from an up-to-date `main`. The game is aw
 2. Set `PUBLIC_URL` in `fly.toml` to the new address and deploy.
 3. Change both URLs in the GitHub OAuth app. Until you do, nobody can log in.
 
+Links to the old address keep working. The game sends them to the new one.
+
 ## Go back to an earlier day
 
 Fly copies the disk every day and keeps each copy for 14 days. A restore loses everything after the copy.
 
-```bash
-fly volumes list
-fly volumes snapshots list <volume id>
-fly volumes create data --snapshot-id <snapshot id> --region iad
-```
+1. Find the disk, then the copy to go back to.
 
-Then stop the old machine and deploy with the new volume attached. Practice this once before you invite players.
+   ```bash
+   fly volumes list
+   fly volumes snapshots list <volume id>
+   ```
+
+2. Remove the machine. The disk stays, so you can still return to it.
+
+   ```bash
+   fly scale count 0
+   ```
+
+3. Start a new machine on a new disk made from the copy.
+
+   ```bash
+   fly scale count 1 --with-new-volumes --from-snapshot <snapshot id>
+   ```
+
+4. Check the game. When all is well, delete the old disk with `fly volumes destroy <volume id>`. This cannot be undone.
+
+Practice this once before you invite players.
 
 ## Run the online game on your own computer
 

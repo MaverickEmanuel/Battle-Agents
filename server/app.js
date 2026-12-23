@@ -4,7 +4,7 @@ import {extname,join,resolve} from 'node:path'
 import {award,recordReport,validReport} from '../shared/achievements.js'
 import {createAccounts} from './accounts.js'
 import {check,createFights} from './fights.js'
-import {createLimiter} from './limits.js'
+import {createLimiter,networkOf} from './limits.js'
 import {createLive} from './live.js'
 import {id,isId,validName} from './save.js'
 import {openStore} from './store.js'
@@ -25,6 +25,15 @@ function asset(path){
  const f=join(root,path.startsWith('/shared/')?'':'client',path)
  return fs.existsSync(f)?{file:f,type}:null
 }
+// Kept in memory, so that many slow downloads share one copy.
+const files=new Map()
+function load(file){
+ const {size,mtimeMs}=fs.statSync(file),tag='"'+size.toString(36)+'-'+Math.trunc(mtimeMs).toString(36)+'"'
+ if(files.get(file)?.tag!==tag)files.set(file,{tag,body:fs.readFileSync(file)})
+ return files.get(file)
+}
+// Trackers catch up after a long break, but not on days nobody can have worked. Each day is kept, so that caps the list.
+const isRecent=(day,now=Date.now())=>day<=new Date(now+864e5).toISOString().slice(0,10)&&day>=new Date(now-366*864e5).toISOString().slice(0,10)
 async function readBody(req){
  let body=''
  for await(const c of req){body+=c;check(body.length<4096,'Too large')}
@@ -52,9 +61,9 @@ export function createApp({save,url,github,ipHeader,log=console}){
   ...(url.startsWith('https:')&&{'Strict-Transport-Security':'max-age=31536000'})
  }
  // A fight takes about 7 requests a round, so a player never gets near this. Many visitors can share one address.
- const playing=createLimiter({burst:120,rate:10}),loggingIn=createLimiter({burst:60,rate:1})
+ const playing=createLimiter({burst:120,rate:10}),loggingIn=createLimiter({burst:60,rate:1}),renaming=createLimiter({burst:5,rate:.1})
  const limit=(take,key)=>check(!online||take(key),'Too many requests. Wait a moment and try again.',429)
- const addressOf=req=>ipHeader&&req.headers[ipHeader.toLowerCase()]||req.socket.remoteAddress
+ const addressOf=req=>networkOf(ipHeader&&req.headers[ipHeader.toLowerCase()]||req.socket.remoteAddress)
  every(1000,fights.tick)
  every(60000,fights.sweep)
  every(60000,store.forgetSessions)
@@ -84,6 +93,8 @@ export function createApp({save,url,github,ipHeader,log=console}){
   return {board,rank}
  }
  function rename(key,b,by){
+  // Every page that shows this name asks for news, on its own player's allowance.
+  limit(renaming,key)
   check(validName(b.name),'Use 2–16 letters, numbers, _ or -')
   check(!b.title||typeof b.title==='string'&&Object.hasOwn(store.player(key).earned,b.title),'Title not earned yet')
   check(!online||!store.nameTaken(b.name,key),'That name is taken')
@@ -127,7 +138,7 @@ export function createApp({save,url,github,ipHeader,log=console}){
   check(Array.isArray(b.reports)&&b.reports.length&&b.reports.length<=20&&b.reports.every(validReport),'Update Battle Agents on this computer, then start the tracker again')
   let earned
   store.update(key,u=>{
-   b.reports.forEach(r=>recordReport(u,r))
+   b.reports.filter(r=>isRecent(r.day)).forEach(r=>recordReport(u,r))
    earned=award(u).map(a=>a.id)
    if(named)u.batches=Object.fromEntries([...Object.entries(u.batches).filter(([k])=>k!==b.from),[b.from,b.batch]].slice(-20))
   })
@@ -167,15 +178,21 @@ export function createApp({save,url,github,ipHeader,log=console}){
    res.setHeader('Cache-Control','no-store')
    for(const [k,v] of Object.entries(headers))res.setHeader(k,v)
    if(path==='/health')return res.end('battle-agents-v2')
+   // Logins and moves only work at the public address, so a link to an older one goes there.
+   if(online&&get&&(path==='/'||path==='/login')&&req.headers.host!==new URL(url).host){
+    res.statusCode=302
+    res.setHeader('Location',url+req.url)
+    return res.end()
+   }
    const hit=get?asset(path):null
    if(hit){
-    const {size,mtimeMs}=fs.statSync(hit.file),tag='"'+size.toString(36)+'-'+Math.trunc(mtimeMs).toString(36)+'"'
+    const {tag,body}=load(hit.file)
     res.setHeader('Content-Type',hit.type)
     // The browser asks each time, but only gets a file again when it has changed. A proxy that packs files marks tags with W/.
     res.setHeader('Cache-Control',hit.cache??'no-cache')
     res.setHeader('ETag',tag)
     if(req.headers['if-none-match']?.replace(/^W\//,'')===tag){res.statusCode=304;return res.end()}
-    return res.end(fs.readFileSync(hit.file))
+    return res.end(body)
    }
    if(get&&path==='/events')return events(req,res)
    if(online&&get&&/^\/login(\/callback)?$/.test(path)){

@@ -80,7 +80,7 @@ test('neither side picking twice in a row is a draw', async t => {
   assert.deepEqual(points(saved), {Host:[0,0,0],Guest:[0,0,0]})
 })
 
-test('a room or fight nobody comes back to for an hour is left for them', async t => {
+test('a room nobody comes back to for an hour is left for them, and a solo fight at home waits', async t => {
   const tick = clock(t), {host,client,saved} = start(t), guest = client(lan)
   await guest('name', {name:'Guest'})
   await host('name', {name:'Host'})
@@ -89,11 +89,10 @@ test('a room or fight nobody comes back to for an hour is left for them', async 
   tick(HOUR - 60000)
   await guest('state')
   tick(120000)
-  // The room is gone, and the fight someone looked at two minutes ago isn't.
   assert.equal((await host('state')).game, undefined)
   assert.equal((await guest('state')).game.code.length, 6)
-  tick(HOUR)
-  assert.equal((await guest('state')).game, undefined)
+  tick(100 * HOUR)
+  assert.equal((await guest('state')).game.winner, null)
   await guest('join', {code,team:TEAM}, 400)
   assert.deepEqual(points(saved), {Host:[0,0,0],Guest:[0,0,0]})
 })

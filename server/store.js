@@ -1,5 +1,5 @@
 // Everything that is kept: players, sessions, unfinished fights and a few settings. The only file that touches SQLite.
-import {closeSync,existsSync,openSync,readSync} from 'node:fs'
+import {closeSync,existsSync,openSync,readSync,statSync} from 'node:fs'
 import {dirname,join} from 'node:path'
 import {DatabaseSync} from 'node:sqlite'
 import {id,loadSave,newUser} from './save.js'
@@ -36,8 +36,15 @@ const toUser=row=>row&&{...JSON.parse(row.data),name:row.name,title:row.title,tr
 const toRow=({name,title,tracker,score,wins,...data})=>[name,title,tracker,score,wins,JSON.stringify(data)]
 
 // local: someone plays on this computer. They are the host, and an old save.json beside the database is theirs.
-export function openStore(file,{local=false,log=console.log}={}){
+export function openStore(file,{local=false,log=console.log,patience=5000}={}){
  inspect(file)
+ // Held for as long as the game runs, and let go by the system if it crashes. Two games on one database would both
+ // play the same fights.
+ const lock=new DatabaseSync(file+'.lock')
+ try{lock.exec('PRAGMA busy_timeout='+patience+';BEGIN EXCLUSIVE')}catch{
+  lock.close()
+  throw Error('Another Battle Agents is already using '+file+'. Stop it first, or set SAVE to a different file.')
+ }
  // Pairing keys are in here, so nobody else on this computer may read it. SQLite gives its other files the same mode.
  closeSync(openSync(file,'a',0o600))
  const db=new DatabaseSync(file)
@@ -98,17 +105,27 @@ export function openStore(file,{local=false,log=console.log}={}){
   }
   if(!users[host])addPlayer(host)
   if(trackedAt)setMeta('trackedAt',trackedAt)
-  if(found)setMeta('imported',Date.now())
+  if(found)setMeta('imported',statSync(json).mtimeMs)
   setMeta('host',host)
   return found&&json
+ }
+ // Someone who went back to the version before the database has newer progress there.
+ function checkOld(){
+  const json=join(dirname(file),'save.json')
+  if(meta('imported')&&existsSync(json)&&statSync(json).mtimeMs!==Number(meta('imported')))log('An older version of the game changed '+json+' after it was copied. That progress is not in '+file+'. To use it instead, move '+file+' away and start again.')
+ }
+ function close(){
+  db.close()
+  lock.close()
  }
  const forgetSessions=()=>{sql.forgetSessions.run(Date.now())}
  forgetSessions()
  if(local&&!meta('host')){
   let from
-  try{from=transaction(firstStart)}catch(e){db.close();throw e}
+  try{from=transaction(firstStart)}catch(e){close();throw e}
   if(from)log('Copied your progress from '+from+' to '+file+'. The old file is no longer used, and has not been changed.')
  }
+ if(local)checkOld()
  return {
   host:local?meta('host'):null,
   player,addPlayer,update,transaction,meta,setMeta,
@@ -127,6 +144,6 @@ export function openStore(file,{local=false,log=console.log}={}){
   dropFight(code){sql.dropFight.run(code)},
   // Oldest first.
   fights:()=>sql.fights.all().map(x=>JSON.parse(x.state)),
-  close:()=>db.close()
+  close
  }
 }
