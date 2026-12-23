@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { pick, report, start, TEAM } from './testkit.js'
+import { createLive } from './live.js'
+import { browser, listen, pick, report, start, TEAM } from './testkit.js'
 
 const lan = '192.168.1.45', other = '192.168.1.46'
 const pages = (...list) => list.map(page => page.news())
@@ -132,4 +133,19 @@ test('a stream only ever says that something changed', async t => {
   await host('pick', pick(game,1))
   assert.equal(theirs.text().replace('retry: 2000\n\n','').replaceAll('data: changed\n\n',''), '')
   assert.equal(theirs.news(), 3)
+})
+
+test('news for a page that is just being closed is dropped', async t => {
+  const live = createLive(), url = await listen(t, (req, res) => live.open('ada', 'one', res, 'a login'))
+  const closing = async close => {
+    const page = await browser(url).listen('one')
+    close()
+    live.nudge(['ada'])
+    live.beat()
+    await page.ended()
+    assert.equal(page.text, 'retry: 2000\n\n')
+    assert.equal(live.has('ada'), false)
+  }
+  await closing(() => live.end('ada', 'a login'))
+  await closing(live.close)
 })

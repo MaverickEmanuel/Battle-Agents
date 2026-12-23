@@ -15,10 +15,11 @@ export function createLive(){
  }
  const all=()=>[...players].flatMap(([id,streams])=>[...streams].map(stream=>[id,stream]))
  return {
-  open(id,tab,res){
+  // session: which login the page belongs to, so logging out can end it.
+  open(id,tab,res,session){
    // Dropping the connection makes the page try again. An answer, even an error, would make it stop.
    if(closed)return res.destroy()
-   const streams=players.get(id)??new Set(),stream={res,tab}
+   const streams=players.get(id)??new Set(),stream={res,tab,session}
    // 204 tells the page to do without.
    if(streams.size>=MOST){res.statusCode=204;return res.end()}
    players.set(id,streams.add(stream))
@@ -31,6 +32,9 @@ export function createLive(){
   // ids: whose screens changed, or null for everyone. by: the page that did it, which already has its answer.
   nudge(ids,by){
    for(const id of ids??players.keys())for(const {res,tab} of players.get(id)??[])if(id!==by?.id||tab!==by.tab)res.write('data: changed\n\n')
+  },
+  end(id,session){
+   for(const stream of [...players.get(id)??[]])if(stream.session===session)hangUp(id,stream)
   },
   // Proxies close a connection that stays quiet for a minute.
   beat(){for(const [,{res}] of all())res.write(':\n\n')},

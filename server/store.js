@@ -58,6 +58,12 @@ export function openStore(file,{local=false,log=console.log}={}){
   player:db.prepare('SELECT name,title,tracker,score,wins,data FROM players WHERE id=?'),
   add:db.prepare('INSERT INTO players(id,github,created,name,title,tracker,score,wins,data) VALUES(?,?,?,?,?,?,?,?,?)'),
   update:db.prepare('UPDATE players SET name=?,title=?,tracker=?,score=?,wins=?,data=? WHERE id=?'),
+  github:db.prepare('SELECT id FROM players WHERE github=?'),
+  named:db.prepare('SELECT 1 FROM players WHERE github IS NOT NULL AND name=? COLLATE NOCASE AND id IS NOT ?'),
+  addSession:db.prepare('INSERT INTO sessions VALUES(?,?,?)'),
+  session:db.prepare('SELECT player FROM sessions WHERE hash=? AND expires>?'),
+  dropSession:db.prepare('DELETE FROM sessions WHERE hash=?'),
+  forgetSessions:db.prepare('DELETE FROM sessions WHERE expires<=?'),
   tracker:db.prepare('SELECT id FROM players WHERE tracker=?'),
   board:db.prepare('SELECT name,wins,score,title FROM players WHERE wins>0 ORDER BY score DESC,rowid LIMIT 50'),
   rank:db.prepare('SELECT 1+(SELECT count(*) FROM players WHERE wins>0 AND (score>me.score OR score=me.score AND rowid<me.rowid)) place FROM players me WHERE id=? AND wins>0'),
@@ -96,6 +102,8 @@ export function openStore(file,{local=false,log=console.log}={}){
   setMeta('host',host)
   return found&&json
  }
+ const forgetSessions=()=>{sql.forgetSessions.run(Date.now())}
+ forgetSessions()
  if(local&&!meta('host')){
   let from
   try{from=transaction(firstStart)}catch(e){db.close();throw e}
@@ -105,6 +113,13 @@ export function openStore(file,{local=false,log=console.log}={}){
   host:local?meta('host'):null,
   player,addPlayer,update,transaction,meta,setMeta,
   byTracker:key=>sql.tracker.get(key)?.id,
+  byGithub:number=>sql.github.get(number)?.id,
+  // Does another account have this name, in any mix of capitals?
+  nameTaken:(name,key=null)=>!!sql.named.get(name,key),
+  addSession(hash,key,expires){sql.addSession.run(hash,key,expires)},
+  playerIn:hash=>sql.session.get(hash,Date.now())?.player,
+  dropSession(hash){sql.dropSession.run(hash)},
+  forgetSessions,
   board:()=>sql.board.all(),
   // Someone's place on the leaderboard, or null before their first win.
   rank:key=>sql.rank.get(key)?.place??null,

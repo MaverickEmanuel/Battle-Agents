@@ -2,11 +2,15 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { EventEmitter, once } from 'node:events'
+import http from 'node:http'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { Readable } from 'node:stream'
+import { text } from 'node:stream/consumers'
+import { setTimeout as wait } from 'node:timers/promises'
+import { createFakeGithub } from '../tools/fake-github.js'
 import { createApp } from './app.js'
 
 export function folder(t) {
@@ -19,8 +23,9 @@ export function onDisk(save) {
   const db = new DatabaseSync(save, { readOnly:true })
   const users = db.prepare('SELECT * FROM players').all().map(({data,...row}) => ({...row,...JSON.parse(data)}))
   const host = db.prepare("SELECT value FROM meta WHERE key='host'").get()?.value
+  const sessions = db.prepare('SELECT * FROM sessions').all()
   db.close()
-  return { host, users }
+  return { host, users, sessions }
 }
 // A game with a throwaway database, played through the real HTTP handler. No port is opened.
 export function start(t, options) {
@@ -80,6 +85,93 @@ export function start(t, options) {
   }
   return { get, host: client('127.0.0.1'), client, restart, saved: () => onDisk(save) }
 }
+// A browser as far as logging in and playing go: it keeps cookies, and follows no redirect by itself.
+export function browser(base) {
+  const jar = new Map()
+  async function visit(to, options = {}) {
+    const url = new URL(to, base), ours = url.origin === base
+    const cookie = [...jar].filter(([,c]) => ours && (url.pathname + '/').startsWith(c.path.replace(/\/?$/, '/'))).map(([k,c]) => k + '=' + c.value).join('; ')
+    // Not fetch: in Node 26 it waits up to half a second before it uses a quiet connection again.
+    const req = http.request(url, { method:options.method, headers:{...(cookie && {cookie}),...options.headers} })
+    req.end(options.body)
+    const [res] = await once(req, 'response')
+    if (ours) for (const line of res.headers['set-cookie'] ?? []) {
+      const [,name,value] = line.match(/^(\w+)=([^;]*)/), path = line.match(/Path=([^;]+)/)[1]
+      if (/Max-Age=0\b/.test(line)) jar.delete(name)
+      else jar.set(name, { value, path, line })
+    }
+    return { status:res.statusCode, headers:res.headers, res, body:() => text(res) }
+  }
+  const next = ({headers,res}) => {
+    res.resume()
+    return headers.location
+  }
+  async function ask(act, data = {}, expected = 200) {
+    const res = await visit('/api', { method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({act,...data}) }), body = JSON.parse(await res.body())
+    assert.equal(res.status, expected, body.error || act)
+    return body
+  }
+  return Object.assign(ask, {
+    jar, visit, next,
+    // Goes as far as GitHub's page, where the player still has to choose.
+    toGithub: async (from = '/login') => next(await visit(from)),
+    // Resolves to where the player ends up.
+    async login(as, from) {
+      const back = next(await visit(await this.toGithub(from) + '&as=' + as))
+      return next(await visit(back))
+    },
+    async listen(tab) {
+      const { status, headers, res } = await visit('/events?tab=' + tab), page = { status, headers, text:'' }
+      res.on('data', chunk => { page.text += chunk })
+      res.on('error', () => {})
+      let read = 0
+      return Object.assign(page, {
+        // The other end needs a moment to notice.
+        async close() { res.destroy(); await wait(50) },
+        // Waits until the game has ended the stream.
+        ended:() => until(() => res.closed, 'never ended'),
+        // Waits until the page has been told that something changed.
+        async told() {
+          await until(() => page.text.includes('data: changed\n\n', read), 'never told')
+          read = page.text.length
+        }
+      })
+    }
+  })
+}
+async function until(ok, problem) {
+  for (let i = 0; i < 400 && !ok(); i++) await wait(5)
+  assert(ok(), problem)
+}
+export const listen = async (t, handler) => {
+  const server = http.createServer(handler).listen(0, '127.0.0.1')
+  t.after(() => { server.closeAllConnections(); server.close() })
+  await once(server, 'listening')
+  return 'http://127.0.0.1:' + server.address().port
+}
+// Online play over real HTTP, with a stand-in for GitHub.
+export async function online(t, options = {}) {
+  const save = join(folder(t), 'online.db'), said = [], log = { log() {}, error:(...x) => said.push(x.map(e => e?.stack ?? e).join(' ')) }
+  let app, github
+  const url = await listen(t, (req, res) => app.handler(req, res)), keys = { clientId:'an-id', clientSecret:'a-secret' }
+  const githubUrl = await listen(t, (req, res) => github.handler(req, res))
+  github = createFakeGithub({ ...keys, callback:url + '/login/callback' })
+  const open = () => createApp({ save, url, github:{ ...keys, url:githubUrl, apiUrl:githubUrl, ...options.github }, log, ...options.app })
+  app = open()
+  t.after(() => app.close())
+  return {
+    url, github, said, saved:() => onDisk(save), browser:() => browser(url),
+    async player(name) {
+      const page = browser(url)
+      await page.login(name)
+      return page
+    },
+    restart() {
+      app.close()
+      app = open()
+    }
+  }
+}
 // The real program in its own process. Resolves once it says it is ready, or has stopped.
 export async function launch(t, env) {
   const child = spawn(process.execPath, [join(import.meta.dirname, 'server.js')], { env:{ PATH:process.env.PATH, TEST_GAME:'1', PORT:'0', ...env } })
@@ -88,8 +180,8 @@ export async function launch(t, env) {
   const ready = new Promise(resolve => {
     for (const stream of [child.stdout, child.stderr]) stream.on('data', text => {
       game.said += text
-      game.url = game.said.match(/http:\/\/127\.0\.0\.1:\d+/)?.[0]
-      if (game.url) resolve()
+      const port = game.said.match(/(?:^Host http:\/\/127\.0\.0\.1:|is online at .*, on port )(\d+)/m)?.[1]
+      if (port) resolve(game.url = 'http://127.0.0.1:' + port)
     })
   })
   await Promise.race([ready, game.exit])

@@ -63,3 +63,18 @@ test('stopping ends open streams straight away', async t => {
   assert.deepEqual(await game.exit, [0,null])
   assert(Date.now() - asked < 2500, 'waited for the time limit')
 })
+
+test('an online game says what it is missing, and has no host once it runs', async t => {
+  const env = { SAVE:join(folder(t), 'save.db'), PUBLIC_URL:'https://play.test' }
+  const bare = await launch(t, env), half = await launch(t, { ...env, GITHUB_CLIENT_ID:'id' })
+  assert.deepEqual([await bare.exit,await half.exit], [[1,null],[1,null]])
+  assert.match(bare.said, /needs GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET\./)
+  assert.match(half.said, /needs GITHUB_CLIENT_SECRET\./)
+  const keys = { GITHUB_CLIENT_ID:'id', GITHUB_CLIENT_SECRET:'secret' }, wrong = await launch(t, { ...env, ...keys, PUBLIC_URL:'play.test' })
+  assert.deepEqual(await wrong.exit, [1,null])
+  assert.match(wrong.said, /PUBLIC_URL must be a full address/)
+  const game = await launch(t, { ...env, ...keys })
+  assert.deepEqual(await ask(game, {act:'state'}), {online:true,signedOut:true,url:'https://play.test'})
+  const {status,headers} = await fetch(game.url + '/login', { redirect:'manual' })
+  assert.deepEqual([status,headers.get('location').split('?')[0]], [302,'https://github.com/login/oauth/authorize'])
+})

@@ -2,6 +2,7 @@
 import fs from 'node:fs'
 import {extname,join,resolve} from 'node:path'
 import {award,recordReport,validReport} from '../shared/achievements.js'
+import {createAccounts} from './accounts.js'
 import {check,createFights} from './fights.js'
 import {createLive} from './live.js'
 import {id,isId,validName} from './save.js'
@@ -33,9 +34,11 @@ async function readBody(req){
 }
 
 // save: the database file. url: the address other players use.
-export function createApp({save,url,log=console}){
- const store=openStore(save,{local:true,log:log.log})
- const live=createLive(),fights=createFights({store,listed:true,here:live.has,tell:live.nudge}),timers=[]
+// github: online play, where players are GitHub accounts. Without it this is a game on someone's own computer.
+export function createApp({save,url,github,log=console}){
+ const online=!!github,store=openStore(save,{local:!online,log:log.log})
+ const accounts=online&&createAccounts({store,url,github,log})
+ const live=createLive(),fights=createFights({store,listed:!online,here:live.has,tell:live.nudge}),timers=[]
  function every(ms,fn){
   const timer=setInterval(()=>{try{fn()}catch(e){log.error(e)}},ms)
   timer.unref()
@@ -43,30 +46,40 @@ export function createApp({save,url,log=console}){
  }
  every(1000,fights.tick)
  every(60000,fights.sweep)
+ every(60000,store.forgetSessions)
  every(25000,live.beat)
 
- // Whoever plays on this computer is the host. Guests are known by their cookie.
+ // Online only a session counts: behind a proxy, everyone's requests can come from this same computer.
+ // Otherwise whoever plays on this computer is the host, and guests are known by their cookie.
  function whoIs(req){
+  if(online)return accounts.playerOf(req)
   if(req.socket.remoteAddress==='127.0.0.1')return store.host
   const key=req.headers.cookie?.match(/(?:^|; )league=([a-f0-9]{32})/)?.[1]
   return key&&key!==store.host&&store.player(key)?key:null
  }
- const checkOrigin=req=>check(!req.headers.origin||req.headers.origin==='http://'+req.headers.host,'Invalid origin')
+ const checkOrigin=req=>check(!req.headers.origin||req.headers.origin===(online?url:'http://'+req.headers.host),'Invalid origin')
  function newGuest(){
   const key=id()
   store.addPlayer(key)
   return key
  }
- // The 50 best, plus whoever asks.
+ // The 50 best. Among friends whoever asks is always on it.
  function leaderboard(key){
-  const board=store.board(),rank=store.rank(key),{name,wins,score,title}=store.player(key)
-  if(!rank||rank>board.length)board.push({name,wins,score,title})
+  const board=store.board(),rank=key&&store.rank(key)
+  if(!online&&(!rank||rank>board.length)){
+   const {name,wins,score,title}=store.player(key)
+   board.push({name,wins,score,title})
+  }
   return {board,rank}
  }
  function rename(key,b,by){
   check(validName(b.name),'Use 2–16 letters, numbers, _ or -')
   check(!b.title||typeof b.title==='string'&&Object.hasOwn(store.player(key).earned,b.title),'Title not earned yet')
-  store.update(key,u=>{u.name=b.name;u.title=b.title||''})
+  check(!online||!store.nameTaken(b.name,key),'That name is taken')
+  store.update(key,u=>{
+   u.name=b.name;u.title=b.title||''
+   if(online)u.named=true
+  })
   live.nudge(fights.audience(key),by)
  }
  function play(key,b){
@@ -79,7 +92,18 @@ export function createApp({save,url,log=console}){
    live.nudge([key],by)
   }
   fights.act(key,b)
-  return {url,me:store.player(key),local:key===store.host,...fights.view(key)}
+  return {...(online&&{online}),url,me:store.player(key),local:key===store.host,...fights.view(key)}
+ }
+ // Without an account you can look at the leaderboard, and that is all.
+ function visit(b){
+  if(b.act==='board')return leaderboard(null)
+  check(b.act==='state','Log in to do that',401)
+  return {online,signedOut:true,url}
+ }
+ function logout(key,req,res){
+  live.end(key,accounts.sessionOf(req))
+  accounts.logout(req,res)
+  return visit({act:'state'})
  }
  // Counts from a tracker on a guest's own computer.
  function track(b){
@@ -104,15 +128,18 @@ export function createApp({save,url,log=console}){
   checkOrigin(req)
   const b=await readBody(req)
   if(b.act==='track')return track(b)
-  const key=whoIs(req)??newGuest()
-  if(key!==store.host)res.setHeader('Set-Cookie','league='+key+'; HttpOnly; SameSite=Strict; Max-Age=31536000')
+  const key=whoIs(req)??(online?null:newGuest())
+  if(!key)return visit(b)
+  if(online&&b.act==='logout')return logout(key,req,res)
+  if(!online&&key!==store.host)res.setHeader('Set-Cookie','league='+key+'; HttpOnly; SameSite=Strict; Max-Age=31536000')
   return play(key,b)
  }
+ const query=req=>new URLSearchParams(req.url.split('?')[1])
  function events(req,res){
   checkOrigin(req)
   const key=whoIs(req)
   check(key,'Log in to do that',401)
-  live.open(key,new URLSearchParams(req.url.split('?')[1]).get('tab'),res)
+  live.open(key,query(req).get('tab'),res,online&&accounts.sessionOf(req))
   fights.back(key)
  }
  function json(res,status,body){
@@ -132,6 +159,8 @@ export function createApp({save,url,log=console}){
     return res.end(fs.readFileSync(hit.file))
    }
    if(get&&path==='/events')return events(req,res)
+   if(online&&get&&path==='/login')return accounts.login(res,query(req).get('room'))
+   if(online&&get&&path==='/login/callback')return await accounts.finish(req,res,query(req))
    check(path==='/api'&&req.method==='POST','Invalid request')
    json(res,200,await api(req,res))
   }catch(e){json(res,e.status??400,{error:e.message})}
