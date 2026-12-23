@@ -1,6 +1,5 @@
 // The 37 achievements: how each is measured, and which 15 unlock a fighter. Pure rules, no storage.
-import {agents,FAMILIES,STARTERS,isAgent} from './agents.js'
-import {TYPES} from './matchups.js'
+import {agent,agents,FAMILIES,STARTERS,isAgent,TYPES} from './agents.js'
 
 export const TOOLS=Object.freeze(Object.keys(FAMILIES))
 const DAY=/^\d{4}-\d\d-\d\d$/
@@ -38,7 +37,7 @@ for(const f of TOOLS){
  add(f+'-25m','family',name+' 25M','Use 25M tokens in '+tool,25*M,tokens,{family:f,agent:small,unit:'tokens'})
  add(f+'-days','family',name+' Regular','Use '+tool+' on 7 different days',7,p=>p.tools[f].days.length,{family:f,agent:week})
  add(f+'-100m','family',name+' 100M','Use 100M tokens in '+tool,100*M,tokens,{family:f,agent:mid,unit:'tokens'})
- add(f+'-gauntlet','family',name+' Gauntlet','Beat a CPU of all 6 elements on Rival or Boss, using only '+name+' fighters. Needs one '+tool+' prompt',6,
+ add(f+'-gauntlet','family',name+' Gauntlet','Knock out all 6 elements with '+name+' agents, in fights you win on Rival or Boss. Needs one '+tool+' prompt',6,
   p=>Math.min(p.gauntlet[f].length,p.tools[f].days.length?6:5),{family:f,agent:gauntlet})
  add(f+'-300m','family',name+' 300M','Use 300M tokens in '+tool,300*M,tokens,{family:f,agent:big,unit:'tokens'})
 }
@@ -54,7 +53,7 @@ add('weekend-warrior','habits','Weekend Warrior','Use any tool on 8 different we
 add('polyglot','habits','Polyglot','Use all three tools on the same day',3,p=>Math.max(0,...allDays(p).map(d=>TOOLS.filter(t=>p.tools[t].days.includes(d)).length)))
 add('first-blood','battles','First Blood','Win any CPU battle',1,p=>p.cpuWins)
 for(const [k,label] of [['spar','Spar'],['rival','Rival'],['boss','Boss']])
- add(k+'-cleared','battles',label+' Cleared','Beat a CPU of all 6 elements on '+label,6,p=>p.cleared[k].length)
+ add(k+'-cleared','battles',label+' Cleared','Beat CPU teams of all 6 elements on '+label,6,p=>p.cleared[k].length)
 add('lan-champion','battles','LAN Champion','Win a Wi-Fi duel',1,p=>p.lanWins)
 add('unbroken','battles','Unbroken','Win 10 battles in a row',10,p=>p.bestRun)
 export const achievements=Object.freeze(list)
@@ -90,15 +89,13 @@ export function recordReport(user,r){
   if(r.night)put(p.nights,r.day)
  }
 }
-// used: every fighter the winner sent out in that battle.
-export function recordWin(user,{solo,difficulty,foe,used}){
+// foes: the team that was beaten. knockouts: [{id, by}], everyone the winner knocked out and which of their agents did it.
+export function recordWin(user,{solo,difficulty,foes,knockouts}){
  const p=user.progress
  p.bestRun=Math.max(p.bestRun,user.streak)
  if(!solo){p.lanWins++;return}
  p.cpuWins++
- const type=agents.find(a=>a.id===foe).type
- put(p.cleared[difficulty],type)
- const families=new Set(used.map(id=>agents.find(a=>a.id===id).family))
- if(difficulty!=='spar'&&families.size===1)put(p.gauntlet[[...families][0]],type)
+ for(const id of foes)put(p.cleared[difficulty],agent(id).type)
+ if(difficulty!=='spar')for(const {id,by} of knockouts)put(p.gauntlet[agent(by).family],agent(id).type)
 }
 export const elementsLeft=beaten=>TYPES.filter(t=>!beaten.includes(t))

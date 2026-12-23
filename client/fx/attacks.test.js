@@ -26,12 +26,12 @@ test('every turn plays in order and is never cut short',()=>{
     const shield=y.m[2]
     const up=planTurn({move:2},x.m[2])
     assert(up.end>x.m[2].block)
-    for(const i of [0,1])for(const fork of i?[false,true]:[false]){
-      const move=x.m[i],open=planTurn({move:i,fork},move)
+    for(const i of [0,1]){
+      const move=x.m[i],open=planTurn({move:i},move)
       assert(open.launches.length&&open.hits.length)
       assert(open.launches[0]<=open.hits[0])
-      assert(open.main<open.end&&open.end>=open.lead+lengthOf(move))
-      const met=planTurn({move:i,fork,counter:{dmg:1}},move,shield)
+      assert(open.main<open.end&&open.end>=lengthOf(move))
+      const met=planTurn({move:i,counter:{dmg:1}},move,shield)
       // The hit lands, then the attacker finishes, then the shield answers in full.
       assert(met.main<met.turnAt&&met.turnAt>=open.end&&met.turnAt<met.counterAt&&met.counterAt<met.end)
       // It takes the hit, returns to its raised pose, and never waits on a frame showing the impact.
@@ -42,7 +42,7 @@ test('every turn plays in order and is never cut short',()=>{
       assert.equal(shieldTime(met,shield,0),shield.block-1)
       assert.equal(shieldTime(met,shield,met.counterAt),shield.hit)
       assert(Math.abs(shieldTime(met,shield,met.end)-lengthOf(shield))<1)
-      const ko=planTurn({move:i,fork},move,shield)
+      const ko=planTurn({move:i},move,shield)
       assert.equal(ko.counterAt,undefined)
     }
   }

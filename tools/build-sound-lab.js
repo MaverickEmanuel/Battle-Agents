@@ -2,7 +2,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import {bundle,dist,write} from './lib.js'
-import {TYPES} from '../shared/matchups.js'
+import {TYPES} from '../shared/agents.js'
 import {renderElement} from '../client/audio/element-audio.js'
 import {EFFECTS,renderEffect} from '../client/audio/effects.js'
 import {SR as rate} from '../client/audio/synth.js'

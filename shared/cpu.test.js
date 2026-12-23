@@ -1,52 +1,59 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {agents,agent} from './agents.js'
-import {canUse,newPlayer,startTurns,strike} from './turns.js'
-import {chooseCpuMove,pickSoloOpponent} from './cpu.js'
+import {agents,agent,STARTERS,TYPES} from './agents.js'
+import {chooseCpu,cpuTeam,elementsOf,ladderTeam} from './cpu.js'
+import {isLegal,isTeam} from './fight.js'
+import {lockIn,movesOf,newMatch} from './match.js'
 
 function lcg(seed){return ()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296)}
+const teamFrom=rng=>{const t=new Set();while(t.size<3)t.add(agents[Math.floor(rng()*18)].id);return [...t]}
 
-test('takes a certain win, and never picks an unavailable move or changes the game',()=>{
-  const bot=newPlayer(null,'barista'),foe={...newPlayer(null,'gamer'),hp:12}
-  for(const difficulty of ['rival','boss'])assert([0,1].includes(chooseCpuMove(bot,foe,{difficulty,rng:()=>.5})))
-  const rng=lcg(7)
-  for(const difficulty of ['spar','rival','boss'])for(let i=0;i<120;i++){
-    const make=()=>({...newPlayer(null,agents[Math.floor(rng()*18)].id),hp:1+Math.floor(rng()*100),cd:[0,Math.floor(rng()*4),Math.floor(rng()*3)],guard:rng()<.3?26:0,...(rng()<.2?{fork:'pilot'}:{})})
-    const a=make(),b=make(),before=JSON.stringify([a,b])
-    assert(canUse(a,chooseCpuMove(a,b,{difficulty,rng})))
-    assert.equal(JSON.stringify([a,b]),before)
+test('the CPU always picks legally, without changing the fight',()=>{
+ const rng=lcg(7)
+ for(const level of ['spar','rival','boss'])for(let n=0;n<6;n++){
+  const g=newMatch([teamFrom(rng),teamFrom(rng)])
+  while(g.winner==null)for(const s of [0,1]){
+   const before=JSON.stringify(g),pick=chooseCpu(g,s,movesOf(g,1-s),{level,rng})
+   assert(isLegal(g.p[s],pick))
+   assert.equal(JSON.stringify(g),before)
+   lockIn(g,s,pick)
   }
+ }
 })
-
-test('harder CPUs play better',()=>{
-  const rng=lcg(99)
-  function winsFor(x,y,games){
-    let wins=0
-    for(let i=0;i<games;i++){
-      const a=agents[i%18].id,b=agents[(i*7+5)%18].id
-      // Play both sides of every pairing.
-      for(const flip of [0,1]){
-        const g={round:0,p:[a,b].map(id=>newPlayer(null,id))}
-        startTurns(g)
-        while(g.winner==null)strike(g,g.turn,chooseCpuMove(g.p[g.turn],g.p[1-g.turn],{difficulty:g.turn===flip?x:y,rng}))
-        wins+=g.winner===flip?1:g.winner===2?.5:0
-      }
-    }
-    return wins/(games*2)
-  }
-  assert(winsFor('rival','spar',72)>.58)
-  assert(winsFor('boss','rival',36)>.52)
+test('a pick already made by the other side does not change what the CPU does',()=>{
+ for(const move of [0,1,2]){
+  const g=newMatch([STARTERS,STARTERS]),blind=chooseCpu(g,1,[],{rng:lcg(3)})
+  lockIn(g,0,{agent:0,move})
+  assert.deepEqual(chooseCpu(g,1,[],{rng:lcg(3)}),blind)
+ }
 })
-
-test('the ladder covers all six elements in six fights and never mirrors',()=>{
-  assert.equal(pickSoloOpponent('barista',{requestedCpu:'pilot'}),'pilot')
-  assert.equal(pickSoloOpponent('pilot',{requestedCpu:'pilot'}),'pilot')
-  for(const bad of [3,'kindle',null])assert.equal(pickSoloOpponent('barista',{requestedCpu:bad}),pickSoloOpponent('barista'))
-  for(const {id} of agents){
-    const seen=Array.from({length:17},(_,streak)=>pickSoloOpponent(id,{streak}))
-    assert.equal(new Set(seen).size,17)
-    assert(!seen.includes(id))
-    assert(new Set(seen.slice(0,6).map(x=>agent(x).type)).size===6)
-    assert.equal(pickSoloOpponent(id,{streak:17}),seen[0])
+test('each level plays better than the one below',()=>{
+ for(const [better,worse] of [['rival','spar'],['boss','rival']])assert(share(better,worse)>.53,better+' '+share(better,worse))
+})
+function share(better,worse){
+ const rng=lcg(99),games=400
+ let wins=0
+ for(let i=0;i<games;i++){
+  const a=teamFrom(rng),b=teamFrom(rng)
+  for(const side of [0,1]){
+   const g=newMatch([a,b])
+   while(g.winner==null)for(const s of [0,1])lockIn(g,s,chooseCpu(g,s,movesOf(g,1-s),{level:s===side?better:worse,rng}))
+   wins+=g.winner===side?1:g.winner===2?.5:0
   }
+ }
+ return wins/(games*2)
+}
+test('two ladder wins meet all six elements, and nobody fights a twin',()=>{
+ for(let wins=0;wins<12;wins++){
+  const team=ladderTeam(wins,STARTERS),next=ladderTeam(wins+1,STARTERS)
+  assert(isTeam(team))
+  assert(!team.some(id=>STARTERS.includes(id)))
+  assert.deepEqual([...elementsOf(team),...elementsOf(next)].sort(),[...TYPES].sort())
+ }
+ // Bringing all three of one element leaves no choice.
+ assert(isTeam(ladderTeam(0,agents.filter(a=>a.type==='Debug').map(a=>a.id))))
+ assert.deepEqual(cpuTeam(['pilot','gamer','probe'],0),['pilot','gamer','probe'])
+ for(const bad of [undefined,'auto',['pilot'],['pilot','pilot','gamer']])assert.deepEqual(cpuTeam(bad,3),ladderTeam(3))
+ assert(new Set(Array.from({length:6},(_,w)=>ladderTeam(w)).flat()).size>12)
+ assert(ladderTeam(0).every(id=>agent(id)))
 })

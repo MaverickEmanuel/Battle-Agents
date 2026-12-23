@@ -2,7 +2,7 @@
 import {constants,copyFileSync,existsSync,readFileSync,renameSync,writeFileSync} from 'node:fs'
 import {randomBytes} from 'node:crypto'
 import {achievements,isDay,newProgress,TOOLS} from '../shared/achievements.js'
-import {TYPES} from '../shared/matchups.js'
+import {TYPES} from '../shared/agents.js'
 
 export const VERSION=2
 export const id=()=>randomBytes(16).toString('hex')
@@ -13,7 +13,7 @@ const count=n=>Number.isSafeInteger(n)&&n>0?n:0
 const listOf=(x,ok)=>Array.isArray(x)?[...new Set(x.filter(ok))].sort():[]
 
 export function newUser(key){
- return {name:'Scout'+key.slice(0,4),score:0,wins:0,count:0,tracker:id(),streak:0,bestStreak:0,title:'',earned:{},progress:newProgress(),batches:{}}
+ return {name:'Scout'+key.slice(0,4),score:0,wins:0,count:0,tracker:id(),streak:0,bestStreak:0,tutored:false,title:'',earned:{},progress:newProgress(),batches:{}}
 }
 // Copies the known fields and repairs anything missing or of the wrong type.
 export function cleanUser(key,raw){
@@ -22,6 +22,7 @@ export function cleanUser(key,raw){
  if(typeof u.tracker==='string'&&/^[a-f0-9]{32}$/.test(u.tracker))out.tracker=u.tracker
  for(const k of ['score','wins','count','streak','bestStreak'])out[k]=count(u[k])
  out.bestStreak=Math.max(out.bestStreak,out.streak)
+ out.tutored=u.tutored===true
  for(const a of achievements)if(count(obj(u.earned)[a.id]))out.earned[a.id]=u.earned[a.id]
  if(out.earned[u.title])out.title=u.title
  const type=t=>TYPES.includes(t),q=out.progress
