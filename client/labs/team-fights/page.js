@@ -5,14 +5,14 @@ import {draw} from '../../art/field.js'
 import {mini} from '../../art/minis.js'
 import {load} from '../../art/sheets.js'
 import {chooseCpu} from './cpu.js'
-import {alive,damageOf,DEFAULTS,fillOf,FORK,isLegal,MOVES,newMatch,options,POWER,QUICK,ready,resolve,SHIELD,strainOf} from './rules.js'
+import {alive,damageOf,DEFAULTS,fillOf,FORK,isLegal,MOVES,newMatch,options,POWER,QUICK,ready,resolve,SHIELD,wearOf} from './rules.js'
 
 const $=s=>document.querySelector(s)
 const SETTINGS=[
  ['hp','HP per agent',10,200,5],['blocks','Context blocks',2,8,1],
  ['quickFill','Quick fills',0,8,1],['powerFill','Power fills',0,8,1],['shieldFill','Shield fills',0,8,1],['rest','Resting clears',0,8,1],
  ['quickDamage','Quick damage ×',0,3,.1],['powerDamage','Power damage ×',0,3,.1],['shieldDamage','Shield hit-back ×',0,3,.1],
- ['smash','Quick into a shield ×',1,3,.25],['strain','Extra damage taken per block',0,.5,.05],
+ ['smash','Quick into a shield ×',1,3,.25],['wear','Extra damage taken per compaction',0,1,.05],
  ['clash','Same attack: share each deals',0,1,.25],['loser','Losing quick: share it deals',0,1,.25],
  ['last','Last agent with full context',{stays:'Keeps fighting',compacts:'Compacts, exposed'}],
  ['fork','A Fork against a shield',{pierces:'Gets past it',blocked:'Is stopped'}],
@@ -35,9 +35,9 @@ const blocks=(a,extra=0)=>'<span class="ctx" role="img" aria-label="Context '+a.
  Array.from({length:rules.blocks},(_,i)=>'<i class="'+(a.compacting||i<a.context?'full':i<a.context+extra?'next':'')+'"></i>').join('')+'</span>'
 function card(a,i,side){
  const down=!a.hp,mine=!side,on=mine&&chosen===i&&!down
- const status=down?'Knocked out':a.compacting?(busy?'Context full':'Compacting, back next round'):a.context?a.context+' of '+rules.blocks+' context'+(rules.strain?'<span class="strain">Takes +'+Math.round((strainOf(a,rules)-1)*100)+'%</span>':''):'Fresh'
+ const status=down?'Knocked out':a.compacting?(busy?'Context full':'Compacting, back next round'):a.context?a.context+' of '+rules.blocks+' context':'Empty context'
  const inside=mini(a.id,{asleep:down||a.compacting})+'<span class="info"><b>'+(mine?'<kbd>'+(i+1)+'</kbd> ':'')+name(a.id)+'</b>'+
-  '<span class="hp"><span class="bar"><i style="width:'+a.hp/rules.hp*100+'%"></i></span>'+a.hp+' HP</span>'+blocks(a)+'<small>'+status+'</small></span>'
+  '<span class="hp"><span class="bar"><i style="width:'+a.hp/rules.hp*100+'%"></i></span>'+a.hp+' HP</span>'+blocks(a)+'<small>'+status+(!down&&a.compacted&&rules.wear?'<span class="wear">Compacted '+a.compacted+'×: takes +'+Math.round((wearOf(a,rules)-1)*100)+'%</span>':'')+'</small></span>'
  const cls='fighter'+(down?' down':a.compacting?' compacting':'')+(on?' on':'')
  return mine?'<button class="'+cls+'" data-agent="'+i+'" aria-pressed="'+on+'"'+(busy||view.winner!=null||!ready(a)?' disabled':'')+'>'+inside+'</button>':'<div class="'+cls+'">'+inside+'</div>'
 }

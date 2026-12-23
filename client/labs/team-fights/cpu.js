@@ -1,8 +1,8 @@
 // The prototype's CPU. It is given only what a player can see: the state before the round and past moves.
 // It works out a mix of picks that can't be exploited, then leans towards beating the player's habits.
-import {DEFAULTS,options,resolve} from './rules.js'
+import {DEFAULTS,options,resolve,wearOf} from './rules.js'
 
-const worth=(p,R)=>p.team.reduce((v,a)=>v+(a.hp?a.hp+18-(a.compacting?5:a.context*6/R.blocks):0),0)+(p.fork?8:0)
+const worth=(p,R)=>p.team.reduce((v,a)=>v+(a.hp?a.hp/wearOf(a,R)+18-(a.compacting?5:a.context*6/R.blocks):0),0)+(p.fork?8:0)
 function value(g,s,R){
  if(g.winner!=null)return g.winner===2?0:g.winner===s?300:-300
  return worth(g.p[s],R)-worth(g.p[1-s],R)

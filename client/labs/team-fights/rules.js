@@ -8,7 +8,7 @@ export const DEFAULTS=Object.freeze({
  hp:60,blocks:4,quickFill:1,powerFill:2,shieldFill:2,rest:1,
  quickDamage:1,powerDamage:1,shieldDamage:1, // multiply the damage in shared/agents.js
  smash:1.5, // a quick that hits a shield does this many times its damage
- strain:.15, // each filled context block adds this share to the damage an agent takes
+ wear:.25, // each time an agent compacts, it takes this much more damage for the rest of the match
  clash:1, // share of the damage each side does when both pick the same attack
  loser:0, // share of its damage a losing quick still does
  last:'stays', // the last agent standing: 'stays' (never compacts) or 'compacts' (exposed for a round)
@@ -24,10 +24,10 @@ export function damageOf(id,m,R,fork=null){
  if(m===FORK){id=fork;m=POWER}
  return Math.round(agent(id).moves[m].d*[R.quickDamage,R.powerDamage,R.shieldDamage][m])
 }
-// How much harder an agent is hit because of the context it brought into the round.
-export const strainOf=(a,R)=>1+a.context*R.strain
+// How much harder an agent is hit because of the times it has compacted.
+export const wearOf=(a,R)=>1+a.compacted*R.wear
 export function newMatch(R=DEFAULTS,teams=[STARTERS,STARTERS]){
- return {round:0,winner:null,p:teams.map(ids=>({fork:null,team:ids.map(id=>({id,hp:R.hp,context:0,compacting:false}))}))}
+ return {round:0,winner:null,p:teams.map(ids=>({fork:null,team:ids.map(id=>({id,hp:R.hp,context:0,compacting:false,compacted:0}))}))}
 }
 // Every pick a player could make: {agent: place in the team, move}. Empty if nobody is ready.
 export const options=p=>p.team.flatMap((a,i)=>ready(a)?[QUICK,POWER,SHIELD,...(p.fork?[FORK]:[])].map(move=>({agent:i,move})):[])
@@ -60,13 +60,13 @@ export function resolve(g,picks,R=DEFAULTS){
   const target=n.p[1-s].team[active[1-s]]
   const smash=result==='win'&&mine.move===QUICK&&theirs?.move===SHIELD
   const share=result==='win'?(smash?R.smash:1):result==='clash'?R.clash:mine.move===QUICK?R.loser:0
-  const dmg=Math.round(full*share*strainOf(target,R))
+  const dmg=Math.round(full*share*wearOf(target,R))
   const event={side:s,source:fork||me.id,move:fork?POWER:mine.move,dmg}
   if(fork)event.fork=true
   if(smash)event.smash=true
   if(stopped){
    event.shield=target.id
-   event.counter={dmg:Math.round(damageOf(target.id,SHIELD,R)*strainOf(me,R))}
+   event.counter={dmg:Math.round(damageOf(target.id,SHIELD,R)*wearOf(me,R))}
    hurt[s]+=event.counter.dmg
    earned[1-s]=event.source
   }
@@ -86,7 +86,7 @@ export function resolve(g,picks,R=DEFAULTS){
     a.context=Math.min(R.blocks,a.context+fillOf(pick.move,R))
     if(a.context===R.blocks){
      if(alone&&R.last==='stays')a.context=R.blocks-1
-     else a.compacting=true
+     else{a.compacting=true;a.compacted++}
     }
    }else a.context=Math.max(0,a.context-R.rest)
   })
