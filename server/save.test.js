@@ -16,7 +16,7 @@ function box(t,content){
   const dir=mkdtempSync(join(tmpdir(),'ba-save-')),file=join(dir,'save.json')
   t.after(()=>rmSync(dir,{recursive:true,force:true}))
   if(content!==undefined)writeFileSync(file,typeof content==='string'?content:JSON.stringify(content))
-  return {file,files:()=>readdirSync(dir).sort(),load:()=>loadSave(file,()=>{})}
+  return {file,files:()=>readdirSync(dir).sort(),load:()=>loadSave(file)}
 }
 
 test('an old save keeps the player and drops the old fighters',t=>{
@@ -28,11 +28,12 @@ test('an old save keeps the player and drops the old fighters',t=>{
   assert(!hasAgent(u,0)&&!hasAgent(u,7))
   assert.equal(db.users[B].name,'Friend')
   assert.equal(db.users[B].streak,0)
-  // The original is kept, byte for byte.
-  assert.equal(readFileSync(s.file+'.v1-backup','utf8'),JSON.stringify(old))
+  // The original is left as it was, byte for byte.
+  assert.equal(readFileSync(s.file,'utf8'),JSON.stringify(old))
+  assert.deepEqual(s.files(),['save.json'])
 })
 
-test('it migrates once: later loads keep new progress and make no more backups',t=>{
+test('an upgraded save keeps its new progress when it is loaded again',t=>{
   const s=box(t,old),db=s.load()
   db.users[A].earned['claude-25m']=99
   db.users[A].progress.tools.claude.tokens=3e7
@@ -41,21 +42,9 @@ test('it migrates once: later loads keep new progress and make no more backups',
   const again=s.load()
   assert.deepEqual(again,db)
   assert(hasAgent(again.users[A],'headphones'))
-  assert.deepEqual(s.files(),['save.json','save.json.v1-backup'])
 })
 
-test('a second old save never overwrites the first backup',t=>{
-  const s=box(t,old)
-  s.load()
-  writeFileSync(s.file,JSON.stringify({...old,users:{}}))
-  s.load()
-  assert.equal(readFileSync(s.file+'.v1-backup','utf8'),JSON.stringify(old))
-  assert.equal(s.files().length,3)
-})
-
-test('no save, an empty one and a partly filled one all give a playable game',t=>{
-  const fresh=box(t).load()
-  assert.match(fresh.host,/^[a-f0-9]{32}$/)
+test('an empty save and a partly filled one both give a playable game',t=>{
   assert.match(box(t,{}).load().host,/^[a-f0-9]{32}$/)
   const db=box(t,{host:A,users:{[A]:{name:'x y',score:'9',wins:-4,streak:2.5,count:7,tracker:'nope'},[B]:null,[C]:{name:'Only'},junk:{name:'Bad'}}}).load()
   const u=db.users[A]

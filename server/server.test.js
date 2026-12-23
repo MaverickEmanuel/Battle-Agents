@@ -2,14 +2,15 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Server } from 'node:http'
 import { Readable } from 'node:stream'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 
 // Run the real HTTP handler in the isolated test worker. No port is opened.
 async function start(t) {
   const dir = mkdtempSync(join(tmpdir(), 'agent-swarm-server-'))
-  const save = join(dir, 'test.json')
+  const save = join(dir, 'test.db')
   const env = process.env
   const cwd = process.cwd()
   t.after(() => {
@@ -56,7 +57,15 @@ async function start(t) {
     await handler(Object.assign(Readable.from([]), { method:'GET', url, headers:{}, socket:{remoteAddress:'127.0.0.1'} }), res)
     return { status:res.statusCode, type:headers['content-type'], size:out.body.length, text:String(out.body) }
   }
-  return { get, host: client('127.0.0.1'), client, saved: () => JSON.parse(readFileSync(save)) }
+  // What is on disk, read the way another program would.
+  function saved() {
+    const db = new DatabaseSync(save, { readOnly:true })
+    const users = db.prepare('SELECT * FROM players').all().map(({data,...row}) => ({...row,...JSON.parse(data)}))
+    const host = db.prepare("SELECT value FROM meta WHERE key='host'").get().value
+    db.close()
+    return { host, users }
+  }
+  return { get, host: client('127.0.0.1'), client, saved }
 }
 const TEAM = ['barista','tracer','astronomer']
 // The first legal pick with a given move: the agent already in, or the next one ready.
@@ -148,11 +157,11 @@ test('Wi-Fi: guest tracking, secret picks and a leaderboard that is saved', asyn
   // Quick always beats shield, so the host wins.
   assert.equal(theirs.winner,1)
   await guest('leave')
-  const {board,me:winner} = await host('leave')
+  const {me:winner} = await host('leave'), {board,rank} = await host('board')
   assert.deepEqual([board[0].name,board[0].score,board[0].wins],['Host',30,1])
+  assert.equal(rank,1)
   assert(winner.earned['lan-champion'])
-  assert.equal(Object.values(saved().users).find(u => u.name === 'Host').score,30)
-  assert.equal(saved().version,2)
+  assert.equal(saved().users.find(u => u.name === 'Host').score,30)
   await guest('join',{code,team:TEAM},400)
 })
 
@@ -170,7 +179,7 @@ test('a batch that is sent again counts once, and older trackers keep working', 
   await send({from:laptop,batch:two})
   await send({from,batch:one})
   assert.equal(await prompts(),2)
-  assert.deepEqual(Object.values(saved().users).find(u=>u.tracker===token).batches,{[from]:one,[laptop]:two})
+  assert.deepEqual(saved().users.find(u=>u.tracker===token).batches,{[from]:one,[laptop]:two})
   await send({from,batch:two})
   assert.equal(await prompts(),3)
   // A rejected batch isn't remembered as counted.
@@ -239,7 +248,7 @@ test('serves the game and the fighters\' art, and nothing else',async t=>{
   assert(r.size>0)
  }
  assert.equal((await get('/health')).text,'battle-agents-v2')
- for(const path of ['/save.json','/assets/roster.png','/sprites/roster.png','/sprites/../roster.png','/sprites/clawd/../../roster.png','/sprites/clawd/%2e%2e/idle.json','/sprites/clawd/','/sprites/clawd/none.png','/sprites/kindle.png','/package.json','/server/server.js','/shared/fight.test.js','/tools/lib.js'])assert.equal((await get(path)).status,400,path)
+ for(const path of ['/save.json','/save.db','/assets/roster.png','/sprites/roster.png','/sprites/../roster.png','/sprites/clawd/../../roster.png','/sprites/clawd/%2e%2e/idle.json','/sprites/clawd/','/sprites/clawd/none.png','/sprites/kindle.png','/package.json','/server/server.js','/shared/fight.test.js','/tools/lib.js'])assert.equal((await get(path)).status,400,path)
 })
 
 test('the tutorial only records that this player has had it', async t => {
@@ -251,5 +260,5 @@ test('the tutorial only records that this player has had it', async t => {
   assert.deepEqual(after.me,{...before,tutored:true})
   assert.equal(after.game,undefined)
   assert.equal((await guest('state')).me.tutored,false)
-  assert.equal(Object.values(saved().users).filter(u=>u.tutored).length,1)
+  assert.equal(saved().users.filter(u=>u.tutored).length,1)
 })

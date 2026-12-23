@@ -1,4 +1,6 @@
 # Local runtime saves (contain player profiles and pairing keys)
+save.db
+save.db-*
 save.json
 save.json.*
 

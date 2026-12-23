@@ -8,7 +8,8 @@ import {isTeam} from '../shared/fight.js'
 import {knockoutsBy,lockIn,movesOf,newMatch,randomPick,viewFor} from '../shared/match.js'
 import {chooseCpu,cpuTeam,isLevel} from '../shared/cpu.js'
 import {watchUsage} from './tracker.js'
-import {id,isId,loadSave,newUser,validName,writeSave} from './save.js'
+import {id,isId,validName} from './save.js'
+import {openStore} from './store.js'
 const root=resolve(import.meta.dirname,'..')
 process.chdir(root)
 const types={'.js':'text/javascript','.css':'text/css','.ttf':'font/ttf','.html':'text/html; charset=utf-8'}
@@ -27,12 +28,9 @@ function asset(path){
  const f=join(root,path.startsWith('/shared/')?'':'client',path)
  return fs.existsSync(f)?{file:f,type}:null
 }
-const port=Number(process.env.PORT||4321), file=process.env.SAVE||'save.json'
-let db
-try{db=loadSave(file)}catch(e){console.error(e.message);process.exit(1)}
-const save=()=>writeSave(file,db)
-const profile=key=>db.users[key]??=newUser(key)
-const host=profile(db.host)
+const port=Number(process.env.PORT||4321), file=process.env.SAVE||'save.db'
+let store
+try{store=openStore(file,{local:true})}catch(e){console.error(e.message);process.exit(1)}
 const rooms=new Map(), active=new Map()
 const check=(ok,msg)=>{if(!ok)throw Error(msg)}
 const url='http://'+(Object.entries(os.networkInterfaces()).sort(([a],[b])=>Number(b.startsWith('en'))-Number(a.startsWith('en'))).flatMap(([,list])=>list).find(n=>n.family==='IPv4'&&!n.internal)?.address||'localhost')+':'+port
@@ -41,16 +39,16 @@ const url='http://'+(Object.entries(os.networkInterfaces()).sort(([a],[b])=>Numb
 const PICK=20000,SHOW=15000,LATE=1000
 function finish(g,w){
  g.winner=w
- const u=db.users[g.keys[w]]
- if(u){
-  u.score+=g.solo?10:30;u.wins++;u.streak++
-  u.bestStreak=Math.max(u.bestStreak,u.streak)
-  recordWin(u,{solo:g.solo,difficulty:g.difficulty,foes:g.p[1-w].team.map(a=>a.id),knockouts:knockoutsBy(g,w)})
-  award(u)
- }
- const loser=w===0||w===1?db.users[g.keys[1-w]]:null
- if(loser)loser.streak=0
- if(u||loser)save()
+ const winner=g.keys[w],loser=w===2?null:g.keys[1-w]
+ store.transaction(()=>{
+  if(winner)store.update(winner,u=>{
+   u.score+=g.solo?10:30;u.wins++;u.streak++
+   u.bestStreak=Math.max(u.bestStreak,u.streak)
+   recordWin(u,{solo:g.solo,difficulty:g.difficulty,foes:g.p[1-w].team.map(a=>a.id),knockouts:knockoutsBy(g,w)})
+   award(u)
+  })
+  if(loser)store.update(loser,u=>{u.streak=0})
+ })
  rooms.delete(g.code)
 }
 function newCode(){
@@ -83,7 +81,7 @@ function runOut(g){
  afterPick(g,revealed)
 }
 function api(key,b){
- const u=profile(key)
+ const u=store.player(key)
  let g=active.get(key),i=g?.keys.indexOf(key)
  const fighting=()=>g?.p.length===2&&g.winner==null
  if(fighting()&&!g.solo){
@@ -96,10 +94,10 @@ function api(key,b){
  if(b.act==='name'){
  check(validName(b.name),'Use 2–16 letters, numbers, _ or -')
  check(!b.title||u.earned[b.title],'Title not earned yet')
- u.name=b.name;u.title=b.title||'';save()
+ store.update(key,u=>{u.name=b.name;u.title=b.title||''})
  }
  // The tutorial fight runs in the browser. All the server keeps is that this player has had it.
- if(b.act==='tutored'&&!u.tutored){u.tutored=true;save()}
+ if(b.act==='tutored'&&!u.tutored)store.update(key,u=>{u.tutored=true})
  if(b.act==='leave'&&g){
  check(!b.code||g.code===b.code,'Room changed')
  if(fighting()){g.ended='left';finish(g,1-i)}
@@ -135,15 +133,20 @@ function api(key,b){
   if(!g.solo)g.missed[i]=false
   afterPick(g,revealed)
  }
- const openRooms=[...rooms.values()].filter(r=>r.p.length===1&&r.keys[0]!==key).map(r=>({code:r.code,host:profile(r.keys[0]).name,title:profile(r.keys[0]).title}))
- const board=Object.values(db.users).filter(x=>x===u||x.wins).sort((a,b)=>b.score-a.score).map(({name,wins,score,title})=>({name,wins,score,title}))
- return {url,me:u,local:key===db.host,openRooms,board,game:g?gameFor(g,i):undefined,...(fighting()&&!g.solo&&{left:Math.max(0,g.deadline-Date.now())})}
+ const openRooms=[...rooms.values()].filter(r=>r.p.length===1&&r.keys[0]!==key).map(r=>{const {name,title}=store.player(r.keys[0]);return {code:r.code,host:name,title}})
+ return {url,me:store.player(key),local:key===store.host,openRooms,game:g?gameFor(g,i):undefined,...(fighting()&&!g.solo&&{left:Math.max(0,g.deadline-Date.now())})}
+}
+// The 50 best, plus whoever asks.
+function leaderboard(key){
+ const board=store.board(),rank=store.rank(key),{name,wins,score,title}=store.player(key)
+ if(!rank||rank>board.length)board.push({name,wins,score,title})
+ return {board,rank}
 }
 // Everything one player may see of a fight. Never the other side's pick, and never anyone's key.
 function gameFor(g,i){
  const view=viewFor(g,i)
  return {...view,code:g.code,solo:g.solo,difficulty:g.difficulty,ended:g.ended,
-  p:view.p.map((p,s)=>{const k=g.keys[i?1-s:s];return {...p,name:k?profile(k).name:'CPU',title:k?profile(k).title:''}})}
+  p:view.p.map((p,s)=>{const k=g.keys[i?1-s:s],{name,title}=k?store.player(k):{name:'CPU',title:''};return {...p,name,title}})}
 }
 http.createServer(async(req,res)=>{
  try{
@@ -162,38 +165,40 @@ http.createServer(async(req,res)=>{
  for await(const c of req){body+=c;check(body.length<4096,'Too large')}
  const b=JSON.parse(body)
  if(b.act==='track'){
- const u=Object.values(db.users).find(x=>x.tracker===b.token&&x!==host)
- check(u,'Invalid tracker')
+ const key=isId(b.token)&&store.byTracker(b.token)
+ check(key&&key!==store.host,'Invalid tracker')
  // Newer trackers name themselves and each batch. A batch we already counted is only confirmed, and
  // one without reports is the tracker asking whether we can tell.
  const named=isId(b.from)&&isId(b.batch)
- if(named&&(!b.reports||u.batches[b.from]===b.batch))return res.end(JSON.stringify({earned:[]}))
+ if(named&&(!b.reports||store.player(key).batches[b.from]===b.batch))return res.end(JSON.stringify({earned:[]}))
  check(Array.isArray(b.reports)&&b.reports.length&&b.reports.length<=20&&b.reports.every(validReport),'Update Battle Agents on this computer, then start the tracker again')
- b.reports.forEach(r=>recordReport(u,r))
- const earned=award(u).map(a=>a.id)
- if(named)u.batches=Object.fromEntries([...Object.entries(u.batches).filter(([k])=>k!==b.from),[b.from,b.batch]].slice(-20))
- save();return res.end(JSON.stringify({earned}))
+ let earned
+ store.update(key,u=>{
+  b.reports.forEach(r=>recordReport(u,r))
+  earned=award(u).map(a=>a.id)
+  if(named)u.batches=Object.fromEntries([...Object.entries(u.batches).filter(([k])=>k!==b.from),[b.from,b.batch]].slice(-20))
+ })
+ return res.end(JSON.stringify({earned}))
  }
  const token=req.headers.cookie?.match(/(?:^|; )league=([a-f0-9]{32})/)?.[1]
- const key=req.socket.remoteAddress==='127.0.0.1'?db.host:token&&db.users[token]&&token!==db.host?token:id()
- if(!db.users[key]){profile(key);save()}
- if(key!==db.host)res.setHeader('Set-Cookie','league='+key+'; HttpOnly; SameSite=Strict; Max-Age=31536000')
- res.end(JSON.stringify(api(key,b)))
+ const key=req.socket.remoteAddress==='127.0.0.1'?store.host:token&&token!==store.host&&store.player(token)?token:id()
+ if(!store.player(key))store.addPlayer(key)
+ if(key!==store.host)res.setHeader('Set-Cookie','league='+key+'; HttpOnly; SameSite=Strict; Max-Age=31536000')
+ res.end(JSON.stringify(b.act==='board'?leaderboard(key):api(key,b)))
  }catch(e){res.statusCode=400;res.end(JSON.stringify({error:e.message}))}
 }).on('error',err=>{
  console.error('Battle Agents could not start on port '+port+' ('+err.code+').')
  process.exitCode=1
 }).listen(port,'0.0.0.0',()=>{
- save()
  if(!process.env.TEST_GAME){
-  db.trackedAt??=Date.now()
-  save()
-  watchUsage((reports,at)=>{
-   reports.forEach(r=>recordReport(host,r))
-   award(host)
-   db.trackedAt=at
-   save()
-  },{since:db.trackedAt})
+  if(!store.meta('trackedAt'))store.setMeta('trackedAt',Date.now())
+  watchUsage((reports,at)=>store.transaction(()=>{
+   store.update(store.host,u=>{
+    reports.forEach(r=>recordReport(u,r))
+    award(u)
+   })
+   store.setMeta('trackedAt',at)
+  }),{since:Number(store.meta('trackedAt'))})
  }
  console.log('Host http://127.0.0.1:'+port+'   Friends '+url)
 })

@@ -1,5 +1,5 @@
-// Loads save.json and upgrades old versions once. The original is always copied aside first.
-import {constants,copyFileSync,existsSync,readFileSync,renameSync,writeFileSync} from 'node:fs'
+// Reads save.json, where players were kept before the database, and what a player looks like. Never changes save.json.
+import {readFileSync,renameSync,writeFileSync} from 'node:fs'
 import {randomBytes} from 'node:crypto'
 import {achievements,isDay,newProgress,TOOLS} from '../shared/achievements.js'
 import {TYPES} from '../shared/agents.js'
@@ -47,29 +47,17 @@ export function migrate(raw){
  }))
  return {version:VERSION,host:/^[a-f0-9]{32}$/.test(db.host)?db.host:id(),users}
 }
-function backup(file){
- let to=file+'.v1-backup'
- if(existsSync(to))to+='-'+Date.now()
- copyFileSync(file,to,constants.COPYFILE_EXCL)
- return to
-}
 export function writeSave(file,db){
  writeFileSync(file+'.tmp',JSON.stringify(db),{mode:0o600})
  renameSync(file+'.tmp',file)
 }
-export function loadSave(file,log=console.log){
- if(!existsSync(file))return {version:VERSION,host:id(),users:{}}
+export function loadSave(file){
  let raw
  try{raw=JSON.parse(readFileSync(file,'utf8'))}catch{raw=null}
  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error(file+' is damaged and could not be read. It has not been changed. Restore a backup, or move it away to start fresh.')
- if(raw.version===undefined){
-  log('Upgrading your save. The old one is kept at '+backup(file))
-  const db=migrate(raw)
-  writeSave(file,db)
-  return db
- }
- if(raw.version!==VERSION)throw Error(file+' is from a different version of Battle Agents. It has not been changed.')
+ if(raw.version!==undefined&&raw.version!==VERSION)throw Error(file+' is from a different version of Battle Agents. It has not been changed.')
  const db=migrate(raw)
+ if(raw.version===undefined)return db
  for(const [k,u] of Object.entries(obj(raw.users)))if(db.users[k])db.users[k]=cleanUser(k,u)
  if(Number.isFinite(raw.trackedAt)&&raw.trackedAt>0)db.trackedAt=raw.trackedAt
  return db

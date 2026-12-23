@@ -42,6 +42,6 @@ More than one person works on this, each with their own coding agents. The board
 - Every sound is drawn in code: no audio files. `client/audio/effects.js`, `music.js`, `synth.js` and `*-audio.js` only calculate samples, so tests and the Sound Lab build can run them in Node. Only `cues.js` talks to the browser.
 - `/health` returns `battle-agents-v2`. `Play.command` matches on it, so change both together.
 - Tool logs have no documented format. Before changing a parser in `server/tracker.js` or `server/antigravity.js`, check the field names in real local logs (never print prompt text), and make test rows match them.
-- `save.json` holds player profiles and pairing keys. Never commit or print it. To test, run with `SAVE` set to a temporary file, `TEST_GAME=1` (no tracking of real logs) and another `PORT`. Old saves are backed up to `save.json.v1-backup` before upgrading.
+- `save.db`, and the `save.json` it replaced, hold player profiles and pairing keys. Never commit or print them. To test, run with `SAVE` set to a temporary `.db` file, `TEST_GAME=1` (no tracking of real logs) and another `PORT`. The first start copies a `save.json` beside the database into it, and never changes the old file.
 - **Read `docs/art-style.md` before making or changing agent-family sprites** (Clawd, Codex, Spark). Claude places every pixel in code on a 40x40 grid; no image generation. Record new style decisions there.
 - Style varies by file (several are dense: 1-space indent, no semicolons). Match the file you're editing and don't reformat files you aren't otherwise changing.

@@ -1,0 +1,110 @@
+// Everything that is kept: players, sessions, unfinished fights and a few settings. The only file that touches SQLite.
+import {closeSync,existsSync,openSync,readSync} from 'node:fs'
+import {dirname,join} from 'node:path'
+import {DatabaseSync} from 'node:sqlite'
+import {id,loadSave,newUser} from './save.js'
+
+const SCHEMA=1
+const TABLES=`
+CREATE TABLE players(
+ id TEXT PRIMARY KEY, github INTEGER UNIQUE, name TEXT NOT NULL, title TEXT NOT NULL, tracker TEXT UNIQUE NOT NULL,
+ score INTEGER NOT NULL, wins INTEGER NOT NULL, data TEXT NOT NULL, created INTEGER NOT NULL);
+CREATE UNIQUE INDEX account_names ON players(name COLLATE NOCASE) WHERE github IS NOT NULL;
+CREATE INDEX leaderboard ON players(score DESC) WHERE wins>0;
+CREATE TABLE sessions(hash TEXT PRIMARY KEY, player TEXT NOT NULL REFERENCES players(id), expires INTEGER NOT NULL);
+CREATE INDEX session_expiry ON sessions(expires);
+CREATE TABLE fights(code TEXT PRIMARY KEY, state TEXT NOT NULL);
+CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
+PRAGMA user_version=${SCHEMA};`
+
+// Refuses a file that isn't ours to write, before anything has opened it for writing.
+function inspect(file){
+ const wrong=file+' is not a Battle Agents database. It has not been changed. SAVE names a database file, such as save.db, and a save.json beside it is imported.'
+ if(file.endsWith('.json'))throw Error(wrong)
+ if(!existsSync(file))return
+ const head=Buffer.alloc(16),fd=openSync(file,'r')
+ const size=readSync(fd,head)
+ closeSync(fd)
+ if(!size)return
+ if(head.toString('latin1')!=='SQLite format 3\0')throw Error(wrong)
+ const db=new DatabaseSync(file,{readOnly:true})
+ const {user_version}=db.prepare('PRAGMA user_version').get()
+ db.close()
+ if(user_version>SCHEMA)throw Error(file+' is from a newer version of Battle Agents. It has not been changed.')
+}
+const toUser=row=>row&&{...JSON.parse(row.data),name:row.name,title:row.title,tracker:row.tracker,score:row.score,wins:row.wins}
+const toRow=({name,title,tracker,score,wins,...data})=>[name,title,tracker,score,wins,JSON.stringify(data)]
+
+// local: someone plays on this computer. They are the host, and an old save.json beside the database is theirs.
+export function openStore(file,{local=false,log=console.log}={}){
+ inspect(file)
+ // Pairing keys are in here, so nobody else on this computer may read it. SQLite gives its other files the same mode.
+ closeSync(openSync(file,'a',0o600))
+ const db=new DatabaseSync(file)
+ db.exec('PRAGMA busy_timeout=5000;PRAGMA journal_mode=WAL;PRAGMA synchronous=NORMAL;PRAGMA foreign_keys=ON')
+ function transaction(fn){
+  db.exec('BEGIN IMMEDIATE')
+  try{
+   const result=fn()
+   db.exec('COMMIT')
+   return result
+  }catch(e){
+   try{db.exec('ROLLBACK')}catch{/* SQLite has already undone it */}
+   throw e
+  }
+ }
+ if(!db.prepare('PRAGMA user_version').get().user_version)transaction(()=>db.exec(TABLES))
+ const sql={
+  player:db.prepare('SELECT name,title,tracker,score,wins,data FROM players WHERE id=?'),
+  add:db.prepare('INSERT INTO players(id,github,created,name,title,tracker,score,wins,data) VALUES(?,?,?,?,?,?,?,?,?)'),
+  update:db.prepare('UPDATE players SET name=?,title=?,tracker=?,score=?,wins=?,data=? WHERE id=?'),
+  tracker:db.prepare('SELECT id FROM players WHERE tracker=?'),
+  board:db.prepare('SELECT name,wins,score,title FROM players WHERE wins>0 ORDER BY score DESC,rowid LIMIT 50'),
+  rank:db.prepare('SELECT 1+(SELECT count(*) FROM players WHERE wins>0 AND (score>me.score OR score=me.score AND rowid<me.rowid)) place FROM players me WHERE id=? AND wins>0'),
+  meta:db.prepare('SELECT value FROM meta WHERE key=?'),
+  setMeta:db.prepare('INSERT INTO meta VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value')
+ }
+ const meta=key=>sql.meta.get(key)?.value
+ const setMeta=(key,value)=>{sql.setMeta.run(key,String(value))}
+ const player=key=>toUser(sql.player.get(key))
+ function addPlayer(key,user=newUser(key),github=null){
+  sql.add.run(key,github,Date.now(),...toRow(user))
+ }
+ // The one way to change a player: fn gets a fresh copy and what it does to it is saved. A copy kept from before
+ // another update would undo that one.
+ function update(key,fn){
+  const user=player(key)
+  fn(user)
+  sql.update.run(...toRow(user),key)
+  return user
+ }
+ // The host is stored in the same transaction as everyone imported, so finding one means there is nothing left to import.
+ function firstStart(){
+  const json=join(dirname(file),'save.json'),found=existsSync(json),{host,users,trackedAt}=found?loadSave(json):{host:id(),users:{}}
+  const keys=new Set()
+  for(const [key,user] of Object.entries(users)){
+   if(keys.has(user.tracker))user.tracker=id()
+   keys.add(user.tracker)
+   addPlayer(key,user)
+  }
+  if(!users[host])addPlayer(host)
+  if(trackedAt)setMeta('trackedAt',trackedAt)
+  if(found)setMeta('imported',Date.now())
+  setMeta('host',host)
+  return found&&json
+ }
+ if(local&&!meta('host')){
+  let from
+  try{from=transaction(firstStart)}catch(e){db.close();throw e}
+  if(from)log('Copied your progress from '+from+' to '+file+'. The old file is no longer used, and has not been changed.')
+ }
+ return {
+  host:local?meta('host'):null,
+  player,addPlayer,update,transaction,meta,setMeta,
+  byTracker:key=>sql.tracker.get(key)?.id,
+  board:()=>sql.board.all(),
+  // Someone's place on the leaderboard, or null before their first win.
+  rank:key=>sql.rank.get(key)?.place??null,
+  close:()=>db.close()
+ }
+}

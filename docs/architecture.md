@@ -11,7 +11,7 @@ flowchart LR
     Logs["Claude Code, Codex and Antigravity logs"] --> Tracker["server/tracker.js"]
     Tracker --> Server["server/server.js"]
     Guest["Guest's server/track.js"] -- counts only --> Server
-    Server <--> Save["save.json"]
+    Server <--> Save["save.db"]
     Browser["client/app.js"] -- "POST /api" --> Server
     Shared["shared/ rules"] --- Server
     Shared --- Browser
@@ -50,7 +50,7 @@ Buttons use `data-do="action"` or `data-do="action:value"`, and one click listen
 
 ## The tutorial fight
 
-A player's first solo fight is a tutorial, run by `client/practice.js` inside the page with its own opponent, Beta. `ask()` in `app.js` sends its picks there instead of to the server, so it can't touch score, streaks or achievements. When it is finished or skipped, the browser sends `tutored`, which sets that flag on the player in `save.json`. The offline build keeps the flag in `localStorage`.
+A player's first solo fight is a tutorial, run by `client/practice.js` inside the page with its own opponent, Beta. `ask()` in `app.js` sends its picks there instead of to the server, so it can't touch score, streaks or achievements. When it is finished or skipped, the browser sends `tutored`, which saves that flag on the player. The offline build keeps the flag in `localStorage`.
 
 - **Beta** follows a script for 5 rounds, then plays into the habits it saw in past rounds. It commits first, like every CPU. It starts with less HP, and leaves after `LIMIT` rounds, so careless play still wins. `tutorial.test.js` checks how often.
 - **Tips** come from `tipFor()`, which looks at the fight on screen and returns the text and the `data-do` of the button to highlight. Tips go in `#coach`, a speech bubble over the arena. In the guided rounds the tip has `only` set: `tutorial.js` switches off every other choice, `allows()` does the same for the keyboard, and `#spot` dims the rest of the page around the button. Skipping always works. Numbers in the text come from `RULES`.
@@ -66,7 +66,7 @@ After changing a rule or an agent's damage, run the tests: they check that the g
 
 `server/tracker.js` checks the three tools' logs every 2 seconds and reports `{tool, day, night, prompts, tokens}`. Prompt text is read only to decide whether a line is a real prompt.
 
-- **Host:** `db.trackedAt` stores when tracking last saved, so the next start catches up on what happened in between.
+- **Host:** `trackedAt` in the database stores when tracking last saved, so the next start catches up on what happened in between.
 - **Guests:** `server/track.js` sends the same reports with the guest's pairing key, and also catches up on its next start. The first run counts from now on.
   - **Position:** `server/position.js` keeps one file per pairing key in `~/.battle-agents` (or `BATTLE_AGENTS_HOME`), named by a hash of the key. It holds the byte each log was read up to and the reports the host hasn't confirmed. Both are saved in one write, before anything is sent, so a crash can't lose or repeat work. Byte offsets are used because rows can share a timestamp or be logged late; time only decides for logs the file doesn't list.
   - **Resending:** each batch of up to 20 reports carries `from` (a random id for this tracker) and `batch` (a random id). The host keeps the last batch of each tracker in the player's `batches`, and only confirms one it has already counted.
@@ -77,13 +77,15 @@ After changing a rule or an agent's damage, run the tests: they check that the g
 
 These log formats are undocumented and can change without notice. If a count stops moving, compare a recent log's field names with what the parser expects. Tests should copy the real structure with made-up text: Antigravity prompts once went uncounted because the tests used `source: "USER"` while real logs say `USER_EXPLICIT`.
 
-## The save file
+## The database
 
-`save.json` is `{version, host, trackedAt, users}`. `users` maps a private 32-character key to a player; `host` is the key of whoever plays on the server's own computer.
+`save.db` is an SQLite database, and `server/store.js` is the only file that touches it. `players` has one row per player: name, title, score, wins and pairing key (`tracker`) have their own columns, and `data` holds the rest as JSON. `meta` holds the few single values, such as which player is the host.
 
 A player has a name, title, score, streaks, `tutored` (has had the tutorial), a `tracker` pairing key, `batches` (the last batch counted from each guest tracker), `progress` (raw counts) and `earned` (achievement id to time). Unlocked agents are never stored. `owned()` works them out from `earned`.
 
-`server/save.js` repairs damaged fields when loading and refuses files it can't read. If you change the format, raise `VERSION`, upgrade old files, copy the original aside first and add a test.
+Change a player only inside `store.update(id, fn)`, which reads the row, lets `fn` change it and writes it back. Don't keep a player from before another update and save it afterwards: that undoes the other change.
+
+Before the database, players were kept in `save.json`. On the first start the store copies one that sits beside the database, through `server/save.js`, which repairs damaged fields, upgrades version 1 files and refuses files it can't read. The old file is never changed. If you change the format, raise `SCHEMA`, upgrade older databases and add a test.
 
 ## Recipes
 
@@ -91,7 +93,7 @@ A player has a name, title, score, streaks, `tutored` (has had the tutorial), a 
 
 **Change a rule.** Its number is probably in `RULES` in `shared/fight.js`. Try it in the tuning lab first. Anything that depends on which agent is fighting belongs in `resolve()`.
 
-**Add an achievement.** Add it in `shared/achievements.js` with an id, a goal and a function that reads `progress`. It then appears on the Progress page. If it needs a new count, add it to `newProgress()` and to `cleanUser()` in `server/save.js`, which drops fields it doesn't know. Update the totals in `shared/achievements.test.js` and the README. Never rename an id: saves refer to it.
+**Add an achievement.** Add it in `shared/achievements.js` with an id, a goal and a function that reads `progress`. It then appears on the Progress page. If it needs a new count, add it to `newProgress()`, to `cleanUser()` in `server/save.js`, which drops fields it doesn't know, and to the players already in the database. Update the totals in `shared/achievements.test.js` and the README. Never rename an id: saves refer to it.
 
 **Change a sound.** Edit its `draw` in `client/audio/effects.js` (or `element-audio.js` for an element's attacks), or the melody in `client/audio/music.js`, then listen with `npm run build:sound`. `loud` sets how loud it is next to the others. Mark something `tune` if it should wait for the tune before it and turn the music down.
 
