@@ -395,11 +395,10 @@ export function createVfx(sceneEl) {
     })
   }
 
-  function queueImpactPopups(targetX, targetY, { dmg = 0, blocked, eff }) {
+  function queueImpactPopups(targetX, targetY, { dmg = 0, blocked, smash }) {
     if (blocked) spawnPopup('BLOCKED!', targetX, targetY - 26, '#ade9ff', dmg > 0 ? 1 : 2, 0)
-    if (eff === 'super') spawnPopup('SUPER!', targetX, targetY - (blocked ? 36 : 26), '#ffda53', 1, 0, '#ffffff')
-    else if (eff === 'resist') spawnPopup('RESIST', targetX, targetY - (blocked ? 36 : 26), '#98d4ef', 1, 0)
-    if (dmg > 0) spawnPopup(`-${dmg}`, targetX, targetY - 16, eff === 'super' ? '#ffe466' : eff === 'resist' ? '#c4f0fc' : '#fffef4', 2, 0)
+    if (smash) spawnPopup('SMASH!', targetX, targetY - 26, '#ffda53', 1, 0, '#ffffff')
+    if (dmg > 0) spawnPopup(`-${dmg}`, targetX, targetY - 16, smash ? '#ffe466' : '#fffef4', 2, 0)
   }
 
   // --- Public API ---
@@ -815,9 +814,8 @@ export function createVfx(sceneEl) {
     setMatchup,
     // side did it, so the other side gets the numbers.
     impact(side,ev){
-      const target=PLATFORMS[1-side],own=PLATFORMS[side]
+      const target=PLATFORMS[1-side]
       queueImpactPopups(target.x,target.bodyY,ev)
-      if(ev.heal)spawnPopup('+'+ev.heal,own.x,own.bodyY-16,'#8ee6a8',2,0)
     },
     playVictory,
     playUnlock,

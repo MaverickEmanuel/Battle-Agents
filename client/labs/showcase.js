@@ -1,4 +1,4 @@
-// Entry point for the Attack Lab: every attack, from either side, alone, into a shield or as a Fork.
+// Entry point for the Attack Lab: every attack, from either side, alone or into a shield.
 import {agents,agent,FAMILIES} from '../../shared/agents.js'
 import {demoTurn} from '../art/demo.js'
 import {createArena} from '../art/arena.js'

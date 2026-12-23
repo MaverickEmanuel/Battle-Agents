@@ -7,7 +7,7 @@
 <ol class=steps>
 <li><b>Code as usual</b>Use Claude Code, Codex or Antigravity. The game counts your tokens, prompts and active days.</li>
 <li><b>Unlock agents</b>You start with three. Each of the other 15 has its own achievement, and nothing is random.</li>
-<li><b>Battle</b>Take on the CPU, or challenge a friend on the same Wi-Fi.</li>
+<li><b>Battle</b>Lead a team of three. Both sides pick in secret, so out-guess the CPU, or a friend on the same Wi-Fi.</li>
 </ol>
 <div class="row pitch-title"><h2>18 agents, three families</h2><a href="#agents">See every agent and attack ▸</a></div>
 <div class=families></div>
@@ -18,10 +18,12 @@
 <main class=wrap>
 <div id=arena-view hidden>
 <div class="row title"><h1>Battle Arena</h1><button class=plain data-do="music" id="music">Music off</button><button class=plain data-do="sound" id="sound">Sound on</button><label class="volume">Volume <input id="volume" type="range" min="0" max="100" value="20"><span id="level">20%</span></label></div>
-<section><div class=scene><canvas></canvas><div id=stage></div></div><div id=turn role=status aria-live=polite hidden></div><div id=controls></div></section>
-<div class="row title"><h2>My Agents</h2><span id=count></span><button class=plain data-do="view:agents">See all agents ▸</button></div>
-<div class="row scout"><span id=scout></span><button class=plain data-do="types">Element guide ▸</button></div><div id=cards></div>
-</div>
+<section><div class=scene><canvas></canvas><div id=stage></div><div id=reveal hidden></div><div id=stand hidden>Last stand!</div><div id=picker hidden></div></div><div id=turn role=status aria-live=polite hidden></div><div id=clock role=timer hidden></div><div id=teams class=teams></div><div id=controls></div></section>
+<div id=history></div>
+<div id=lobby>
+<div class="row title"><h2>Choose your team</h2><span id=count></span><button class=plain data-do="view:agents">See all agents ▸</button></div>
+<div class="row scout"><div class=tabs id=tabs role=group aria-label="Which team to choose"></div><button class=plain data-do="rules">How fights work ▸</button></div><p id=scout></p><div id=cards></div>
+</div></div>
 <div id=agents-view hidden>
 <div class="row title"><h1>Agents</h1><span class="pill dex-count"></span></div>
 <div class=dex>

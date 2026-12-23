@@ -4,8 +4,9 @@ import os from 'node:os'
 import {randomBytes} from 'node:crypto'
 import {join,extname,resolve} from 'node:path'
 import {award,hasAgent,recordReport,recordWin,validReport} from '../shared/achievements.js'
-import {newPlayer,startTurns,strike,switchAgent} from "../shared/turns.js"
-import {chooseCpuMove,pickSoloOpponent} from '../shared/cpu.js'
+import {isTeam} from '../shared/fight.js'
+import {knockoutsBy,lockIn,movesOf,newMatch,randomPick,viewFor} from '../shared/match.js'
+import {chooseCpu,cpuTeam,isLevel} from '../shared/cpu.js'
 import {watchUsage} from './tracker.js'
 import {id,loadSave,newUser,validName,writeSave} from './save.js'
 const root=resolve(import.meta.dirname,'..')
@@ -35,33 +36,63 @@ const host=profile(db.host)
 const rooms=new Map(), active=new Map()
 const check=(ok,msg)=>{if(!ok)throw Error(msg)}
 const url='http://'+(Object.entries(os.networkInterfaces()).sort(([a],[b])=>Number(b.startsWith('en'))-Number(a.startsWith('en'))).flatMap(([,list])=>list).find(n=>n.family==='IPv4'&&!n.internal)?.address||'localhost')+':'+port
+// Wi-Fi picks have a time limit. It starts once both pages have shown the last round, or after SHOW at the latest.
+// LATE allows for a pick already on its way.
+const PICK=20000,SHOW=15000,LATE=1000
 function finish(g,w){
  g.winner=w
- const u=db.users[g.p[w]?.key]
+ const u=db.users[g.keys[w]]
  if(u){
   u.score+=g.solo?10:30;u.wins++;u.streak++
   u.bestStreak=Math.max(u.bestStreak,u.streak)
-  recordWin(u,{solo:g.solo,difficulty:g.difficulty,foe:g.p[1-w].a,used:g.p[w].used})
+  recordWin(u,{solo:g.solo,difficulty:g.difficulty,foes:g.p[1-w].team.map(a=>a.id),knockouts:knockoutsBy(g,w)})
   award(u)
  }
- const loser=w===0||w===1?db.users[g.p[1-w]?.key]:null
+ const loser=w===0||w===1?db.users[g.keys[1-w]]:null
  if(loser)loser.streak=0
  if(u||loser)save()
  rooms.delete(g.code)
 }
-const player=(key,a)=>({...newPlayer(key,a),used:[a]})
 function newCode(){
  let code
  do{code=randomBytes(3).toString('hex').toUpperCase()}while(rooms.has(code))
  return code
 }
-const level=(d,other='rival')=>['spar','rival','boss'].includes(d)?d:other
-function soloGame(key,u,b,a,difficulty){
- return {code:newCode(),p:[player(key,a),player(null,pickSoloOpponent(a,{requestedCpu:b.cpu,streak:u.streak}))],solo:true,difficulty,round:0,log:[]}
+const checkTeam=(u,team)=>{check(isTeam(team)&&team.every(a=>hasAgent(u,a)),'Choose three different agents you have unlocked');return team}
+// Starts the next round. The CPU commits straight away, before the player has chosen.
+function openRound(g){
+ if(g.solo)lockIn(g,1,chooseCpu(g,1,movesOf(g,0),{level:g.difficulty}))
+ else Object.assign(g,{seen:[false,false],deadline:Date.now()+SHOW+PICK})
+}
+function afterPick(g,revealed){
+ if(!revealed)return
+ if(g.winner!=null)finish(g,g.winner)
+ else openRound(g)
+}
+function soloGame(key,u,team,b,difficulty){
+ const g={...newMatch([team,cpuTeam(b.cpu,u.progress.cpuWins,team)]),code:newCode(),keys:[key,null],solo:true,difficulty}
+ openRound(g)
+ return g
+}
+// The first miss plays a random move. A second in a row forfeits.
+function runOut(g){
+ const late=[0,1].filter(s=>!g.picks[s]),out=late.filter(s=>g.missed[s])
+ if(out.length){g.ended='time';return finish(g,out.length===2?2:1-out[0])}
+ let revealed=false
+ for(const s of late){g.missed[s]=true;revealed=lockIn(g,s,randomPick(g,s),{auto:true})}
+ afterPick(g,revealed)
 }
 function api(key,b){
  const u=profile(key)
- let g=active.get(key),i=g?.p.findIndex(x=>x.key===key)
+ let g=active.get(key),i=g?.keys.indexOf(key)
+ const fighting=()=>g?.p.length===2&&g.winner==null
+ if(fighting()&&!g.solo){
+  if(b.seen===g.code+':'+g.round&&!g.seen[i]){
+   g.seen[i]=true
+   if(g.seen[1-i])g.deadline=Math.min(g.deadline,Date.now()+PICK)
+  }
+  if(Date.now()>=g.deadline+LATE)runOut(g)
+ }
  if(b.act==='name'){
  check(validName(b.name),'Use 2–16 letters, numbers, _ or -')
  check(!b.title||u.earned[b.title],'Title not earned yet')
@@ -69,56 +100,48 @@ function api(key,b){
  }
  if(b.act==='leave'&&g){
  check(!b.code||g.code===b.code,'Room changed')
- if(g.winner==null&&g.p.length===2)finish(g,1-i)
+ if(fighting()){g.ended='left';finish(g,1-i)}
  if(rooms.get(g.code)===g)rooms.delete(g.code)
  active.delete(key);g=null
  }
  if(b.act==='rematch'&&g&&g.solo&&g.winner!=null){
-  g=soloGame(key,u,b,hasAgent(u,b.a)?b.a:g.p[0].a,level(b.difficulty,g.difficulty))
+  g=soloGame(key,u,checkTeam(u,b.team??g.p[0].team.map(a=>a.id)),b,isLevel(b.difficulty)?b.difficulty:g.difficulty)
   i=0;active.set(key,g)
  }
  if(['solo','create','join'].includes(b.act)){
- check(!g,'Leave your current duel first')
- check(hasAgent(u,b.a),'Agent not unlocked yet')
+ check(!g,'Leave your current fight first')
+ const team=checkTeam(u,b.team)
  if(b.act==='join'){
  g=rooms.get(b.code)
  check(g?.p.length===1,'Room unavailable')
- g.p.push(player(key,b.a));i=1
+ const seat=newMatch([g.p[0].team.map(a=>a.id),team])
+ Object.assign(g,seat,{keys:[g.keys[0],key]});i=1
+ openRound(g)
  }else{
  i=0
- if(b.act==='solo')g=soloGame(key,u,b,b.a,level(b.difficulty))
+ if(b.act==='solo')g=soloGame(key,u,team,b,isLevel(b.difficulty)?b.difficulty:'rival')
  else{
-  g={code:newCode(),p:[player(key,b.a)],solo:false,round:0,log:[]}
+  g={...newMatch([team]),code:newCode(),keys:[key],solo:false,missed:[false,false]}
   rooms.set(g.code,g)
  }
  }
  active.set(key,g)
  }
- if(g&&g.p.length===2&&g.winner==null){
-  startTurns(g)
-  if(g.solo&&g.turn===1){
-   g.cpuAt??=Date.now()+1450
-   if(b.act==='state'&&Date.now()>=g.cpuAt){
-    strike(g,1,chooseCpuMove(g.p[1],g.p[0],{difficulty:g.difficulty}))
-    delete g.cpuAt
-    if(g.winner!=null)finish(g,g.winner)
-   }
-  }
+ if(b.act==='pick'){
+  check(fighting()&&g.code===b.code&&g.round===b.round,'Move unavailable')
+  const revealed=lockIn(g,i,{agent:b.agent,move:b.move})
+  if(!g.solo)g.missed[i]=false
+  afterPick(g,revealed)
  }
- if(b.act==='switch'){
-  check(g&&g.code===b.code&&g.round===b.round&&hasAgent(u,b.a),'Switch unavailable')
-  switchAgent(g,i,b.a)
-  g.p[i].used.push(b.a)
- }
- if(b.act==='attack'){
-  check(g&&g.code===b.code&&g.round===b.round&&g.turn===i,'Move unavailable')
-  strike(g,i,b.m)
-  if(g.winner!=null)finish(g,g.winner)
-  // Thinking time only. The page asks for the CPU's move after it has finished playing this one.
-  else if(g.solo)g.cpuAt=Date.now()+600
- }
- const openRooms=[...rooms.values()].filter(r=>r.p.length===1&&r.p[0].key!==key).map(r=>({code:r.code,host:profile(r.p[0].key).name,title:profile(r.p[0].key).title,agent:r.p[0].a}))
- return {url,me:u,local:key===db.host,openRooms,board:Object.values(db.users).filter(x=>x===u||x.wins).sort((a,b)=>b.score-a.score).map(({name,wins,score,title})=>({name,wins,score,title})),game:g&&{...g,i,p:g.p.map(({key,...x})=>({...x,name:key?profile(key).name:'CPU',title:key?profile(key).title:''}))}}
+ const openRooms=[...rooms.values()].filter(r=>r.p.length===1&&r.keys[0]!==key).map(r=>({code:r.code,host:profile(r.keys[0]).name,title:profile(r.keys[0]).title}))
+ const board=Object.values(db.users).filter(x=>x===u||x.wins).sort((a,b)=>b.score-a.score).map(({name,wins,score,title})=>({name,wins,score,title}))
+ return {url,me:u,local:key===db.host,openRooms,board,game:g?gameFor(g,i):undefined,...(fighting()&&!g.solo&&{left:Math.max(0,g.deadline-Date.now())})}
+}
+// Everything one player may see of a fight. Never the other side's pick, and never anyone's key.
+function gameFor(g,i){
+ const view=viewFor(g,i)
+ return {...view,code:g.code,solo:g.solo,difficulty:g.difficulty,ended:g.ended,
+  p:view.p.map((p,s)=>{const k=g.keys[i?1-s:s];return {...p,name:k?profile(k).name:'CPU',title:k?profile(k).title:''}})}
 }
 http.createServer(async(req,res)=>{
  try{

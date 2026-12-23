@@ -22,7 +22,7 @@
   <a href="#-quick-start">Quick Start</a> •
   <a href="#-unlocking-agents">Unlocking</a> •
   <a href="#-meet-the-18-agents">Roster</a> •
-  <a href="#-tactical-combat--elemental-web">Combat</a> •
+  <a href="#-team-fights">Combat</a> •
   <a href="#-zero-dependency-craft--built-in-labs">Dev Labs</a> •
   <a href="#-behind-the-scenes">AI Swarm Story</a>
 </p>
@@ -31,14 +31,14 @@
 
 ---
 
-**Battle Agents** is a zero-dependency retro pixel-art battler built for developers who live in AI coding agents. Its 18 fighters come in three families: **Claude**, **Codex** and **Antigravity**. While the local server runs, the work you do in Claude Code, Codex and Antigravity unlocks that tool's fighters. Then take them against a three-level CPU, or friends on your Wi-Fi.
+**Battle Agents** is a zero-dependency retro pixel-art battler built for developers who live in AI coding agents. Its 18 fighters come in three families: **Claude**, **Codex** and **Antigravity**. While the local server runs, the work you do in Claude Code, Codex and Antigravity unlocks that tool's fighters. Then lead a team of three against a three-level CPU, or friends on your Wi-Fi.
 
 ## 🎬 In Action
 
 <div align="center">
-  <img src="assets/battle-demo.gif" alt="A duel: Barista blocks Astronomer's Black Hole behind a steam shield, then Forks it back" width="84%" />
+  <img src="assets/battle-demo.gif" alt="Barista blocks Astronomer's Black Hole behind a steam shield" width="84%" />
   <br />
-  <sub><em>Barista blocks Astronomer's Black Hole, hits back, then Forks it. All 54 attacks are drawn by hand, pixel by pixel.</em></sub>
+  <sub><em>Barista blocks Astronomer's Black Hole and hits back. All 54 attacks are drawn by hand, pixel by pixel.</em></sub>
 </div>
 
 <br />
@@ -48,19 +48,19 @@
     <td width="50%" align="center">
       <img src="assets/screenshot-lobby.png" alt="Battle Agents lobby with the arena and the agents you own" width="100%" />
       <br />
-      <sub><strong>Battle Arena &amp; Roster</strong> — Pick your fighter, check the matchup and choose an opponent.</sub>
+      <sub><strong>Battle Arena &amp; Roster</strong> — Choose your team of three and who to fight.</sub>
     </td>
     <td width="50%" align="center">
-      <img src="assets/screenshot-battle.png" alt="A battle in progress with a Fork ready to use" width="100%" />
+      <img src="assets/screenshot-battle.png" alt="A 3v3 fight in progress" width="100%" />
       <br />
-      <sub><strong>Live Tactical HUD</strong> — Damage previews, shields, recharge timers, one switch per duel, and a Fork ready to fire.</sub>
+      <sub><strong>Team Fights</strong> — Secret picks, both teams' health and context, and every past round to read your rival by.</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
       <img src="assets/screenshot-agents.png" alt="The Agents page playing Scientist's Chain Reaction" width="100%" />
       <br />
-      <sub><strong>Agents</strong> — See all 18, locked or not. Play any attack on its own, into a shield or as a Fork.</sub>
+      <sub><strong>Agents</strong> — See all 18, locked or not. Play any attack on its own or into a shield.</sub>
     </td>
     <td width="50%" align="center">
       <img src="assets/screenshot-landing.png" alt="The landing page with two agents battling behind the Play button" width="100%" />
@@ -118,7 +118,7 @@ There are no random drops. Each agent has one achievement, and it only counts wo
 | Use 25M tokens | Headphones | Gamer | Boombox |
 | Use the tool on 7 different days | Detective | Night-shift | Probe |
 | Use 100M tokens | Hard-hat | Janitor | Gardener |
-| Win the Gauntlet: beat a CPU of all 6 elements on Rival or Boss, using only that family | Rocket | Courier | Pilot |
+| Win the Gauntlet: knock out all 6 elements with that family's agents, in fights you win on Rival or Boss | Rocket | Courier | Pilot |
 | Use 300M tokens | Scholar | Scientist | Matcha |
 
 Another 22 achievements cover total tokens, habits and battles. Wear any of them as a title in Wi-Fi rooms. The **Progress** page tracks all 37.
@@ -145,106 +145,83 @@ Every agent is placed pixel by pixel on a **40×40 grid**, with an idle loop and
 
 ### Claude
 
-| | Agent | Element | SPD | Moves | How to unlock |
-| :---: | :--- | :--- | :---: | :--- | :--- |
-| <img src="assets/sprites/clawd/barista.png" alt="Barista" width="64" /> | **Barista** | ☕ Caffeinated | `88` | Espresso Shot · Boil Over · Steam Screen | **Starter** |
-| <img src="assets/sprites/clawd/headphones.png" alt="Headphones" width="64" /> | **Headphones** | 🎧 Focus | `58` | Sharp Note · Bass Drop · Noise Cancelling | Use 25M tokens in Claude Code |
-| <img src="assets/sprites/clawd/detective.png" alt="Detective" width="64" /> | **Detective** | 🐛 Debug | `64` | Close Inspection · Burning Clue · Undercover | Use Claude Code on 7 different days |
-| <img src="assets/sprites/clawd/hardhat.png" alt="Hard-hat" width="64" /> | **Hard-hat** | 🧹 Refactor | `42` | Wrench Toss · Wrecking Ball · Brick Up | Use 100M tokens in Claude Code |
-| <img src="assets/sprites/clawd/rocket.png" alt="Rocket" width="64" /> | **Rocket** | 🚀 Ship | `80` | Booster Bump · Twin Launch · Retro Burn | Beat a CPU of all 6 elements on Rival or Boss, using only Claude fighters. Needs one Claude Code prompt |
-| <img src="assets/sprites/clawd/scholar.png" alt="Scholar" width="64" /> | **Scholar** | 🔬 Research | `46` | Paper Cut · Heavy Reading · Hardcover | Use 300M tokens in Claude Code |
+| | Agent | Element | Moves | How to unlock |
+| :---: | :--- | :--- | :--- | :--- |
+| <img src="assets/sprites/clawd/barista.png" alt="Barista" width="64" /> | **Barista** | ☕ Caffeinated | Espresso Shot · Boil Over · Steam Screen | **Starter** |
+| <img src="assets/sprites/clawd/headphones.png" alt="Headphones" width="64" /> | **Headphones** | 🎧 Focus | Sharp Note · Bass Drop · Noise Cancelling | Use 25M tokens in Claude Code |
+| <img src="assets/sprites/clawd/detective.png" alt="Detective" width="64" /> | **Detective** | 🐛 Debug | Close Inspection · Burning Clue · Undercover | Use Claude Code on 7 different days |
+| <img src="assets/sprites/clawd/hardhat.png" alt="Hard-hat" width="64" /> | **Hard-hat** | 🧹 Refactor | Wrench Toss · Wrecking Ball · Brick Up | Use 100M tokens in Claude Code |
+| <img src="assets/sprites/clawd/rocket.png" alt="Rocket" width="64" /> | **Rocket** | 🚀 Ship | Booster Bump · Twin Launch · Retro Burn | Knock out all 6 elements with Claude agents, in fights you win on Rival or Boss. Needs one Claude Code prompt |
+| <img src="assets/sprites/clawd/scholar.png" alt="Scholar" width="64" /> | **Scholar** | 🔬 Research | Paper Cut · Heavy Reading · Hardcover | Use 300M tokens in Claude Code |
 
 ### Codex
 
-| | Agent | Element | SPD | Moves | How to unlock |
-| :---: | :--- | :--- | :---: | :--- | :--- |
-| <img src="assets/sprites/codex/tracer.png" alt="Tracer" width="64" /> | **Tracer** | 🐛 Debug | `62` | Breakpoint · Bug Swarm · High Beam | **Starter** |
-| <img src="assets/sprites/codex/gamer.png" alt="Gamer" width="64" /> | **Gamer** | 🎧 Focus | `72` | Rapid Fire · Block Drop · Pause | Use 25M tokens in Codex |
-| <img src="assets/sprites/codex/nightshift.png" alt="Night-shift" width="64" /> | **Night-shift** | ☕ Caffeinated | `90` | Kick the Can · Caffeine Rush · Family Size | Use Codex on 7 different days |
-| <img src="assets/sprites/codex/janitor.png" alt="Janitor" width="64" /> | **Janitor** | 🧹 Refactor | `48` | Dust Bunny · Twister · Wet Floor | Use 100M tokens in Codex |
-| <img src="assets/sprites/codex/courier.png" alt="Courier" width="64" /> | **Courier** | 🚀 Ship | `76` | Surprise Package · Special Delivery · Return to Sender | Beat a CPU of all 6 elements on Rival or Boss, using only Codex fighters. Needs one Codex prompt |
-| <img src="assets/sprites/codex/scientist.png" alt="Scientist" width="64" /> | **Scientist** | 🔬 Research | `50` | Bubble Trouble · Chain Reaction · Crystal Growth | Use 300M tokens in Codex |
+| | Agent | Element | Moves | How to unlock |
+| :---: | :--- | :--- | :--- | :--- |
+| <img src="assets/sprites/codex/tracer.png" alt="Tracer" width="64" /> | **Tracer** | 🐛 Debug | Breakpoint · Bug Swarm · High Beam | **Starter** |
+| <img src="assets/sprites/codex/gamer.png" alt="Gamer" width="64" /> | **Gamer** | 🎧 Focus | Rapid Fire · Block Drop · Pause | Use 25M tokens in Codex |
+| <img src="assets/sprites/codex/nightshift.png" alt="Night-shift" width="64" /> | **Night-shift** | ☕ Caffeinated | Kick the Can · Caffeine Rush · Family Size | Use Codex on 7 different days |
+| <img src="assets/sprites/codex/janitor.png" alt="Janitor" width="64" /> | **Janitor** | 🧹 Refactor | Dust Bunny · Twister · Wet Floor | Use 100M tokens in Codex |
+| <img src="assets/sprites/codex/courier.png" alt="Courier" width="64" /> | **Courier** | 🚀 Ship | Surprise Package · Special Delivery · Return to Sender | Knock out all 6 elements with Codex agents, in fights you win on Rival or Boss. Needs one Codex prompt |
+| <img src="assets/sprites/codex/scientist.png" alt="Scientist" width="64" /> | **Scientist** | 🔬 Research | Bubble Trouble · Chain Reaction · Crystal Growth | Use 300M tokens in Codex |
 
 ### Antigravity
 
-| | Agent | Element | SPD | Moves | How to unlock |
-| :---: | :--- | :--- | :---: | :--- | :--- |
-| <img src="assets/sprites/spark/astronomer.png" alt="Astronomer" width="64" /> | **Astronomer** | 🔬 Research | `66` | Home Run · Black Hole · Moon Phase | **Starter** |
-| <img src="assets/sprites/spark/boombox.png" alt="Boombox" width="64" /> | **Boombox** | 🎧 Focus | `78` | Eject · Max Volume · Disco Ball | Use 25M tokens in Antigravity |
-| <img src="assets/sprites/spark/probe.png" alt="Probe" width="64" /> | **Probe** | 🐛 Debug | `84` | Target Lock · Orbital Strike · Decoy | Use Antigravity on 7 different days |
-| <img src="assets/sprites/spark/gardener.png" alt="Gardener" width="64" /> | **Gardener** | 🧹 Refactor | `56` | Quick Trim · Flytrap · Sunflower | Use 100M tokens in Antigravity |
-| <img src="assets/sprites/spark/pilot.png" alt="Pilot" width="64" /> | **Pilot** | 🚀 Ship | `96` | Corkscrew · Bombs Away · Loop the Loop | Beat a CPU of all 6 elements on Rival or Boss, using only Antigravity fighters. Needs one Antigravity prompt |
-| <img src="assets/sprites/spark/matcha.png" alt="Matcha" width="64" /> | **Matcha** | ☕ Caffeinated | `94` | Whisk Fling · Tea Time · Singing Bowl | Use 300M tokens in Antigravity |
+| | Agent | Element | Moves | How to unlock |
+| :---: | :--- | :--- | :--- | :--- |
+| <img src="assets/sprites/spark/astronomer.png" alt="Astronomer" width="64" /> | **Astronomer** | 🔬 Research | Home Run · Black Hole · Moon Phase | **Starter** |
+| <img src="assets/sprites/spark/boombox.png" alt="Boombox" width="64" /> | **Boombox** | 🎧 Focus | Eject · Max Volume · Disco Ball | Use 25M tokens in Antigravity |
+| <img src="assets/sprites/spark/probe.png" alt="Probe" width="64" /> | **Probe** | 🐛 Debug | Target Lock · Orbital Strike · Decoy | Use Antigravity on 7 different days |
+| <img src="assets/sprites/spark/gardener.png" alt="Gardener" width="64" /> | **Gardener** | 🧹 Refactor | Quick Trim · Flytrap · Sunflower | Use 100M tokens in Antigravity |
+| <img src="assets/sprites/spark/pilot.png" alt="Pilot" width="64" /> | **Pilot** | 🚀 Ship | Corkscrew · Bombs Away · Loop the Loop | Knock out all 6 elements with Antigravity agents, in fights you win on Rival or Boss. Needs one Antigravity prompt |
+| <img src="assets/sprites/spark/matcha.png" alt="Matcha" width="64" /> | **Matcha** | ☕ Caffeinated | Whisk Fling · Tea Time · Singing Bowl | Use 300M tokens in Antigravity |
 
 <details>
 <summary><strong>📊 Full Move Table</strong> (click to expand)</summary>
 
 <br />
 
-Everyone starts at **100 HP**. Quick attacks never need to recharge.
+Everyone has **60 HP**. A quick does 1.25x its damage into a shield.
 
-| Agent | Quick | Power (damage / recharge) | Shield (block / hit back / recharge) |
+| Agent | Quick | Power | Shield (hits back for) |
 | :--- | :--- | :--- | :--- |
-| **Barista** | Espresso Shot (`16`) | Boil Over (`32` / `2t`) | Steam Screen (`26` / `13` / `2t`) |
-| **Headphones** | Sharp Note (`17`) | Bass Drop (`38` / `2t`) | Noise Cancelling (`26` / `10` / `2t`) |
-| **Detective** | Close Inspection (`20`) | Burning Clue (`32` / `2t`) | Undercover (`26` / `14` / `2t`) |
-| **Hard-hat** | Wrench Toss (`21`) | Wrecking Ball (`39` / `2t`) | Brick Up (`30` / `16` / `2t`) |
-| **Rocket** | Booster Bump (`15`) | Twin Launch (`42` / `3t`) | Retro Burn (`15` / `8` / `2t`) |
-| **Scholar** | Paper Cut (`18`) | Heavy Reading (`38` / `2t`) | Hardcover (`26` / `17` / `2t`) |
-| **Tracer** | Breakpoint (`19`) | Bug Swarm (`41` / `3t`) | High Beam (`26` / `10` / `2t`) |
-| **Gamer** | Rapid Fire (`17`) | Block Drop (`41` / `3t`) | Pause (`26` / `8` / `2t`) |
-| **Night-shift** | Kick the Can (`15`) | Caffeine Rush (`37` / `3t`) | Family Size (`26` / `8` / `2t`) |
-| **Janitor** | Dust Bunny (`21`) | Twister (`44` / `3t`) | Wet Floor (`30` / `14` / `2t`) |
-| **Courier** | Surprise Package (`14`) | Special Delivery (`46` / `3t`) | Return to Sender (`15` / `5` / `2t`) |
-| **Scientist** | Bubble Trouble (`19`) | Chain Reaction (`40` / `3t`) | Crystal Growth (`26` / `13` / `2t`) |
-| **Astronomer** | Home Run (`18`) | Black Hole (`31` / `2t`) | Moon Phase (`26` / `12` / `2t`) |
-| **Boombox** | Eject (`18`) | Max Volume (`35` / `2t`) | Disco Ball (`26` / `10` / `2t`) |
-| **Probe** | Target Lock (`20`) | Orbital Strike (`32` / `2t`) | Decoy (`26` / `7` / `2t`) |
-| **Gardener** | Quick Trim (`21`) | Flytrap (`37` / `2t`) | Sunflower (`30` / `12` / `2t`) |
-| **Pilot** | Corkscrew (`13`) | Bombs Away (`41` / `3t`) | Loop the Loop (`15` / `5` / `2t`) |
-| **Matcha** | Whisk Fling (`19`) | Tea Time (`31` / `2t`) | Singing Bowl (`26` / `10` / `2t`) |
+| **Barista** | Espresso Shot (`16`) | Boil Over (`32`) | Steam Screen (`13`) |
+| **Headphones** | Sharp Note (`17`) | Bass Drop (`38`) | Noise Cancelling (`10`) |
+| **Detective** | Close Inspection (`20`) | Burning Clue (`32`) | Undercover (`14`) |
+| **Hard-hat** | Wrench Toss (`21`) | Wrecking Ball (`39`) | Brick Up (`16`) |
+| **Rocket** | Booster Bump (`15`) | Twin Launch (`42`) | Retro Burn (`8`) |
+| **Scholar** | Paper Cut (`18`) | Heavy Reading (`38`) | Hardcover (`17`) |
+| **Tracer** | Breakpoint (`19`) | Bug Swarm (`41`) | High Beam (`10`) |
+| **Gamer** | Rapid Fire (`17`) | Block Drop (`41`) | Pause (`8`) |
+| **Night-shift** | Kick the Can (`15`) | Caffeine Rush (`37`) | Family Size (`8`) |
+| **Janitor** | Dust Bunny (`21`) | Twister (`44`) | Wet Floor (`14`) |
+| **Courier** | Surprise Package (`14`) | Special Delivery (`46`) | Return to Sender (`5`) |
+| **Scientist** | Bubble Trouble (`19`) | Chain Reaction (`40`) | Crystal Growth (`13`) |
+| **Astronomer** | Home Run (`18`) | Black Hole (`31`) | Moon Phase (`12`) |
+| **Boombox** | Eject (`18`) | Max Volume (`35`) | Disco Ball (`10`) |
+| **Probe** | Target Lock (`20`) | Orbital Strike (`32`) | Decoy (`7`) |
+| **Gardener** | Quick Trim (`21`) | Flytrap (`37`) | Sunflower (`12`) |
+| **Pilot** | Corkscrew (`13`) | Bombs Away (`41`) | Loop the Loop (`5`) |
+| **Matcha** | Whisk Fling (`19`) | Tea Time (`31`) | Singing Bowl (`10`) |
 
 </details>
 
 ---
 
-## ⚔️ Tactical Combat & Elemental Web
+## ⚔️ Team Fights
 
-- **⚡ Speed opens, turns alternate:** Higher `SPD` goes first (ties go to the host). A knockout ends the match on the spot, and after 40 turns the higher HP wins.
-- **🛡️ Shields hit back:** Raising a shield takes your turn and does no damage. It stays up until something hits it, blocks part of that hit, then hits back.
-- **👻 Fork:** Block a power attack and you can Fork it on your next turn. A ghost of the agent you blocked steps out and performs its own power move, with its original element.
-- **🔄 One free switch per duel:** Swap to any agent you own to fix a bad matchup. Your HP, shield, recharge and turn carry over.
-- **🤖 Three CPU levels:** `Spar` makes beginner mistakes, `Rival` reads two turns ahead and `Boss` reads four. The Gauntlet Ladder brings a new element every fight.
-- **⌨️ Keyboard:** `1`, `2` and `3` use your moves. `Enter` starts a duel or a rematch. On the Agents page, the arrow keys change agent.
+Each side brings **three agents**. Knock out all three to win.
 
-### Six Elements
+- **🤫 Pick in secret:** Both sides choose a move, then both are revealed together. Neither side can see the other's pick early, not even in the network traffic.
+- **⚡ Power beats Quick, Quick beats Shield, Shield beats Power.** A losing move does nothing. A quick smashes a shield for 25% more damage, and a shield that stops a power hits back. The same attack from both sides lands on both.
+- **🧠 Context:** Each agent has 4 blocks. Quick fills 1, Power and Shield fill 2, and a round of rest clears 1. A full agent **compacts**: it sits out a round and returns empty, but takes 25% more damage for the rest of the fight. This adds up each time. Your last agent never compacts.
+- **🔄 Change for free:** Your agent stays in until you change it, or it compacts or falls. The other side only finds out at the reveal.
+- **💥 Last stand:** If both attacks land and one knocks an agent out, it still gets its own attack in. If both last agents fall together, the one that had more HP wins.
+- **⏱️ Wi-Fi picks have 20 seconds:** The first miss plays a random move. A second in a row forfeits.
+- **🤖 Three CPU levels:** `Boss` plays a mix that is hard to exploit and learns your habits, `Rival` does the same but picks at random a quarter of the time, and `Spar` picks at random half the time. The ladder brings three elements at a time, or you can choose the CPU's team.
+- **⌨️ Keyboard:** `Q`, `W` and `E` use your moves, `C` opens the Change screen, and `1` to `3` choose an agent. `Enter` starts a fight or a rematch. On the Agents page, `1` to `3` play attacks and the arrow keys change agent.
 
-Attacks do **+10%** against the two elements yours beats, and **−8%** against the two that beat yours. Each element also has its own strength.
-
-| Element | Beats | Own strength |
-| :--- | :--- | :--- |
-| ☕ **Caffeinated** | Focus, Debug | Quick attacks recharge other moves twice as fast. |
-| 🎧 **Focus** | Debug, Ship | The next attack after raising a shield does 30% more. |
-| 🐛 **Debug** | Ship, Research | Hits back with an extra 30% of the damage it blocked. |
-| 🚀 **Ship** | Research, Refactor | Biggest power move in the family, but the shield blocks only 15. |
-| 🔬 **Research** | Refactor, Caffeinated | Gains 2 damage every turn, up to 10. |
-| 🧹 **Refactor** | Caffeinated, Focus | The shield blocks 30 and heals 6 when hit. |
-
-```mermaid
-flowchart LR
-    Caffeinated["☕ Caffeinated"] --> Focus["🎧 Focus"]
-    Caffeinated["☕ Caffeinated"] --> Debug["🐛 Debug"]
-    Focus["🎧 Focus"] --> Debug["🐛 Debug"]
-    Focus["🎧 Focus"] --> Ship["🚀 Ship"]
-    Debug["🐛 Debug"] --> Ship["🚀 Ship"]
-    Debug["🐛 Debug"] --> Research["🔬 Research"]
-    Ship["🚀 Ship"] --> Research["🔬 Research"]
-    Ship["🚀 Ship"] --> Refactor["🧹 Refactor"]
-    Research["🔬 Research"] --> Refactor["🧹 Refactor"]
-    Research["🔬 Research"] --> Caffeinated["☕ Caffeinated"]
-    Refactor["🧹 Refactor"] --> Caffeinated["☕ Caffeinated"]
-    Refactor["🧹 Refactor"] --> Focus["🎧 Focus"]
-```
+Each agent has one of six elements: ☕ Caffeinated, 🎧 Focus, 🐛 Debug, 🚀 Ship, 🔬 Research or 🧹 Refactor. They set its sounds and colours, and count towards the element achievements. They don't change damage.
 
 ---
 
@@ -253,14 +230,15 @@ flowchart LR
 Built entirely from scratch using **Node.js 22 built-ins**, **Vanilla ES Modules**, **Canvas 2D**, and **procedural Web Audio synthesis** — zero frameworks, zero runtime npm packages, no audio files.
 
 - **54 hand-drawn attacks:** Each agent performs its own quick, power and shield moves, drawn on whole screen pixels so they stay sharp.
-- **Procedural 8-Bit Audio Engine** — Lobby and battle music (`music.js`), 27 effects from shield clangs to victory fanfares (`effects.js`) and per-element attack sounds (`element-audio.js`, `coffee-audio.js`), all drawn in code, timed to each launch and hit, with live volume control.
-- **4 Standalone Interactive Labs** — Run `npm run build`, then open any file in `dist/` straight in Chrome to explore the game's craft:
+- **Procedural 8-Bit Audio Engine** — Lobby and battle music (`music.js`), 21 effects from shield clangs to victory fanfares (`effects.js`) and per-element attack sounds (`element-audio.js`, `coffee-audio.js`), all drawn in code, timed to each launch and hit, with live volume control.
+- **5 Standalone Interactive Labs** — Run `npm run build`, then open any file in `dist/` straight in Chrome to explore the game's craft:
 
 | Output (in `dist/`) | What It Does | Build Command |
 | :--- | :--- | :--- |
 | **`battle-agents.html`** | Self-contained offline solo practice with all 18 agents unlocked | `npm run build:game` |
-| **`attack-lab.html`** | Plays all **54 attacks** from either side, into a shield or as a Fork, with a timeline and slow motion | `npm run build:game` |
+| **`attack-lab.html`** | Plays all **54 attacks** from either side, alone or into a shield, with a timeline and slow motion | `npm run build:game` |
 | **`art-review.html`** | Every agent in the arena, side by side | `npm run build:art` |
+| **`team-fights.html`** | The tuning lab: team fights with every number in the rules open to change | `npm run build:team` |
 | **`sound-lab.html`** | Plays every effect, element attack and music loop (also writes `battle-sounds.wav`) | `npm run build:sound` |
 
 `npm run build` makes all of them.
@@ -293,22 +271,23 @@ Battle-Agents/
 │   ├── index.html, style.css, bits.ttf
 │   ├── app.js             # State, the Arena and Progress pages, dialogs and hotkeys
 │   ├── landing.js, agents-page.js, ui.js  # The other two pages, and shared HTML helpers
+│   ├── fight.js           # The fight screen: choosing, the reveal and playing each round
 │   ├── practice.js        # Offline solo engine used by the standalone build
 │   ├── art/               # sheets.js (loads the sprites), arena.js (the two fighters), minis.js (cards), field.js (valley), demo.js (single moves)
 │   ├── audio/             # cues.js (plays everything), effects.js, music.js and *-audio.js (the sounds), synth.js, attack-sounds.js (timing)
 │   ├── fx/                # attacks.js (plays the 54 attacks), vfx.js (ambience, damage numbers, fireworks)
-│   └── labs/              # Entry points for the Attack Lab, Art Review and Sound Lab
+│   └── labs/              # Entry points for the Attack Lab, Art Review, Sound Lab and tuning lab
 ├── server/                # Node-only code
 │   ├── server.js          # HTTP server, rooms and API
 │   ├── save.js            # Loads, repairs and upgrades save.json
 │   ├── tracker.js, antigravity.js  # Counts prompts, tokens and days in the three tools
 │   └── guest.js, track.js # Tracker for Wi-Fi guests
 ├── shared/                # Pure logic imported by both browser and server
-│   ├── agents.js          # The 18 agents: families, elements, moves and stats
-│   ├── turns.js           # Turns, shields, Fork, switching and element strengths
-│   ├── matchups.js        # The six-element chart
+│   ├── agents.js          # The 18 agents: families, elements, moves and damage
+│   ├── fight.js           # The rules of a team fight, one round at a time, and every number in them
+│   ├── match.js           # A whole fight: secret picks, reveals and what each player may see
 │   ├── achievements.js    # The 37 achievements and what they unlock
-│   └── cpu.js             # CPU opponents and the Gauntlet Ladder
+│   └── cpu.js             # CPU opponents and the ladder
 ├── tools/                 # Build scripts (Vite) that write the standalone pages to dist/
 │   └── art/               # Python scripts that draw the sprites
 ├── docs/                  # Architecture, art style guide, and the log of the original build
@@ -332,7 +311,7 @@ Curious how the swarm coordinated? Check out the preserved build log in [`docs/b
 
 ## 🧪 Running Tests
 
-Run the full native Node test suite (covers turns, Fork, switching, achievements, CPU play, attack timing, audio cues, save upgrades, usage tracking and Wi-Fi rooms):
+Run the full native Node test suite (covers the fight rules, secret picks, achievements, CPU play, attack timing, audio cues, save upgrades, usage tracking and Wi-Fi rooms):
 
 ```bash
 npm test

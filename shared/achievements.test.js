@@ -1,7 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {agents,STARTERS} from './agents.js'
-import {TYPES} from './matchups.js'
+import {agents,STARTERS,TYPES} from './agents.js'
 import {achievements,award,hasAgent,longestStreak,newProgress,owned,recordReport,recordWin,unlockFor,validReport} from './achievements.js'
 
 const user=()=>({count:0,streak:0,earned:{},progress:newProgress()})
@@ -60,19 +59,26 @@ test('days, streaks, nights, weekends and using all three tools',()=>{
   assert.equal(rule.value(w.progress),2)
 })
 
-test('the Gauntlet needs all six elements, one family, a real difficulty and the tool',()=>{
-  const u=user(),foe=t=>agents.find(a=>a.type===t).id
-  const win=(t,difficulty,used)=>{u.streak++;recordWin(u,{solo:true,difficulty,foe:foe(t),used})}
-  for(const t of TYPES)win(t,'spar',['tracer'])
-  for(const t of TYPES)win(t,'rival',['tracer','barista'])
+test('element goals count the whole team beaten; the Gauntlet counts knockouts by one family',()=>{
+  const u=user(),of=(f,types)=>types.map(t=>agents.find(a=>a.type===t&&a.family===f).id)
+  const win=(types,difficulty,by)=>{const foes=of('claude',types);u.streak++;recordWin(u,{solo:true,difficulty,foes,knockouts:foes.map((id,i)=>({id,by:by[i%by.length]}))})}
+  const [one,two]=[TYPES.slice(0,3),TYPES.slice(3)]
+  win(one,'spar',['tracer']);win(two,'spar',['tracer'])
   assert.deepEqual(u.progress.gauntlet.codex,[])
-  assert.deepEqual(ids(award(u)),['first-blood','rival-cleared','spar-cleared','unbroken'])
-  for(const t of TYPES)win(t,t==='Ship'?'boss':'rival',['tracer','tracer'])
+  assert.deepEqual(ids(award(u)),['first-blood','spar-cleared'])
+  // Each agent's knockouts count for its own family only.
+  win(one,'rival',['tracer','barista','tracer'])
+  assert.deepEqual(u.progress.gauntlet,{claude:[one[1]],codex:[one[0],one[2]].sort(),antigravity:[]})
+  win(two,'boss',['tracer'])
+  assert.deepEqual(award(u),[])
+  win(one,'rival',['gamer'])
   assert.deepEqual(award(u),[])
   recordReport(u,report('codex','2026-12-01'))
   assert.deepEqual(ids(award(u)),['codex-first','codex-gauntlet'])
   assert(hasAgent(u,'courier'))
-  recordWin(u,{solo:false,foe:'barista',used:['tracer']})
+  win(two,'rival',['tracer'])
+  assert.deepEqual(ids(award(u)),['rival-cleared'])
+  recordWin(u,{solo:false,foes:['barista','tracer','astronomer'],knockouts:[]})
   assert.deepEqual(ids(award(u)),['lan-champion'])
 })
 

@@ -58,125 +58,146 @@ async function start(t) {
   }
   return { get, host: client('127.0.0.1'), client, saved: () => JSON.parse(readFileSync(save)) }
 }
-const attack = (g, m) => ({ code:g.code, round:g.round, m })
-
+const TEAM = ['barista','tracer','astronomer']
+// The first legal pick with a given move: the agent already in, or the next one ready.
+const pick = (g, move) => {
+  const team = g.p[0].team, up = g.up[0], can = a => a.hp > 0 && !a.compacting
+  return { code:g.code, round:g.round, agent:up != null && can(team[up]) ? up : team.findIndex(can), move }
+}
 const report = (tool, tokens, prompts = 1) => ({tool,day:'2026-12-01',night:false,prompts,tokens})
 
-test('solo waits on CPU turns, credits a win once, and allows a faster CPU on rematch', async t => {
+test('solo: the CPU commits first and in secret, and a win counts once', async t => {
   const {host} = await start(t)
-  let now = 10000
-  t.mock.method(Date, 'now', () => now)
   t.mock.method(Math, 'random', () => 0.1)
   assert.equal((await host('state')).local, true)
-  await host('solo',{a:'headphones'},400)
-  await host('solo',{a:0},400)
-  let {game} = await host('solo',{a:'barista',cpu:'detective',difficulty:'spar'})
-  assert.equal(game.turn,0)
-  assert.equal(game.p[1].a,'detective')
+  for (const team of [undefined, 'barista', ['barista','tracer'], ['barista','barista','tracer'], ['barista','tracer','headphones'], ['barista','tracer',0]]) await host('solo',{team},400)
+  const cpu = ['detective','gamer','pilot']
+  let {game} = await host('solo',{team:TEAM,cpu,difficulty:'spar'})
+  assert.deepEqual(game.p[1].team.map(a => a.id), cpu)
+  assert.deepEqual(game.locked, [false,true])
+  assert(!('picks' in game) && game.mine === null)
+  assert(!('left' in await host('state')))
+  await host('solo',{team:TEAM},400)
+  await host('pick',{...pick(game,0),agent:3},400)
+  await host('pick',{...pick(game,0),move:3},400)
+  await host('pick',{...pick(game,0),code:'wrong'},400)
   while (game.winner == null) {
-    assert(game.round < 40)
-    const m = game.p[0].cd[1] ? 0 : 1
-    game = (await host('attack',attack(game,m))).game
-    if (game.winner != null) break
-    assert.equal(game.turn,1)
-    await host('attack',attack(game,0),400)
-    assert(game.cpuAt > now)
-    now = game.cpuAt - 1
-    assert.equal((await host('state')).game.round,game.round)
-    now++
-    const reply = (await host('state')).game
-    assert.equal(reply.round,game.round+1)
-    game = reply
+    const next = (await host('pick',pick(game,1))).game
+    assert.equal(next.round,game.round+1)
+    await host('pick',pick(game,1),400)
+    game = next
   }
-  assert.equal(game.winner,0)
-  await host('attack',attack(game,0),400)
-  const {me} = await host('state')
-  assert.equal(me.score,10)
-  assert.equal(me.wins,1)
-  assert.equal(me.count,0)
-  assert.equal(me.progress.cpuWins,1)
-  assert.deepEqual(me.progress.cleared.spar,['Debug'])
-  assert.deepEqual(Object.keys(me.earned),['first-blood'])
-  const next = (await host('rematch',{a:'tracer',cpu:'pilot'})).game
-  assert.equal(next.turn,1)
+  // Which side wins depends on the CPU's picks, so check both ways of counting.
+  const {me} = await host('state'), won = game.winner === 0
+  assert.deepEqual([me.score,me.wins,me.progress.cpuWins], won ? [10,1,1] : [0,0,0])
+  if (won) assert.deepEqual(me.progress.cleared.spar,['Debug','Focus','Ship'])
+  await host('pick',pick(game,1),400)
+  const next = (await host('rematch',{team:TEAM})).game
   assert.equal(next.round,0)
-  assert(next.cpuAt > now)
-  now = next.cpuAt
-  assert.equal((await host('state')).game.round,1)
-  const after = (await host('leave')).me
-  assert.equal(after.streak,0)
-  assert.equal(after.bestStreak,1)
-  assert.equal(after.score,10)
+  assert.equal(next.difficulty,'spar')
+  assert.equal((await host('leave')).me.streak,0)
 })
 
 const lan = '192.168.1.45'
-test('Wi-Fi room, guest tracking, alternating turns and persistent leaderboard', async t => {
+test('Wi-Fi: guest tracking, secret picks and a leaderboard that is saved', async t => {
   const {host,client,saved} = await start(t)
   const guest = client(lan)
   const local = await host('name',{name:'Host'})
   const visitor = await guest('name',{name:'Guest'})
   assert.equal(visitor.local,false)
-  const {code} = (await host('create',{a:'tracer'})).game
-  await guest('join',{code,a:'headphones'},400)
+  const waiting = (await host('create',{team:TEAM})).game, {code} = waiting
+  assert.equal(waiting.p.length,1)
+  await host('pick',pick(waiting,0),400)
+  const mine = ['headphones','tracer','barista']
+  await guest('join',{code,team:mine},400)
   await guest('track',{token:local.me.tracker,reports:[report('claude',5)]},400)
   const token = visitor.me.tracker
   for (const reports of [undefined,[],[report('claude',-1)],[report('other',1)],Array(21).fill(report('claude',1))]) await guest('track',{token,reports},400)
   await guest('track',{token,n:3},400)
   assert.deepEqual((await guest('track',{token,reports:[report('claude',24e6)]})).earned,['claude-first'])
-  await guest('join',{code,a:'headphones'},400)
+  await guest('join',{code,team:mine},400)
   assert.deepEqual((await guest('track',{token,reports:[report('claude',1e6,2)]})).earned,['claude-25m'])
-  const {me} = await guest('state')
+  const {me,openRooms} = await guest('state')
   assert.equal(me.count,3)
   assert.equal(me.progress.tools.claude.tokens,25e6)
+  assert.deepEqual(openRooms,[{code,host:'Host',title:''}])
   assert.equal((await host('state')).me.count,0)
   await guest('name',{name:'Guest',title:'centurion'},400)
   assert.equal((await guest('name',{name:'Guest',title:'claude-25m'})).me.title,'claude-25m')
-  let {game} = await guest('join',{code,a:'headphones'})
-  assert.equal(game.i,1)
-  assert.equal(game.p[1].title,'claude-25m')
-  assert.equal(game.turn,0)
-  const opening = attack(game,1)
-  await guest('attack',opening,400)
-  await host('attack',{...opening,code:'wrong'},400)
-  game = (await host('attack',opening)).game
-  assert.equal(game.round,1)
-  assert(game.p[1].hp < 100)
-  assert(!('key' in game.p[0]))
-  await host('attack',opening,400)
-  while(game.winner == null) {
-    assert(game.round < 40)
-    const actor = game.turn === 0 ? host : guest
-    const next = (await actor('attack',attack(game,0))).game
-    assert.equal(next.round,game.round+1)
-    assert.equal(next.turn,1-game.turn)
-    game = next
+  let theirs = (await guest('join',{code,team:mine})).game
+  assert.deepEqual(theirs.p.map(p => [p.name,p.title]),[['Guest','claude-25m'],['Host','']])
+  let ours = (await host('state')).game
+  const opening = pick(ours,1)
+  // The guest learns that the host has picked, and nothing about what.
+  assert.deepEqual((await host('pick',opening)).game.mine,{agent:0,move:1,id:'barista'})
+  await host('pick',{...opening,move:2},400)
+  const peek = await guest('state')
+  assert.deepEqual(peek.game.locked,[false,true])
+  assert.equal(peek.game.mine,null)
+  assert.deepEqual(peek.game,{...theirs,locked:[false,true]})
+  assert(!JSON.stringify(peek).includes(saved().host))
+  theirs = (await guest('pick',pick(peek.game,0))).game
+  assert.equal(theirs.round,1)
+  assert.deepEqual(theirs.log[0].picks.map(p => [p.id,p.move]),[['headphones',0],['barista',1]])
+  assert.deepEqual((await host('state')).game.log[0].picks,theirs.log[0].picks.toReversed())
+  while (theirs.winner == null) {
+    ours = (await host('state')).game
+    await host('pick',pick(ours,1))
+    theirs = (await guest('pick',pick(theirs,0))).game
   }
-  await host('attack',attack(game,0),400)
-  const won = game.winner ? guest : host, lost = game.winner ? host : guest
-  await lost('leave')
-  const {board,me:winner} = await won('leave')
-  assert.deepEqual([board[0].score,board[0].wins],[30,1])
+  // Power always beats quick, so the host wins.
+  assert.equal(theirs.winner,1)
+  await guest('leave')
+  const {board,me:winner} = await host('leave')
+  assert.deepEqual([board[0].name,board[0].score,board[0].wins],['Host',30,1])
   assert(winner.earned['lan-champion'])
-  assert.equal(Object.values(saved().users).find(u=>u.name===board[0].name).score,30)
+  assert.equal(Object.values(saved().users).find(u => u.name === 'Host').score,30)
   assert.equal(saved().version,2)
-  await guest('join',{code,a:'barista'},400)
+  await guest('join',{code,team:TEAM},400)
 })
 
-test('room players see the same switch and only the active side can swap once',async t=>{
- const {host,client}=await start(t)
- const guest=client(lan)
- const {code}=(await host('create',{a:'barista'})).game
- await guest('join',{code,a:'tracer'})
- const choice={code,round:0,a:'tracer'}
- await guest('switch',{...choice,a:'barista'},400)
- await host('switch',{...choice,a:'pilot'},400)
- const {game}=await host('switch',choice)
- assert.equal(game.turn,0)
- assert.equal(game.round,0)
- assert.equal((await guest('state')).game.p[0].a,'tracer')
- await host('switch',{...choice,a:'barista'},400)
- const next=await host('attack',attack(game,0))
- assert.equal(next.game.log[0].moveName,'Breakpoint')
+test('Wi-Fi: picks have 20 seconds, one miss plays a random move and a second in a row forfeits', async t => {
+  const {host,client} = await start(t), guest = client(lan)
+  let now = 1e6
+  t.mock.method(Date, 'now', () => now)
+  const {code} = (await host('create',{team:TEAM})).game
+  await guest('join',{code,team:TEAM})
+  // The clock waits for both pages to be ready, but not forever.
+  assert.equal((await host('state')).left,35000)
+  await host('state',{seen:code+':0'})
+  assert.equal((await guest('state',{seen:code+':1'})).left,35000)
+  assert.equal((await guest('state',{seen:code+':0'})).left,20000)
+  let {game} = await host('state')
+  await host('pick',pick(game,1))
+  now += 20500
+  assert.equal((await host('state')).game.round,0)
+  now += 600
+  game = (await host('state')).game
+  assert.equal(game.round,1)
+  assert.deepEqual(game.log[0].picks.map(p => !!p.auto),[false,true])
+  // A pick made in time clears the first miss.
+  await guest('pick',pick((await guest('state')).game,0))
+  await host('pick',pick(game,1))
+  now += 40000
+  game = (await host('state')).game
+  assert.equal(game.round,3)
+  assert.equal(game.winner,null)
+  await host('pick',pick(game,1))
+  now += 40000
+  const end = await host('state')
+  assert.equal(end.game.winner,0)
+  assert.equal(end.game.ended,'time')
+  assert.equal(end.me.wins,1)
+  assert.equal((await guest('state')).game.winner,1)
+})
+
+test('Wi-Fi: leaving mid-fight gives the other player the win', async t => {
+  const {host,client} = await start(t), guest = client(lan)
+  const {code} = (await host('create',{team:TEAM})).game
+  await guest('join',{code,team:TEAM})
+  assert.equal((await guest('leave')).game,undefined)
+  const {game,me} = await host('state')
+  assert.deepEqual([game.winner,game.ended,me.wins],[0,'left',1])
 })
 
 test('serves the game and the fighters\' art, and nothing else',async t=>{
@@ -188,5 +209,5 @@ test('serves the game and the fighters\' art, and nothing else',async t=>{
   assert(r.size>0)
  }
  assert.equal((await get('/health')).text,'battle-agents-v2')
- for(const path of ['/save.json','/assets/roster.png','/sprites/roster.png','/sprites/../roster.png','/sprites/clawd/../../roster.png','/sprites/clawd/%2e%2e/idle.json','/sprites/clawd/','/sprites/clawd/none.png','/sprites/kindle.png','/package.json','/server/server.js','/shared/turns.test.js','/tools/lib.js'])assert.equal((await get(path)).status,400,path)
+ for(const path of ['/save.json','/assets/roster.png','/sprites/roster.png','/sprites/../roster.png','/sprites/clawd/../../roster.png','/sprites/clawd/%2e%2e/idle.json','/sprites/clawd/','/sprites/clawd/none.png','/sprites/kindle.png','/package.json','/server/server.js','/shared/fight.test.js','/tools/lib.js'])assert.equal((await get(path)).status,400,path)
 })
