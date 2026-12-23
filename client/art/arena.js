@@ -3,8 +3,9 @@ import {drawAttack,drawBody,FORK_FADE,FORK_LEAD,GAP,kickAt,lengthOf,planTurn,sha
 import {drawable,ghostStrip,idleFrame,idleStrip,load,moveOf,stateArt,still,strips} from './sheets.js'
 
 const STANCE=GAP+40,DROP=420
-// Where waiting teammates stand, in the active fighter's coordinates: behind it and a little further back.
-const BENCH=[[-46,-9],[-84,-3]]
+// Waiting teammates stand further back: smaller, hazier and higher up. Each place is [left of the active fighter,
+// up from its floor], in their own smaller pixels.
+const BENCH=[[-38,-15],[-80,-10]],BENCH_SIZE=.67,HAZE='saturate(.7) contrast(.72) brightness(1.12)'
 export function createArena(scene,field){
  const canvas=document.createElement('canvas'),g=canvas.getContext('2d')
  canvas.className='arena'
@@ -12,7 +13,7 @@ export function createArena(scene,field){
  scene.append(canvas)
  const calm=matchMedia('(prefers-reduced-motion: reduce)')
  const sides=[{id:null,guard:false},{id:null,guard:false}],benches=[[],[]]
- let left=0,top=0,turn=null,serial=0
+ let left=0,top=0,turn=null,serial=0,back=null
 
  // Every sprite pixel covers a whole number of screen pixels.
  function layout(){
@@ -23,8 +24,17 @@ export function createArena(scene,field){
   const above=Math.ceil(floor/s),below=Math.ceil((h-floor)/s),cols=Math.ceil(w/s)|1
   if(canvas.width!==cols||canvas.height!==above+below){canvas.width=cols;canvas.height=above+below}
   left=(cols-STANCE)/2;top=above-40
+  if(back)layoutBack(w,h,s,dpr,floor)
   const snap=x=>Math.round(x*dpr)/dpr
   Object.assign(canvas.style,{width:cols*s+'px',height:(above+below)*s+'px',left:snap((w-cols*s)/2)+'px',top:snap(floor-above*s)+'px'})
+ }
+ // The teammates' own canvas, so their smaller pixels also cover whole screen pixels.
+ function layoutBack(w,h,s,dpr,floor){
+  const z=Math.max(1,Math.round(s*dpr*BENCH_SIZE))/dpr,cols=Math.ceil(w/z)|1,above=Math.ceil(floor/z),c=back.canvas
+  c.width=cols;c.height=above
+  back.x=Math.round(cols/2-STANCE*s/z/2);back.y=above-40
+  const snap=x=>Math.round(x*dpr)/dpr
+  Object.assign(c.style,{width:cols*z+'px',height:above*z+'px',left:snap((w-cols*z)/2)+'px',top:snap(floor-above*z)+'px'})
  }
  new ResizeObserver(layout).observe(scene)
  layout()
@@ -40,23 +50,24 @@ export function createArena(scene,field){
  const facing=(kick,fn)=>{g.save();g.translate(GAP+kick+40,0);g.scale(-1,1);fn();g.restore()}
 
  // One frame of a knockout or compacting strip. Knockouts stop on the last frame.
- function drawState(a,t,loop){
+ function drawState(a,t,loop,on=g){
   const total=lengthOf(a)
-  drawBody(g,a,{body:a.strip},calm.matches?(loop?0:total):loop?t%total:Math.min(t,total))
+  drawBody(on,a,{body:a.strip},calm.matches?(loop?0:total):loop?t%total:Math.min(t,total))
  }
- function waiting(side,now){
-  // Back to front. Resting poses are wider, so they get extra room where there is some.
-  benches[side].toReversed().forEach((b,n,all)=>{
-   const i=all.length-1-n,[slot,y]=BENCH[i],x=b.compacting?Math.max(-left,slot-14):slot
-   if(slot<-left)return
-   g.save()
-   g.translate(x,y)
-   if(b.art)drawState(b.art,now-b.since,true)
-   else{
-    const img=calm.matches?still(b.id):idleStrip(b.id)
-    if(drawable(img))g.drawImage(img,(calm.matches?0:idleFrame(b.id,now+i*410+side*230))*40,0,40,40,0,0,40,40)
-   }
-   g.restore()
+ function drawBack(now){
+  const b2=back.g
+  b2.setTransform(1,0,0,1,0,0)
+  b2.clearRect(0,0,back.canvas.width,back.canvas.height)
+  b2.imageSmoothingEnabled=false
+  for(const side of [0,1])benches[side].forEach((b,i)=>{
+   // Resting poses are wider, so they get extra room where there is some.
+   const [dx,dy]=BENCH[i],slot=back.x+dx,x=b.compacting?Math.max(Math.min(slot,10),slot-12):slot
+   if(slot<0)return
+   if(side)b2.setTransform(-1,0,0,1,back.canvas.width-x,back.y+dy)
+   else b2.setTransform(1,0,0,1,x,back.y+dy)
+   if(b.art)return drawState(b.art,now-b.since,true,b2)
+   const img=calm.matches?still(b.id):idleStrip(b.id)
+   if(drawable(img))b2.drawImage(img,(calm.matches?0:idleFrame(b.id,now+i*410+side*230))*40,0,40,40,0,0,40,40)
   })
  }
  function rest(side,now){
@@ -109,10 +120,10 @@ export function createArena(scene,field){
   })
  }
  function draw(now){
+  if(back)drawBack(now)
   g.setTransform(1,0,0,1,0,0)
   g.clearRect(0,0,canvas.width,canvas.height)
   g.imageSmoothingEnabled=false
-  for(const side of [1,0])if(benches[side].length)from(side,()=>waiting(side,now))
   if(turn&&!calm.matches)drawTurn(now,turn.t)
   else{
    for(const side of [1,0])from(side,()=>rest(side,now))
@@ -137,6 +148,14 @@ export function createArena(scene,field){
  }
  // Up to two teammates behind each fighter: [{id, compacting}]. They are left out where there is no room, as on phones.
  function bench(side,team){
+  if(!back){
+   const c=document.createElement('canvas')
+   c.setAttribute('aria-hidden','true')
+   Object.assign(c.style,{position:'absolute',inset:'auto',zIndex:1,maxWidth:'none',pointerEvents:'none',filter:HAZE})
+   canvas.before(c)
+   back={canvas:c,g:c.getContext('2d'),x:0,y:0}
+   layout()
+  }
   benches[side]=team.toSorted((a,b)=>!!a.compacting-!!b.compacting).slice(0,2).map(({id,compacting})=>{
    const old=benches[side].find(b=>b.id===id&&b.compacting===!!compacting)
    if(old)return old
@@ -201,5 +220,5 @@ export function createArena(scene,field){
   turn={...next,held:true,t:at*next.plan.end}
   return next.plan
  }
- return {set,bench,knockOut,play,hold,release(){serial++;for(const p of sides)p.ko=null;turn?.stop?.();turn=null},layout,destroy(){stopped=true;canvas.remove()}}
+ return {set,bench,knockOut,play,hold,release(){serial++;for(const p of sides)p.ko=null;turn?.stop?.();turn=null},layout,destroy(){stopped=true;canvas.remove();back?.canvas.remove()}}
 }
