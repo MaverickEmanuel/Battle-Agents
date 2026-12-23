@@ -1,9 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { join } from 'node:path'
+import { setTimeout as wait } from 'node:timers/promises'
 import { folder, launch, onDisk, pick, TEAM } from './testkit.js'
 
 const A = 'a'.repeat(32)
@@ -44,7 +45,7 @@ test('a save it cannot read stops the start with a plain message', async t => {
   assert(!existsSync(join(dir, 'other.json')))
 })
 
-for (const [signal,result] of [['SIGTERM',[0,null]],['SIGKILL',[null,'SIGKILL']]]) test('a fight is still there after ' + signal, async t => {
+for (const [signal,result] of [['SIGTERM',[0,null]],['SIGINT',[0,null]],['SIGKILL',[null,'SIGKILL']]]) test('a fight is still there after ' + signal, async t => {
   const env = { SAVE:join(folder(t), 'save.db') }, first = await launch(t, env)
   let {game} = await ask(first, {act:'solo',team:TEAM})
   game = (await ask(first, {act:'pick',...pick(game,0)})).game
@@ -77,4 +78,28 @@ test('an online game says what it is missing, and has no host once it runs', asy
   assert.deepEqual(await ask(game, {act:'state'}), {online:true,signedOut:true,url:'https://play.test'})
   const {status,headers} = await fetch(game.url + '/login', { redirect:'manual' })
   assert.deepEqual([status,headers.get('location').split('?')[0]], [302,'https://github.com/login/oauth/authorize'])
+})
+
+test('the host\'s own work counts, also what was done while the game was closed', async t => {
+  // Every folder it looks in is a made-up one.
+  const dir = folder(t), claude = join(dir, 'claude'), env = { SAVE:join(dir, 'save.db'), TEST_GAME:'', HOME:dir, CODEX_HOME:join(dir, 'codex'), CLAUDE_CONFIG_DIR:claude, ANTIGRAVITY_HOME:join(dir, 'ag') }
+  let sent = 0
+  const prompt = () => appendFileSync(join(claude, 'history.jsonl'), JSON.stringify({display:'secret',timestamp:Date.now(),sessionId:'s' + sent++}) + '\n')
+  const counted = async (game, n) => {
+    let me
+    for (let i = 0; i < 100 && me?.count !== n; i++) {
+      await wait(50)
+      me = (await ask(game, {act:'state'})).me
+    }
+    assert.deepEqual([me.count,me.progress.tools.claude.prompts,Object.keys(me.earned)], [n,n,['claude-first']])
+  }
+  mkdirSync(claude)
+  prompt()
+  const first = await launch(t, env)
+  prompt()
+  await counted(first, 1)
+  first.child.kill('SIGTERM')
+  await first.exit
+  prompt()
+  await counted(await launch(t, env), 2)
 })
