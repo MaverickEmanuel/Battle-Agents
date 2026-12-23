@@ -23,7 +23,7 @@ flowchart LR
 ## One round, from click to animation
 
 1. A move button in `client/app.js` calls `call('pick', {agent, move, round, code})`, a `POST /api`. `agent` is the place in the team, 0 to 2.
-2. `server.js` checks it, and `lockIn()` in `shared/match.js` stores it. Nothing else happens until both sides have picked. In solo fights the CPU picks as soon as a round opens, before the player.
+2. `server/app.js` works out who is asking, `server/fights.js` checks the pick, and `lockIn()` in `shared/match.js` stores it. Nothing else happens until both sides have picked. In solo fights the CPU picks as soon as a round opens, before the player.
 3. With both picks in, `resolve()` in `shared/fight.js` plays the round and it is added to `game.log`.
 4. The reply comes from `viewFor()`: everything that player may know, turned around so they are always side 0. **It never contains the other side's pick**, only `locked`, which says whether they have made one. Send new match data through `viewFor()`, never straight from the match.
 5. `call()` hands new rounds in the log to `round()` in `client/fight.js`: the reveal, then each attack. `client/art/arena.js` draws them. `planTurn()` in `client/fx/attacks.js` works out when each thing launches and lands, and sounds and HP changes are tied to those moments.
@@ -99,6 +99,6 @@ Before the database, players were kept in `save.json`. On the first start the st
 
 **Change an attack's art or timing.** Work in `tools/art/`, following [art-style.md](art-style.md). `client/fx/attacks.js` must keep drawing exactly what the review pages show.
 
-**Add a server action.** Add a branch to `api()` in `server/server.js`, validate everything the browser sends, and cover it in `server/server.test.js`. If solo play needs it, add it to `client/practice.js` too.
+**Add a server action.** Anything about rooms and fights is a function in `acts` in `server/fights.js`. The rest goes in `play()` in `server/app.js`. Validate everything the browser sends, and cover it in `server/app.test.js`. If solo play needs it, add it to `client/practice.js` too.
 
 **Add a browser file.** Put it in `client/` or `shared/`. The server and builds pick it up through imports.
