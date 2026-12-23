@@ -8,7 +8,7 @@ import {isTeam} from '../shared/fight.js'
 import {knockoutsBy,lockIn,movesOf,newMatch,randomPick,viewFor} from '../shared/match.js'
 import {chooseCpu,cpuTeam,isLevel} from '../shared/cpu.js'
 import {watchUsage} from './tracker.js'
-import {id,loadSave,newUser,validName,writeSave} from './save.js'
+import {id,isId,loadSave,newUser,validName,writeSave} from './save.js'
 const root=resolve(import.meta.dirname,'..')
 process.chdir(root)
 const types={'.js':'text/javascript','.css':'text/css','.ttf':'font/ttf','.html':'text/html; charset=utf-8'}
@@ -164,9 +164,14 @@ http.createServer(async(req,res)=>{
  if(b.act==='track'){
  const u=Object.values(db.users).find(x=>x.tracker===b.token&&x!==host)
  check(u,'Invalid tracker')
+ // Newer trackers name themselves and each batch. A batch we already counted is only confirmed, and
+ // one without reports is the tracker asking whether we can tell.
+ const named=isId(b.from)&&isId(b.batch)
+ if(named&&(!b.reports||u.batches[b.from]===b.batch))return res.end(JSON.stringify({earned:[]}))
  check(Array.isArray(b.reports)&&b.reports.length&&b.reports.length<=20&&b.reports.every(validReport),'Update Battle Agents on this computer, then start the tracker again')
  b.reports.forEach(r=>recordReport(u,r))
  const earned=award(u).map(a=>a.id)
+ if(named)u.batches=Object.fromEntries([...Object.entries(u.batches).filter(([k])=>k!==b.from),[b.from,b.batch]].slice(-20))
  save();return res.end(JSON.stringify({earned}))
  }
  const token=req.headers.cookie?.match(/(?:^|; )league=([a-f0-9]{32})/)?.[1]

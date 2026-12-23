@@ -6,13 +6,14 @@ import {TYPES} from '../shared/agents.js'
 
 export const VERSION=2
 export const id=()=>randomBytes(16).toString('hex')
+export const isId=x=>typeof x==='string'&&/^[a-f0-9]{32}$/.test(x)
 export const validName=n=>typeof n==='string'&&/^[a-zA-Z0-9_-]{2,16}$/.test(n)
 const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{}
 const count=n=>Number.isSafeInteger(n)&&n>0?n:0
 const listOf=(x,ok)=>Array.isArray(x)?[...new Set(x.filter(ok))].sort():[]
 
 export function newUser(key){
- return {name:'Scout'+key.slice(0,4),score:0,wins:0,count:0,tracker:id(),streak:0,bestStreak:0,tutored:false,title:'',earned:{},progress:newProgress()}
+ return {name:'Scout'+key.slice(0,4),score:0,wins:0,count:0,tracker:id(),streak:0,bestStreak:0,tutored:false,title:'',earned:{},progress:newProgress(),batches:{}}
 }
 // Copies the known fields and repairs anything missing or of the wrong type.
 export function cleanUser(key,raw){
@@ -33,6 +34,8 @@ export function cleanUser(key,raw){
  for(const k of Object.keys(q.cleared))q.cleared[k]=listOf(obj(p.cleared)[k],type)
  for(const k of ['cpuWins','lanWins','bestRun'])q[k]=count(p[k])
  q.nights=listOf(p.nights,isDay)
+ // The last batch counted from each guest tracker, so one that is sent again doesn't count twice.
+ out.batches=Object.fromEntries(Object.entries(obj(u.batches)).filter(x=>x.every(isId)).slice(-20))
  return out
 }
 // Version 1 stored fighters as positions in the old list of 8. Those numbers mean nothing now, so

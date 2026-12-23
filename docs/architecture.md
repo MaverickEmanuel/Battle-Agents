@@ -67,7 +67,12 @@ After changing a rule or an agent's damage, run the tests: they check that the g
 `server/tracker.js` checks the three tools' logs every 2 seconds and reports `{tool, day, night, prompts, tokens}`. Prompt text is read only to decide whether a line is a real prompt.
 
 - **Host:** `db.trackedAt` stores when tracking last saved, so the next start catches up on what happened in between.
-- **Guests:** `server/track.js` sends the same reports with the guest's pairing key. It counts only while it runs.
+- **Guests:** `server/track.js` sends the same reports with the guest's pairing key, and also catches up on its next start. The first run counts from now on.
+  - **Position:** `server/position.js` keeps one file per pairing key in `~/.battle-agents` (or `BATTLE_AGENTS_HOME`), named by a hash of the key. It holds the byte each log was read up to and the reports the host hasn't confirmed. Both are saved in one write, before anything is sent, so a crash can't lose or repeat work. Byte offsets are used because rows can share a timestamp or be logged late; time only decides for logs the file doesn't list.
+  - **Resending:** each batch of up to 20 reports carries `from` (a random id for this tracker) and `batch` (a random id). The host keeps the last batch of each tracker in the player's `batches`, and only confirms one it has already counted.
+  - **Unclear replies:** before sending such a batch again, the tracker asks with the same ids and no `reports`. An older host answers with an error, and the tracker then drops that batch, so it counts at most once.
+  - **Rejections:** nothing is dropped. The reports wait in the file and are tried again.
+  - **One at a time:** a `.lock` file beside the position stops a second tracker for the same player.
 - **Where the logs are:** see the table in the README. `CODEX_HOME`, `CLAUDE_CONFIG_DIR` and `ANTIGRAVITY_HOME` override the defaults.
 
 These log formats are undocumented and can change without notice. If a count stops moving, compare a recent log's field names with what the parser expects. Tests should copy the real structure with made-up text: Antigravity prompts once went uncounted because the tests used `source: "USER"` while real logs say `USER_EXPLICIT`.
@@ -76,7 +81,7 @@ These log formats are undocumented and can change without notice. If a count sto
 
 `save.json` is `{version, host, trackedAt, users}`. `users` maps a private 32-character key to a player; `host` is the key of whoever plays on the server's own computer.
 
-A player has a name, title, score, streaks, `tutored` (has had the tutorial), a `tracker` pairing key, `progress` (raw counts) and `earned` (achievement id to time). Unlocked agents are never stored. `owned()` works them out from `earned`.
+A player has a name, title, score, streaks, `tutored` (has had the tutorial), a `tracker` pairing key, `batches` (the last batch counted from each guest tracker), `progress` (raw counts) and `earned` (achievement id to time). Unlocked agents are never stored. `owned()` works them out from `earned`.
 
 `server/save.js` repairs damaged fields when loading and refuses files it can't read. If you change the format, raise `VERSION`, upgrade old files, copy the original aside first and add a test.
 

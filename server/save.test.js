@@ -78,6 +78,16 @@ test('a damaged version 2 profile is repaired without losing the rest',t=>{
   assert.deepEqual(s.files(),['save.json'])
 })
 
+test('saves from before tracker batches still load, and bad entries are dropped',t=>{
+  const user={name:'Maker',score:5,tracker:KEY},load=batches=>box(t,{version:2,host:A,users:{[A]:{...user,batches}}}).load().users[A]
+  assert.deepEqual(load(undefined).batches,{})
+  assert.deepEqual([load(undefined).score,load(undefined).tracker],[5,KEY])
+  for(const junk of [null,7,'x',[A],{[A]:7,nope:B}])assert.deepEqual(load(junk).batches,{})
+  assert.deepEqual(load({[A]:B,[C]:'short'}).batches,{[A]:B})
+  const many=Object.fromEntries(Array.from({length:30},(_,i)=>[String(i).padStart(32,'a'),B]))
+  assert.deepEqual(Object.keys(load(many).batches),Object.keys(many).slice(-20))
+})
+
 test('unreadable and newer saves are refused and left alone',t=>{
   for(const text of ['{"host":"a','','[]','null','{"version":3,"users":{}}']){
     const s=box(t,text)

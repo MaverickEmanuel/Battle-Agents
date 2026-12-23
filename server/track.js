@@ -1,6 +1,15 @@
 #!/usr/bin/env node
 import { pathToFileURL } from 'node:url'
+import { validReport } from '../shared/achievements.js'
+import { openPosition } from './position.js'
+import { id } from './save.js'
 import { watchUsage } from './tracker.js'
+
+const BATCH = 20
+// The connection was never made, so the server can't have counted anything.
+const NEVER_ARRIVED = new Set(['ECONNREFUSED', 'EHOSTUNREACH', 'EHOSTDOWN', 'ENETUNREACH', 'ENOTFOUND', 'EAI_AGAIN', 'UND_ERR_CONNECT_TIMEOUT'])
+// What servers from before batches had names say when asked about one.
+const CANNOT_TELL = /^Update Battle Agents/
 
 const USAGE = `Battle Agents Guest Tracker
 
@@ -12,13 +21,17 @@ Example:
 
 Watches your local Codex, Claude Code and Antigravity logs and credits your LAN
 Battle Agents profile with prompt counts, token counts and active days for each
-tool. Prompt text never leaves this computer. Press Ctrl+C to stop.`
+tool. Prompt text never leaves this computer. Press Ctrl+C to stop.
+
+The first run counts from now on. Later runs catch up on what you did in between.
+The position is kept in ~/.battle-agents (or BATTLE_AGENTS_HOME).`
 
 export function startTracker(serverUrl, token, {
   fetchImpl = globalThis.fetch,
   interval = 2000,
   maxBackoffMs = 15000,
-  log = console
+  log = console,
+  dir
 } = {}) {
   let parsedUrl
   try {
@@ -34,84 +47,156 @@ export function startTracker(serverUrl, token, {
   }
 
   const endpoint = `${parsedUrl.origin}${parsedUrl.pathname.replace(/\/+$/, '')}/api`
-  let pending = []
+  const position = openPosition(token.trim(), dir)
+  const { state } = position
   let inflight = false
   let stopped = false
-  let retryMs = 1000
+  let retryMs = Math.min(1000, maxBackoffMs)
   let retryTimer = null
+  let lastProblem = ''
+  let stopCore = () => {}
 
-  function scheduleRetry() {
-    if (stopped || retryTimer || !pending.length) return
-    const wait = retryMs
-    retryMs = Math.min(maxBackoffMs, retryMs * 2)
-    retryTimer = setTimeout(() => {
-      retryTimer = null
-      void flush()
-    }, wait)
+  // The position and the reports up to it are saved together, so a crash can't separate them.
+  function save() {
+    if (!position.held()) {
+      stop()
+      throw new Error('Another tracker took over for this player, so this one stopped.')
+    }
+    position.save()
+  }
+
+  function problem(message) {
+    // Don't repeat the same line for as long as the host is closed.
+    if (message !== lastProblem) log.error(`[track] ${message}`)
+    lastProblem = message
+  }
+
+  // Adds to a report that is still waiting for the same tool and day, so a long wait stays small.
+  function enqueue(report) {
+    const { tool, day, night } = report
+    for (let i = state.batch?.size ?? 0; i < state.queue.length; i++) {
+      const old = state.queue[i]
+      if (old.tool !== tool || old.day !== day || old.night !== night) continue
+      const both = { ...old, prompts: old.prompts + report.prompts, tokens: old.tokens + report.tokens }
+      if (!validReport(both)) continue
+      state.queue[i] = both
+      return
+    }
+    if (validReport(report)) state.queue.push(report)
+    else log.error(`[track] Skipped an impossible count for ${tool} on ${day}.`)
+  }
+
+  async function post(reports) {
+    const body = { act: 'track', token: token.trim(), from: state.sender, batch: state.batch.id, reports }
+    let res
+    try {
+      res = await fetchImpl(endpoint, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+    } catch (err) {
+      throw Object.assign(new Error(`Network error (${err?.cause?.code || err?.message || err})`), { unsent: NEVER_ARRIVED.has(err?.cause?.code) })
+    }
+    const data = await res.json().catch(() => null)
+    if (res.ok && Array.isArray(data?.earned)) return
+    if (res.ok) throw new Error('Unexpected reply. Check your server URL')
+    const detail = `HTTP ${res.status}` + (data?.error ? ` (${data.error})` : '')
+    throw Object.assign(new Error(res.status >= 500 ? `Server error ${detail}` : `Rejected by server: ${detail}. Check your token and server URL`),
+      { rejected: res.status < 500, detail: String(data?.error || '') })
+  }
+
+  function takeBatch() {
+    const batch = state.queue.splice(0, state.batch.size)
+    state.batch = null
+    save()
+    return `${batch.reduce((n, r) => n + r.prompts, 0)} prompts, +${batch.reduce((n, r) => n + r.tokens, 0).toLocaleString('en')} tokens`
+  }
+
+  async function deliver() {
+    // This batch may have been counted already: its reply was lost, or the last run ended too soon.
+    const again = Boolean(state.batch)
+    if (again) {
+      try {
+        await post()
+      } catch (err) {
+        if (stopped || !CANNOT_TELL.test(err.detail)) throw err
+        log.error(`[track] The host has an older Battle Agents that can't tell if it counted the last reports, so they aren't sent twice: +${takeBatch()}`)
+        return
+      }
+    } else {
+      state.batch = { id: id(), size: Math.min(BATCH, state.queue.length) }
+      try {
+        save()
+      } catch (err) {
+        state.batch = null
+        throw err
+      }
+    }
+    if (stopped) return
+    try {
+      await post(state.queue.slice(0, state.batch.size))
+    } catch (err) {
+      if (err.unsent && !again && !stopped) {
+        state.batch = null
+        save()
+      }
+      throw err
+    }
+    // After stop() another tracker may own the file. It will ask the server about this batch.
+    if (!stopped) log.log(`[track] +${takeBatch()} credited to ${endpoint}`)
   }
 
   async function flush() {
-    if (stopped || inflight || !pending.length) return
+    if (stopped || inflight || retryTimer || !state.queue.length) return
     inflight = true
-    const batch = pending.splice(0, 20)
     try {
-      const res = await fetchImpl(endpoint, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ act: 'track', token, reports: batch })
-      })
-      if (!res.ok) {
-        let detail = `HTTP ${res.status}`
-        try {
-          const data = await res.json()
-          if (data?.error) detail += ` (${data.error})`
-        } catch {
-          // Non-JSON error body
-        }
-        // Only requeue transient server errors; avoid infinite tight loops on 4xx bad tokens.
-        if (res.status >= 500) {
-          pending.unshift(...batch)
-          log.error(`[track] Server error ${detail}; retrying in ${retryMs}ms`)
-          scheduleRetry()
-        } else {
-          log.error(`[track] Rejected by server: ${detail}. Check your token and server URL.`)
-        }
-      } else {
-        retryMs = 1000
-        const prompts = batch.reduce((n, r) => n + r.prompts, 0), tokens = batch.reduce((n, r) => n + r.tokens, 0)
-        log.log(`[track] +${prompts} prompts, +${tokens.toLocaleString('en')} tokens credited to ${endpoint}`)
-      }
+      await deliver()
+      retryMs = Math.min(1000, maxBackoffMs)
+      lastProblem = ''
     } catch (err) {
-      pending.unshift(...batch)
-      log.error(`[track] Network error (${err?.message || err}); retrying in ${retryMs}ms`)
-      scheduleRetry()
+      if (stopped) return
+      // Nothing is dropped on a rejection: the reports wait here, and in the file, until it's fixed.
+      const wait = err.rejected ? maxBackoffMs : retryMs
+      retryMs = Math.min(maxBackoffMs, retryMs * 2)
+      problem(`${err.message}. Nothing is lost; trying again until it works.`)
+      retryTimer = setTimeout(() => {
+        retryTimer = null
+        void flush()
+      }, wait)
     } finally {
       inflight = false
-      if (!stopped && pending.length && !retryTimer) void flush()
+      void flush()
     }
   }
 
-  const stopCore = watchUsage(reports => {
-    pending.push(...reports)
-    void flush()
-  }, { interval })
-
-  // Keep the event loop alive since watchUsage unrefs its interval timer.
-  const keepAlive = setInterval(() => {}, 60_000)
-
-  log.log(`[track] Watching Codex, Claude Code and Antigravity -> ${endpoint}`)
-  log.log('[track] Press Ctrl+C to stop.')
-
-  return function stop() {
+  function stop() {
     if (stopped) return
     stopped = true
     stopCore()
     clearInterval(keepAlive)
-    if (retryTimer) {
-      clearTimeout(retryTimer)
-      retryTimer = null
-    }
+    clearTimeout(retryTimer)
+    position.close()
   }
+
+  // Shows that this tracker is alive, and keeps the event loop going since watchUsage unrefs its timer.
+  const keepAlive = setInterval(position.touch, 10_000)
+
+  if (position.damaged) log.error('[track] The remembered position could not be read. Counting starts from now.')
+  else if (position.fresh) log.log('[track] First time for this player on this computer. Counting starts from now.')
+  else log.log(`[track] Catching up since ${new Date(state.at).toLocaleString()}.`)
+
+  stopCore = watchUsage((reports, at, files) => {
+    reports.forEach(enqueue)
+    Object.assign(state, { at, files })
+    try {
+      save()
+    } catch (err) {
+      problem(err.message)
+    }
+    void flush()
+  }, { interval, since: position.fresh ? undefined : state.at, from: state.from, files: state.files })
+
+  log.log(`[track] Watching Codex, Claude Code and Antigravity -> ${endpoint}`)
+  log.log('[track] Press Ctrl+C to stop. The next start catches up on what you do in between.')
+
+  return stop
 }
 
 function main() {
