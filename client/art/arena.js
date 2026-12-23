@@ -2,7 +2,7 @@
 import {drawAttack,drawBody,GAP,lengthOf,planTurn,shakeAt,shieldTime} from '../fx/attacks.js'
 import {drawable,idleFrame,idleStrip,load,moveOf,stateArt,still,strips} from './sheets.js'
 
-const STANCE=GAP+40,DROP=420
+const STANCE=GAP+40,DROP=420,SINK=600
 // Waiting teammates stand further back: smaller and higher up. Each place is [left of the active fighter,
 // up from its floor], in their own smaller pixels.
 const BENCH=[[-38,-15],[-80,-10]],BENCH_SIZE=.55
@@ -74,7 +74,12 @@ export function createArena(scene,field,{rows=76}={}){
  function rest(side,now){
   const p=sides[side]
   if(!p.id)return
-  if(p.ko)return drawState(p.ko,now-p.koAt,false)
+  if(p.ko&&p.ko!=='sink')return drawState(p.ko,now-p.koAt,false)
+  if(p.ko){
+   const img=still(p.id),down=calm.matches?40:Math.min(40,Math.round(40*((now-p.koAt)/SINK)**2))
+   if(down<40&&drawable(img))g.drawImage(img,0,0,40,40-down,0,down,40,40-down)
+   return
+  }
   if(p.reel>now&&!calm.matches){
    // Knocked back, then shaking on the spot.
    const left=(p.reel-now)/p.reelFor
@@ -157,11 +162,12 @@ export function createArena(scene,field,{rows=76}={}){
   })
  }
  // Plays a fighter's knockout and holds its last frame until set() brings in someone else.
+ // A fighter without knockout art sinks out of sight instead.
  async function knockOut(side){
   const mine=serial,p=sides[side],id=p.id,art=await stateArt(id,'ko').catch(()=>null)
-  if(!art||mine!==serial||p.id!==id)return
-  p.guard=false;p.ko=art;p.koAt=performance.now()
-  await new Promise(done=>setTimeout(done,calm.matches?300:lengthOf(art)))
+  if(mine!==serial||p.id!==id)return
+  p.guard=false;p.ko=art||'sink';p.koAt=performance.now()
+  await new Promise(done=>setTimeout(done,calm.matches?300:art?lengthOf(art):SINK))
  }
  // A fighter at 0 HP staggers before its last attack.
  function stagger(side,ms=700){
