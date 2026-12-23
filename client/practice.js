@@ -1,32 +1,41 @@
+// Solo fights inside the browser, with no server. Answers the same calls as api() in server/server.js.
 import {newProgress} from '../shared/achievements.js'
-import {newPlayer,startTurns,strike,switchAgent} from '../shared/turns.js'
-import {chooseCpuMove,pickSoloOpponent} from '../shared/cpu.js'
+import {STARTERS} from '../shared/agents.js'
+import {chooseCpu,cpuTeam,isLevel} from '../shared/cpu.js'
+import {isTeam} from '../shared/fight.js'
+import {lockIn,movesOf,newMatch,viewFor} from '../shared/match.js'
 
-const me={name:'Player',score:0,count:0,wins:0,streak:0,bestStreak:0,title:'',earned:{},progress:newProgress()}
-let g,seq=0
-function take(m){
- strike(g,g.turn,m)
- if(g.winner===0){
-  me.score+=10;me.wins++;me.streak++
-  me.bestStreak=Math.max(me.streak,me.bestStreak)
- }else if(g.winner===1)me.streak=0
- else if(g.turn===1)g.cpuAt=Date.now()+600
-}
-export function practice(b){
- if(b.act==='name'){
-  if(!/^[a-zA-Z0-9_-]{2,16}$/.test(b.name))throw Error('Use a short name with letters or numbers.')
-  me.name=b.name
+// cpu(match, level) returns the CPU's next pick. The tutorial can pass its own.
+export function createPractice({cpu=(g,level)=>chooseCpu(g,1,movesOf(g,0),{level})}={}){
+ const me={name:'Player',score:0,count:0,wins:0,streak:0,bestStreak:0,title:'',earned:{},progress:newProgress()}
+ let g=null,seq=0
+ return function practice(b){
+  if(b.act==='name'){
+   if(!/^[a-zA-Z0-9_-]{2,16}$/.test(b.name))throw Error('Use a short name with letters or numbers.')
+   me.name=b.name
+  }
+  if(b.act==='leave'){
+   if(g&&g.winner==null)me.streak=0
+   g=null
+  }
+  if(b.act==='solo'||b.act==='rematch'){
+   const team=isTeam(b.team)?b.team:STARTERS
+   g={...newMatch([team,cpuTeam(b.cpu,me.progress.cpuWins,team)]),code:String(++seq),difficulty:isLevel(b.difficulty)?b.difficulty:'rival'}
+   lockIn(g,1,cpu(g,g.difficulty))
+  }
+  if(b.act==='pick'&&g&&g.round===b.round&&g.code===b.code){
+   lockIn(g,0,{agent:b.agent,move:b.move})
+   if(g.winner==null)lockIn(g,1,cpu(g,g.difficulty))
+   if(g.winner===0){
+    me.score+=10;me.wins++;me.streak++;me.progress.cpuWins++
+    me.bestStreak=Math.max(me.streak,me.bestStreak)
+   }else if(g.winner===1)me.streak=0
+  }
+  let game=null
+  if(g){
+   game={...viewFor(g,0),code:g.code,solo:true,difficulty:g.difficulty}
+   game.p=game.p.map((p,i)=>({...p,name:i?'CPU':me.name,title:''}))
+  }
+  return structuredClone({local:true,game,me,board:[me],openRooms:[]})
  }
- if(b.act==='leave')g=null
- if(b.act==='solo'||b.act==='rematch'){
-  const p=[b.a,pickSoloOpponent(b.a,{requestedCpu:b.cpu,streak:me.streak})].map((a,i)=>({...newPlayer(null,a),name:i?'CPU':me.name}))
-  g={p,i:0,code:String(++seq),solo:true,round:0,difficulty:b.difficulty,cpuAt:Date.now()+1500}
-  startTurns(g)
- }
- if(b.act==='switch'&&g.round===b.round&&g.code===b.code)switchAgent(g,0,b.a)
- if(b.act==='attack'&&g.turn===0&&g.round===b.round&&g.code===b.code)take(b.m)
- if(b.act==='state'&&g?.turn===1&&g.winner==null&&Date.now()>=g.cpuAt){
-  take(chooseCpuMove(g.p[1],g.p[0],{difficulty:g.difficulty}))
- }
- return structuredClone({local:true,game:g,me,board:[me],openRooms:[]})
 }

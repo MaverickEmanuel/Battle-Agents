@@ -1,6 +1,6 @@
 // Entry point for the Sound Lab: every effect, every element's attack and both music loops.
 import {bindVolume,createMusic,cue,effect,quiet} from '../audio/cues.js'
-import {TYPES} from '../../shared/matchups.js'
+import {TYPES} from '../../shared/agents.js'
 import {EFFECTS} from '../audio/effects.js'
 import {SONGS} from '../audio/music.js'
 const $=s=>document.querySelector(s)

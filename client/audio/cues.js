@@ -1,6 +1,6 @@
 // Plays every sound in the game through one volume control. The sounds themselves are drawn in code by
 // element-audio.js (attacks), effects.js (everything else) and music.js.
-import {TYPES} from '../../shared/matchups.js'
+import {TYPES} from '../../shared/agents.js'
 import {KINDS,renderElement} from './element-audio.js'
 import {EFFECTS,renderEffect} from './effects.js'
 import {renderSong} from './music.js'

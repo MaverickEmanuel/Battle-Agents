@@ -1,0 +1,209 @@
+// The fight screen: both teams' bars, choosing a move or another agent, the reveal, and playing each round.
+// app.js owns the server calls. Here, side 0 is always the player. Nothing in this file decides a result.
+import {agent} from '../shared/agents.js'
+import {alive,damageOf,fillOf,MOVES,options,POWER,QUICK,ready,RULES,SHIELD,smashOf,wearOf} from '../shared/fight.js'
+import {mini} from './art/minis.js'
+
+const HP=RULES.hp,BLOCKS=RULES.blocks,LOW=HP/4
+const name=id=>agent(id).name
+const blocks=a=>'<span class="ctx" role="img" aria-label="Context '+a.context+' of '+BLOCKS+'">'+
+ Array.from({length:BLOCKS},(_,i)=>'<i class="'+(a.compacting||i<a.context?'full':'')+'"></i>').join('')+'</span>'
+const hpBar=a=>'<span class="bar" role="img" aria-label="'+a.hp+' of '+HP+' HP"><i style="width:'+a.hp/HP*100+'%"></i></span>'
+const looks=(a,on)=>'fighter'+(!a.hp?' down':a.compacting?' compacting':'')+(on?' on':'')
+const extra=a=>Math.round((wearOf(a)-1)*100)
+// A small card, always on screen: portrait, name, HP, context, and the extra damage it takes.
+export const teamCard=(a,on)=>'<div class="'+looks(a,on)+'">'+mini(a.id,{asleep:!a.hp||a.compacting})+'<span class="info"><b>'+name(a.id)+'</b>'
+ +'<span class="hp">'+hpBar(a)+'<span class="num">'+(a.hp||'KO')+'</span>'+(a.hp&&a.compacted?'<span class="wear">+'+extra(a)+'%</span>':'')+'</span>'+blocks(a)+'</span></div>'
+// The large ones are the buttons on the Change screen.
+function choice(a,i,on){
+ const status=!a.hp?'Knocked out':a.compacting?'Compacting':a.context?a.context+' of '+BLOCKS+' context':'Empty context'
+ return '<button class="'+looks(a,on)+'" data-do="agentin:'+i+'" aria-pressed="'+on+'"'+(ready(a)?'':' disabled')+'>'+mini(a.id,{asleep:!a.hp||a.compacting})+'<span class="info"><b><kbd>'+(i+1)+'</kbd> '+name(a.id)+'</b>'
+  +'<span class="hp">'+hpBar(a)+a.hp+' HP</span>'+blocks(a)+'<small>'+status+(a.hp&&a.compacted?'<span class="wear">Takes +'+extra(a)+'% damage</span>':'')+'</small></span></button>'
+}
+// The cost is drawn as the blocks a move fills. A move that fills the last one says so.
+function moveButton(a,m,{off,alone}){
+ const fill=fillOf(m),full=a&&a.context+fill>=BLOCKS&&!alone,hit=a?damageOf(a.id,m):0
+ const cost=full?'<span class="cost full">Compacts</span>':'<span class="cost" role="img" aria-label="Fills '+fill+' context">'+'<i></i>'.repeat(fill)+'</span>'
+ const note=m===QUICK?'Smashes Shield'+(a?' for '+smashOf(a.id):''):m===POWER?'Hits hardest, stopped by Shield':'Stops Power'+(a?', hits back '+hit:'')+', loses to Quick'
+ return '<button class="pick'+(m===POWER?' gold':'')+'" data-do="move:'+m+'"'+(off?' disabled':'')+'><span class="line"><kbd>'+'QWE'[m]+'</kbd> '+(a?agent(a.id).moves[m].name:MOVES[m])+(a&&m!==SHIELD?' '+hit:'')+cost+'</span><small><b>'+MOVES[m]+'.</b> '+note+'</small></button>'
+}
+export function describe({picks,events}){
+ const [a,b]=picks.map(k=>k.move),late=picks[0].auto?'You ran out of time, so a random move was played. ':''
+ if(!events.length)return late+'Two shields. Nothing happens.'
+ const block=events.find(e=>e.shield)
+ if(block)return late+(block.side?'Your shield stops '+name(block.source)+'’s Power':name(block.shield)+'’s shield stops your Power')+' and hits back for '+block.counter.dmg+'.'
+ // Two attacks both land, so the only thing left is a quick into a shield.
+ if(events.length>1)return late+(a===b?'Clash! ':'')+'Both attacks land: you deal '+events[0].dmg+' and take '+events[1].dmg+'.'
+ const [e]=events
+ return late+(e.side?'Their ':'Your ')+MOVES[e.move]+' smashes '+(e.side?'your ':'their ')+MOVES[SHIELD]+' for '+e.dmg+'.'
+}
+// Who guessed right. Nobody did if both attacks landed, or if both raised a shield.
+const wonBy=({events})=>events.length!==1?null:events[0].shield?1-events[0].side:events[0].side
+
+// root: the Arena page. arena, vfx: its pictures. play(effect): a sound. sounds(ev,answerType): an attack's sounds.
+export function createFight(root,{arena,vfx,play,sounds}){
+ const $=s=>root.querySelector(s)
+ // view: the state being shown. It falls behind the real one while a round plays.
+ let view=null,chosen=null,picking=null,playing=false,code=null
+ const shown=[null,null]
+ const team=s=>view.p[s].team
+ const mayPick=()=>!!view&&!playing&&view.winner==null&&!view.mine
+
+ function teams(){
+  $('#teams').innerHTML=view.p.map((p,s)=>'<div class="side"><h2>'+(s?p.name:'You')+'</h2><div class="team">'
+   +p.team.map((a,i)=>teamCard(a,!!a.hp&&!a.compacting&&(s?shown[1]===a.id:chosen===i))).join('')+'</div></div>').join('')
+ }
+ // The last agents shown stay on the field. The player's own changes as they choose.
+ function stand({guards=[false,false],drop=-1}={}){
+  if(chosen!=null)shown[0]=team(0)[chosen].id
+  for(const s of [0,1]){
+   const up=team(s).find(a=>a.id===shown[s])
+   if(!up?.hp||up.compacting)shown[s]=(team(s).find(ready)||team(s).find(a=>a.hp)||up||team(s)[0]).id
+  }
+  place(guards,drop)
+ }
+ function place(guards,drop=-1){
+  arena.set(shown,guards,{drop})
+  for(const s of [0,1])arena.bench(s,team(s).filter(a=>a.hp&&a.id!==shown[s]))
+  vfx.setMatchup(...shown.map(id=>agent(id).type))
+ }
+ function controls(){
+  const a=team(0)[chosen],off=!mayPick()||!!picking||!a,alone=alive(view.p[0]).length===1
+  const only=options(view.p[0]).every(o=>o.agent===chosen)
+  return [QUICK,POWER,SHIELD].map(m=>moveButton(a,m,{off,alone})).join('')
+   +'<button class="pick change" data-do="change"'+(off||only?' disabled':'')+'><span class="line"><kbd>C</kbd> Change</span><small>Free, and hidden until the reveal</small></button>'
+ }
+ function picker(){
+  const el=$('#picker'),open=!!picking&&mayPick()
+  el.hidden=!open
+  el.innerHTML=open?'<b>'+picking+'</b><div class="team">'+team(0).map((a,i)=>choice(a,i,chosen===i&&!!a.hp)).join('')+'</div>'+(chosen!=null?'<button data-do="keep">Keep '+name(team(0)[chosen].id)+' <kbd>Esc</kbd></button>':''):''
+ }
+ const card=(who,pick)=>'<span class="m'+(pick?.move??'')+'"><small>'+who+'</small>'+(pick?MOVES[pick.move]:'?')+'</span>'
+ // Before the reveal, the other side only ever shows a question mark.
+ function hidden(){
+  const el=$('#reveal'),foe=view.p[1].name
+  el.hidden=view.winner!=null
+  el.innerHTML=(view.mine?card('You',view.mine):'')+'<span class="hidden-pick'+(view.locked[1]?' in':'')+'"><small>'+foe+'</small>'+(view.locked[1]?'?':'…')+'</span>'
+ }
+ function say(text){if($('#turn').textContent!==text)$('#turn').textContent=text}
+ function prompt(){
+  if(view.winner!=null)return
+  const foe=view.p[1].name
+  say('Round '+(view.round+1)+'. '+(view.mine?name(view.mine.id)+' is locked in with '+MOVES[view.mine.move]+'. Waiting for '+foe+'.'
+   :(view.locked[1]?foe+' has picked. ':'')+(picking?'Choose your agent.':name(team(0)[chosen].id)+' is up: choose a move.')))
+ }
+ // Shows a state with nothing moving. A new round works out who can fight.
+ function show(g){
+  const fresh=!view||code!==g.code||g.round!==view.round
+  if(code!==g.code){
+   // A new fight, or one that was going when the page was refreshed: whoever was in stays in.
+   code=g.code;chosen=g.up[0];arena.release()
+   g.up.forEach((i,s)=>{shown[s]=g.p[s].team[i]?.id??null})
+  }
+  view=structuredClone(g)
+  if(g.mine)chosen=g.mine.agent
+  if(fresh&&g.winner==null){
+   const last=team(0)[chosen]
+   if(!last||!ready(last))chosen=null
+   const open=team(0).map((a,i)=>i).filter(i=>ready(team(0)[i]))
+   if(open.length===1)chosen=open[0]
+   picking=chosen!=null?null:!last?'Choose who starts':name(last.id)+(last.hp?' is compacting. Who steps in?':' is out. Who steps in?')
+  }
+  if(g.winner==null)stand()
+  draw()
+ }
+ // stand() decides who is on the field, so it comes before the bars that highlight them.
+ function draw(){
+  teams();picker();hidden();prompt()
+ }
+ // Plays one round from the log. The numbers move when the hits land; show() then sets the exact state.
+ async function round(r,{alive:still=()=>true}={}){
+  const mine=code
+  playing=true;picking=null
+  const ok=()=>still()&&mine===code,wait=ms=>new Promise(done=>setTimeout(done,ms))
+  try{
+   $('#controls').querySelectorAll('[data-do^="move:"],[data-do="change"]').forEach(b=>{b.disabled=true})
+   picker()
+   const ids=r.picks.map(k=>k.id),guards=r.picks.map(k=>k.move===SHIELD),came=[0,1].filter(s=>shown[s]&&shown[s]!==ids[s])
+   shown[0]=ids[0];shown[1]=ids[1]
+   view.up=r.active;chosen=r.active[0]
+   place(guards,came.includes(1)?1:came.length?0:-1)
+   teams()
+   say('Reveal!')
+   $('#reveal').innerHTML=r.picks.map((k,s)=>card(s?view.p[1].name:'You',k)).join('')
+   $('#reveal').hidden=false
+   if(came.length)play('swap')
+   if(guards.includes(true))play('raise')
+   await wait(1000)
+   if(!ok())return
+   say(describe(r))
+   const hurt=(s,n)=>{
+    const a=team(s)[r.active[s]],was=a.hp
+    a.hp=Math.max(0,was-n)
+    if(was&&!a.hp)play('ko',{delay:.14})
+    else if(!s&&was>LOW&&a.hp<=LOW)play('low',{delay:.42})
+    teams()
+   }
+   // If both attack and someone is knocked out, that hit plays first, and the fallen agent makes a last stand.
+   const fatal=e=>team(1-e.side)[r.active[1-e.side]].hp<=e.dmg
+   for(const e of r.events.length>1&&!fatal(r.events[0])&&fatal(r.events[1])?r.events.toReversed():r.events){
+    if(!team(e.side)[r.active[e.side]].hp){
+     $('#stand').className=e.side?'right':''
+     $('#stand').hidden=false
+     await arena.stagger(e.side,900)
+     if(!ok())return
+     $('#stand').hidden=true
+    }
+    // A shield that lost drops before the hit arrives.
+    if(!e.shield)arena.set(ids,[false,false])
+    let landed=!e.dmg,answered=!e.counter
+    const land=()=>{landed=true;vfx.impact(e.side,e);hurt(1-e.side,e.dmg)}
+    const back=()=>{answered=true;vfx.impact(1-e.side,e.counter);hurt(e.side,e.counter.dmg)}
+    const s=sounds(e,agent(ids[1-e.side]).type)
+    try{
+     await arena.play(e.side,e,{...s,
+      hit(last){if(last){if(e.shield)vfx.impact(e.side,{blocked:true});else land()}s.hit(last)},
+      counter(){back();s.counter()}})
+    }catch(error){console.warn('Could not play the attack.',error)}
+    if(!ok())return
+    // Whatever happens to the picture, the numbers must be right.
+    if(!landed)land()
+    if(!answered)back()
+   }
+   if(r.fallen.length)await Promise.all(r.fallen.map(f=>arena.knockOut(f.side)))
+   await wait(r.events.length?450:900)
+  }finally{playing=false;$('#stand').hidden=true}
+ }
+ function select(i){
+  if(!mayPick()||!team(0)[i]||!ready(team(0)[i]))return
+  const same=chosen===i
+  chosen=i;picking=null
+  stand({drop:same?-1:0});draw()
+  return true
+ }
+ function change(){
+  if(!mayPick()||picking||options(view.p[0]).every(o=>o.agent===chosen))return
+  picking='Change agent';draw()
+  return true
+ }
+ function keep(){
+  if(!picking||chosen==null)return
+  picking=null;draw()
+  return true
+ }
+ function history(){
+  if(!view?.log.length)return ''
+  const tally=s=>MOVES.map((m,i)=>m+' '+view.log.filter(r=>r.picks[s].move===i).length).join(' · ')
+  const cell=(r,s)=>'<td class="m'+r.picks[s].move+(wonBy(r)===s?' won':'')+'">'+name(r.picks[s].id)+' <b>'+MOVES[r.picks[s].move]+'</b></td>'
+  return '<div class="row title"><h2>Past rounds</h2></div><div class="log-box"><table><thead><tr><th>#</th><th>You<small>'+tally(0)+'</small></th><th>'+view.p[1].name+'<small>'+tally(1)+'</small></th><th>Result</th></tr></thead><tbody>'
+   +view.log.toReversed().map(r=>'<tr><td>'+r.round+'</td>'+cell(r,0)+cell(r,1)+'<td>'+describe(r)+'</td></tr>').join('')+'</tbody></table></div>'
+ }
+ return {
+  show,round,select,change,keep,controls,history,
+  // The pick for a move button, or null if it can't be made now.
+  pick:move=>mayPick()&&!picking&&chosen!=null&&options(view.p[0]).some(o=>o.agent===chosen&&o.move===move)?{agent:chosen,move}:null,
+  get picking(){return picking},
+  // Back in the lobby: forget the last fight.
+  clear(){view=null;code=null;chosen=null;picking=null;$('#picker').hidden=$('#reveal').hidden=$('#stand').hidden=true}
+ }
+}

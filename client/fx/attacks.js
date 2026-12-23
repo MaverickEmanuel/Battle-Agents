@@ -129,7 +129,6 @@ export function drawAttack(g,m,pic,t,{tx=EDGE,foe=()=>{},behindShield=false,prac
  }
 }
 
-export const FORK_LEAD=280,FORK_FADE=220
 // A shield's strip shows the block for two frames, then winds up to hit back.
 function settleOf(m){
  let at=0,seen=0
@@ -140,8 +139,8 @@ function settleOf(m){
 // defender's shield move when the hit meets one.
 export function planTurn(ev,move,shield){
  if(ev.move===2)return {kind:'raise',end:move.block+160,launches:[],hits:[],main:null}
- const lead=ev.fork?FORK_LEAD:0,{times,main}=hitsOf(move)
- const plan={kind:'attack',lead,main:lead+main,hits:times.map(t=>lead+t),launches:launchesOf(move).map(t=>lead+t),end:lead+lengthOf(move)+(ev.fork?FORK_FADE:0)}
+ const {times,main}=hitsOf(move)
+ const plan={kind:'attack',main,hits:times,launches:launchesOf(move),end:lengthOf(move)}
  if(shield){
   // The shield takes the hit, stands ready until the attacker has finished, then hits back.
   const settle=settleOf(shield)

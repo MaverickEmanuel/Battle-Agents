@@ -1,9 +1,9 @@
-// Simulates 3v3 prototype matches (issue #15): how long they last, and whether one habit wins too often.
-// node tools/simulate-team-fights.js [--matches=300] [--hp=50 --powerFill=3 ...any setting in rules.js]
+// Simulates 3v3 matches: how long they last, and whether one habit wins too often.
+// node tools/simulate-team-fights.js [--matches=300] [--hp=50 --powerFill=3 ...any number in RULES, shared/fight.js]
 import {isMainThread, parentPort, Worker, workerData} from 'node:worker_threads'
 import os from 'node:os'
-import {DEFAULTS, newMatch, options, resolve} from '../client/labs/team-fights/rules.js'
-import {chooseCpu} from '../client/labs/team-fights/cpu.js'
+import {newFight, options, resolve, RULES} from '../shared/fight.js'
+import {chooseCpu} from '../shared/cpu.js'
 
 const any = list => list[Math.floor(Math.random() * list.length)] ?? null
 // A habit always picks from the same moves, using whichever ready agent has the most room.
@@ -13,8 +13,9 @@ const habit = moves => g => {
     .sort((a, b) => g.p[0].team[a.agent].context - g.p[0].team[b.agent].context)[0] ?? null
 }
 const styles = {
-  'normal CPU': (g, seen, rules) => chooseCpu(g, 0, seen, {rules}),
-  'easy CPU': (g, seen, rules) => chooseCpu(g, 0, seen, {rules, level: 'easy'}),
+  'Boss': (g, seen, rules) => chooseCpu(g, 0, seen, {rules, level: 'boss'}),
+  'Rival': (g, seen, rules) => chooseCpu(g, 0, seen, {rules, level: 'rival'}),
+  'Spar': (g, seen, rules) => chooseCpu(g, 0, seen, {rules, level: 'spar'}),
   'random': g => any(options(g.p[0])),
   'always quick': habit([0]),
   'always power': habit([1]),
@@ -25,12 +26,12 @@ const styles = {
 }
 
 function simulate({style, matches, rules}) {
-  const r = {style, points: 0, draws: 0, rounds: [], moves: [0, 0, 0, 0], agents: {}, compacts: 0, firstKo: [0, 0]}
+  const r = {style, points: 0, draws: 0, rounds: [], moves: [0, 0, 0], agents: {}, compacts: 0, firstKo: [0, 0]}
   for (let i = 0; i < matches; i++) {
-    let g = newMatch(rules), lead = null
+    let g = newFight(undefined, rules), lead = null
     const seen = [[], []]
     while (g.winner == null) {
-      const picks = [styles[style](g, seen[1], rules), chooseCpu(g, 1, seen[0], {rules})]
+      const picks = [styles[style](g, seen[1], rules), chooseCpu(g, 1, seen[0], {rules, level: 'boss'})]
       picks.forEach((k, s) => {
         if (!k) return
         seen[s].push(k.move)
@@ -54,14 +55,14 @@ function simulate({style, matches, rules}) {
 if (!isMainThread) {
   parentPort.on('message', job => parentPort.postMessage(simulate({...workerData, ...job})))
 } else {
-  const rules = {...DEFAULTS}
+  const rules = {...RULES}
   let matches = 300
   for (const arg of process.argv.slice(2)) {
     const [, key, text] = arg.match(/^--(\w+)=(.+)$/) || []
     const value = Number.isNaN(Number(text)) ? text : Number(text)
     if (key === 'matches') matches = value
-    else if (key in DEFAULTS && typeof value === typeof DEFAULTS[key]) rules[key] = value
-    else { console.error('Unknown setting: ' + arg + '\nSettings: ' + Object.keys(DEFAULTS).join(', ')); process.exit(1) }
+    else if (key in RULES && typeof value === typeof RULES[key]) rules[key] = value
+    else { console.error('Unknown setting: ' + arg + '\nSettings: ' + Object.keys(RULES).join(', ')); process.exit(1) }
   }
   const jobs = Object.keys(styles), results = {}
   await Promise.all(Array.from({length: Math.min(jobs.length, Math.max(1, os.availableParallelism() - 2))}, () => new Promise((done, fail) => {
@@ -72,12 +73,12 @@ if (!isMainThread) {
     next()
   })))
   const share = (n, all) => Math.round(n / all * 100) + '%', sum = list => list.reduce((a, b) => a + b, 0)
-  const mirror = results['normal CPU'], rounds = mirror.rounds.sort((a, b) => a - b), at = q => rounds[Math.floor((rounds.length - 1) * q)]
-  console.log(`Normal CPU against itself, ${matches} matches`)
+  const mirror = results.Boss, rounds = mirror.rounds.sort((a, b) => a - b), at = q => rounds[Math.floor((rounds.length - 1) * q)]
+  console.log(`Boss against itself, ${matches} matches`)
   console.log(`  rounds: ${at(.5)} typical, ${at(.1)}-${at(.9)} for most`)
-  console.log('  moves:  ' + ['quick', 'power', 'shield', 'fork'].map((m, i) => m + ' ' + share(mirror.moves[i], sum(mirror.moves))).join(', '))
+  console.log('  moves:  ' + ['quick', 'power', 'shield'].map((m, i) => m + ' ' + share(mirror.moves[i], sum(mirror.moves))).join(', '))
   console.log('  agents: ' + Object.entries(mirror.agents).map(([id, n]) => id + ' ' + share(n, sum(mirror.moves))).join(', '))
   console.log(`  first knockout goes on to win ${share(mirror.firstKo[0], mirror.firstKo[1])}, draws ${share(mirror.draws, matches)}, compacts per match ${(mirror.compacts / matches).toFixed(1)}`)
-  console.log('Wins against the normal CPU (a draw counts as half)')
+  console.log('Wins against Boss (a draw counts as half)')
   for (const style of Object.keys(styles)) console.log('  ' + style.padEnd(16) + share(results[style].points, matches))
 }

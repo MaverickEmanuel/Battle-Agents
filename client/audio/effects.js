@@ -21,21 +21,6 @@ export const EFFECTS={
   m.air(.13,.12,1600,{to:300,v:.7,q:.8})
   m.bell(.13,.36,415,{ratio:1.414,idx:1.2,v:.22})
  }},
- heal:{name:'Shield heals',seconds:.5,loud:.055,draw(m){
-  m.run(0,['G5','C6','E6'],.085,(t,f,i)=>{m.osc(t,.22,f,{w:T,v:.4,pan:(i-1)*.4});m.osc(t,.09,f,{duty:.125,v:.08})})
- }},
- forkReady:{name:'Fork is ready',seconds:.6,loud:.06,draw(m){
-  m.osc(0,.12,'A5',{duty:.25,v:.25})
-  m.osc(.11,.3,'E6',{duty:.25,v:.19,pan:-.8})
-  m.osc(.15,.3,'C#6',{duty:.25,v:.19,pan:.8})
- }},
- fork:{name:'Ghost appears',seconds:.6,loud:.09,draw(m){
-  m.osc(0,.12,'A4',{duty:.25,v:.3,hold:.8})
-  m.osc(.12,.32,'A4',{to:'E5',duty:.25,v:.22,pan:-.9,hold:.4,curve:.4})
-  m.osc(.12,.32,'A4',{to:'A5',duty:.125,v:.25,pan:.9,hold:.4,curve:.4})
-  m.chip(.12,.1,6000,{to:11000,v:.12})
-  m.osc(.34,.22,'A6',{w:T,v:.22,vib:.02,rate:16})
- }},
  swap:{name:'Switch agent',seconds:.7,loud:.1,draw(m){
   m.air(0,.17,900,{to:3600,v:.55,q:2,a:.08,pan:-.7})
   m.air(.15,.21,3400,{to:500,v:.55,q:2,a:.08,pan:.6})
@@ -58,13 +43,6 @@ export const EFFECTS={
   m.osc(0,.13,190,{to:55,duty:.5,v:.26})
   m.chip(.11,.24,1800,{to:350,v:.24,pan:.5})
  }},
- strong:{name:'Strong element',seconds:.4,loud:.075,draw(m){
-  m.run(.04,['E5','B5','E6','G#6'],.05,(t,f,i)=>m.osc(t,i===3?.2:.07,f,{duty:.25,v:.25}))
- }},
- weak:{name:'Weak element',seconds:.2,loud:.065,draw(m){
-  m.osc(0,.07,190,{to:150,duty:.5,v:.3})
-  m.osc(.07,.1,140,{to:105,duty:.5,v:.24})
- }},
  ko:{name:'Knockout',seconds:1,loud:.12,tune:true,draw(m){
   m.osc(0,.55,1245,{to:78,duty:.25,v:.28,hold:.7,vib:.035,rate:19})
   m.chip(.54,.3,3200,{to:260,v:.4,steps:7})
@@ -86,10 +64,6 @@ export const EFFECTS={
  }},
  low:{name:'Low HP',seconds:1.25,loud:.1,draw(m){
   for(const t of [0,.62]){m.thump(t,.17,230,{to:105,v:.9});m.osc(t,.11,260,{to:160,w:T,v:.4});m.air(t,.02,900,{v:.3});m.thump(t+.19,.2,190,{to:90,v:.6});m.osc(t+.19,.11,220,{to:135,w:T,v:.28})}
- }},
- ready:{name:'Power recharged',seconds:.4,loud:.035,draw(m){
-  m.air(0,.09,800,{to:3000,v:.3,q:3,a:.06})
-  m.bell(.08,.28,'G5',{ratio:2,idx:.6,v:.35})
  }},
  win:{name:'You win',seconds:2.9,loud:.13,tune:true,draw(m){
   const hit=(t,d,c)=>{c.forEach((f,i)=>m.osc(t,d,f,{w:'saw',v:.1,hold:.35,pan:(i%3-1)*.55,a:.012}));m.thump(t,.3,150,{to:55,v:.6})}

@@ -1,8 +1,7 @@
 // The Agents page: every fighter, owned or not, with a stage that plays its real attacks.
-import {agents,agent,FAMILIES,isAgent,STARTERS} from '../shared/agents.js'
+import {agents,agent,FAMILIES,isAgent,STARTERS,TYPES} from '../shared/agents.js'
 import {unlockFor} from '../shared/achievements.js'
-import {getMatchupHints,TYPES} from '../shared/matchups.js'
-import {guardOf,PASSIVES} from '../shared/turns.js'
+import {damageOf,QUICK,SHIELD,smashOf} from '../shared/fight.js'
 import {createArena} from './art/arena.js'
 import {answerTurn,demoTurn} from './art/demo.js'
 import {draw} from './art/field.js'
@@ -11,7 +10,7 @@ import {moveOf,ready} from './art/sheets.js'
 import {bar,progress,tag} from './ui.js'
 
 const SLOTS=['Quick','Power','Shield']
-const MODES=[['plain','On its own'],['shield','Into a shield'],['fork','As a Fork']]
+const MODES=[['plain','On its own'],['shield','Into a shield']]
 // has(me,id): is it unlocked. sounds(ev,answerType): what to play at each beat of an attack.
 export function createAgentsPage(root,{has,sounds}){
  const $=s=>root.querySelector(s),scene=$('.scene')
@@ -30,11 +29,11 @@ export function createAgentsPage(root,{has,sounds}){
   arena.release()
   arena.set(chars,[false,false])
  }
- const can=k=>k==='plain'||move!==2&&(k!=='fork'||move===1)
+ const can=k=>k==='plain'||move!==SHIELD
  function renderMoves(){
   const x=agent(current)
   write($('.dex-moves'),x.moves.map((m,i)=>'<button data-do="dexmove:'+i+'" class="'+(i===move?'gold':'')+'" aria-pressed="'+(i===move)+'"><span><span class="kbd">'+(i+1)+'</span>'+m.name+'</span><small>'
-   +SLOTS[i]+' · '+(i===2?'Blocks '+guardOf(x.id)+' · Hits back '+m.d:m.d+' damage')+(m.cd?' · '+m.cd+'-turn recharge':'')+'</small></button>').join(''))
+   +SLOTS[i]+' · '+(i===SHIELD?'hits back ':'')+damageOf(x.id,i)+(i===SHIELD?'':' damage')+'</small></button>').join(''))
   write($('.dex-modes'),MODES.map(([k,n])=>'<button data-do="dexmode:'+k+'" aria-pressed="'+(k===mode)+'"'+(can(k)?'':' disabled')+'>'+n+'</button>').join(''))
  }
  function say(text){$('.dex-line').textContent=text}
@@ -43,7 +42,7 @@ export function createAgentsPage(root,{has,sounds}){
   if(move==null)return say('Pick a move to see it in action.')
   try{await ready}catch{return say('')}
   if(mine!==run)return
-  say(moveOf(current,move).line+(mode==='shield'?' Here, the other side blocks it and hits back.':mode==='fork'?' Here, someone who blocked it sends out a ghost to copy it.':''))
+  say(moveOf(current,move).line+(mode==='shield'?move===QUICK?' Here, it smashes a shield for extra damage.':' Here, a shield stops it and hits back.':''))
  }
  async function perform(turn){
   const mine=run
@@ -67,14 +66,13 @@ export function createAgentsPage(root,{has,sounds}){
  function renderInfo(){
   if(!state)return
   const {me,game}=state,x=agent(current),mine=has(me,x.id),goal=!mine&&unlockFor(x.id),p=goal&&progress(me,goal)
-  const hints=getMatchupHints(x.type),fighting=!!game
+  const fighting=!!game
   write($('.dex-info'),'<div class="dex-name"><h2>'+x.name+'</h2>'+tag(x.id)+'<span class="lock '+(mine?'open':'')+'">'+(mine?'Unlocked':'Locked')+'</span></div>'
    +(goal?'<div class="goal"><b>To unlock:</b> '+goal.rule+bar(p.part,p.text)+'<small>'+p.text+'</small></div>':'')
-   +'<dl><dt>Element</dt><dd>'+x.type+'</dd><dt>Speed</dt><dd class="speed">'+x.speed+bar(x.speed/100,x.speed+' out of 100')+'</dd>'
-   +'<dt>Beats</dt><dd>'+hints.strong.join(', ')+'</dd><dt>Weak to</dt><dd>'+hints.weak.join(', ')+'</dd></dl>'
-   +'<p>'+PASSIVES[x.type].text+'</p>'
-   +'<div class="dex-go">'+(mine?'<button class="gold" data-do="use:'+x.id+'"'+(fighting?' disabled':'')+'>Use in battle</button>':'')
-   +'<button data-do="versus:'+x.id+'"'+(fighting?' disabled':'')+'>Battle against</button></div>'+(fighting?'<small>Finish your duel first.</small>':''))
+   +'<dl><dt>Element</dt><dd>'+x.type+'</dd><dt>Quick</dt><dd>'+damageOf(x.id,0)+' damage, or '+smashOf(x.id)+' into a shield</dd>'
+   +'<dt>Power</dt><dd>'+damageOf(x.id,1)+' damage</dd><dt>Shield</dt><dd>Stops a power and hits back for '+damageOf(x.id,2)+'</dd></dl>'
+   +'<div class="dex-go">'+(mine?'<button class="gold" data-do="use:'+x.id+'"'+(fighting?' disabled':'')+'>Add to my team</button>':'')
+   +'<button data-do="versus:'+x.id+'"'+(fighting?' disabled':'')+'>Fight against</button></div>'+(fighting?'<small>Finish your fight first.</small>':''))
  }
  function renderGrid(){
   if(!state)return

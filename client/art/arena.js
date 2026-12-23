@@ -1,8 +1,8 @@
 // The two fighters on the battlefield: idle loops, raised shields, switches and attacks, on one pixel canvas.
-import {drawAttack,drawBody,FORK_FADE,FORK_LEAD,GAP,kickAt,lengthOf,planTurn,shakeAt,shieldTime} from '../fx/attacks.js'
-import {drawable,ghostStrip,idleFrame,idleStrip,load,moveOf,stateArt,still,strips} from './sheets.js'
+import {drawAttack,drawBody,GAP,lengthOf,planTurn,shakeAt,shieldTime} from '../fx/attacks.js'
+import {drawable,idleFrame,idleStrip,load,moveOf,stateArt,still,strips} from './sheets.js'
 
-const STANCE=GAP+40,DROP=420
+const STANCE=GAP+40,DROP=420,SINK=600
 // Waiting teammates stand further back: smaller and higher up. Each place is [left of the active fighter,
 // up from its floor], in their own smaller pixels.
 const BENCH=[[-38,-15],[-80,-10]],BENCH_SIZE=.55
@@ -74,7 +74,12 @@ export function createArena(scene,field,{rows=76}={}){
  function rest(side,now){
   const p=sides[side]
   if(!p.id)return
-  if(p.ko)return drawState(p.ko,now-p.koAt,false)
+  if(p.ko&&p.ko!=='sink')return drawState(p.ko,now-p.koAt,false)
+  if(p.ko){
+   const img=still(p.id),down=calm.matches?40:Math.min(40,Math.round(40*((now-p.koAt)/SINK)**2))
+   if(down<40&&drawable(img))g.drawImage(img,0,0,40,40-down,0,down,40,40-down)
+   return
+  }
   if(p.reel>now&&!calm.matches){
    // Knocked back, then shaking on the spot.
    const left=(p.reel-now)/p.reelFor
@@ -93,7 +98,7 @@ export function createArena(scene,field,{rows=76}={}){
  }
 
  function drawTurn(now,t){
-  const {ev,side,plan,move,pic,shield}=turn,far=1-side
+  const {side,plan,move,pic,shield}=turn,far=1-side
   if(plan.kind==='raise'){
    from(far,()=>rest(far,now))
    return from(side,()=>drawBody(g,move,pic,Math.min(t,move.block-1)))
@@ -106,24 +111,9 @@ export function createArena(scene,field,{rows=76}={}){
    return from(far,()=>drawAttack(g,shield,shieldPic,u,{foe:kick=>facing(kick,()=>rest(side,now))}))
   }
   const foe=kick=>facing(kick,()=>shield?drawBody(g,shield,shieldPic,shieldTime(plan,shield,t)):rest(far,now))
-  const u=t-plan.lead,look=shield?{tx:Math.min(120,GAP+40-shield.guard-2),behindShield:true,foe}:{foe}
-  g.translate(0,shakeAt(move,u))
-  from(side,()=>{
-   if(!ev.fork)return drawAttack(g,move,pic,u,look)
-   // Fork: the copier steps back and a ghost of the original fighter performs its own move.
-   const out=t-(plan.lead+lengthOf(move))
-   g.save()
-   g.translate(-Math.round(Math.min(22,Math.max(4,left))*Math.min(1,t/160)*(out>0?Math.max(0,1-out/FORK_FADE):1)),0)
-   rest(side,now)
-   g.restore()
-   const seen=out>0?1-out/FORK_FADE:Math.min(1,t/FORK_LEAD)
-   if(u<0||out>0){
-    foe(kickAt(move,u))
-    g.globalAlpha=Math.max(0,Math.round(seen*4)/4)
-    drawBody(g,move,{body:pic.ghost},Math.max(0,u))
-    g.globalAlpha=1
-   }else drawAttack(g,move,{...pic,body:pic.ghost},u,look)
-  })
+  const look=shield?{tx:Math.min(120,GAP+40-shield.guard-2),behindShield:true,foe}:{foe}
+  g.translate(0,shakeAt(move,t))
+  from(side,()=>drawAttack(g,move,pic,t,look))
  }
  function draw(now){
   if(back)drawBack(now)
@@ -172,11 +162,12 @@ export function createArena(scene,field,{rows=76}={}){
   })
  }
  // Plays a fighter's knockout and holds its last frame until set() brings in someone else.
+ // A fighter without knockout art sinks out of sight instead.
  async function knockOut(side){
   const mine=serial,p=sides[side],id=p.id,art=await stateArt(id,'ko').catch(()=>null)
-  if(!art||mine!==serial||p.id!==id)return
-  p.guard=false;p.ko=art;p.koAt=performance.now()
-  await new Promise(done=>setTimeout(done,calm.matches?300:lengthOf(art)))
+  if(mine!==serial||p.id!==id)return
+  p.guard=false;p.ko=art||'sink';p.koAt=performance.now()
+  await new Promise(done=>setTimeout(done,calm.matches?300:art?lengthOf(art):SINK))
  }
  // A fighter at 0 HP staggers before its last attack.
  function stagger(side,ms=700){
@@ -186,8 +177,7 @@ export function createArena(scene,field,{rows=76}={}){
  async function prepare(side,ev){
   const shield=ev.shield?moveOf(sides[1-side].id,2):null
   await Promise.all([ev.source,...sides.map(p=>p.id)].map(load))
-  const move=moveOf(ev.source,ev.move),pic={...strips(ev.source,ev.move)}
-  if(ev.fork)pic.ghost=ghostStrip(ev.source,ev.move)
+  const move=moveOf(ev.source,ev.move),pic=strips(ev.source,ev.move)
   return {ev,side,move,pic,shield,plan:planTurn(ev,move,shield),t:0}
  }
  // Plays one turn from start to finish. on: {raise, launch, hit(last), answer, counter}, each called as it happens.

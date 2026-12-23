@@ -2,7 +2,7 @@
 import {constants,copyFileSync,existsSync,readFileSync,renameSync,writeFileSync} from 'node:fs'
 import {randomBytes} from 'node:crypto'
 import {achievements,isDay,newProgress,TOOLS} from '../shared/achievements.js'
-import {TYPES} from '../shared/matchups.js'
+import {TYPES} from '../shared/agents.js'
 
 export const VERSION=2
 export const id=()=>randomBytes(16).toString('hex')

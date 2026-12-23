@@ -1,21 +1,17 @@
-// Stages one move outside a real duel, for the Agents page, the landing page and the Attack Lab.
-import {agent,agents} from '../../shared/agents.js'
-import {apply,guardOf,newPlayer} from '../../shared/turns.js'
+// Stages one move outside a real fight, for the Agents page, the landing page and the Attack Lab.
+import {agent} from '../../shared/agents.js'
+import {damageOf,QUICK,SHIELD,smashOf} from '../../shared/fight.js'
 
 // A stand-in from another family, as on the art review pages.
 export const partnerFor=id=>agent(id).family==='codex'?'hardhat':'courier'
-// mode: plain, shield (the other side has a shield up) or fork (a ghost performs a copied power move).
+// mode: plain, or shield (the other side has a shield up: a quick smashes it, a power is stopped and hit back).
 export function demoTurn(id,m,{mode='plain',side=0,foe=partnerFor(id)}={}){
- const near=newPlayer(null,id),far=newPlayer(null,foe)
- if(mode==='shield'&&m!==2)far.guard=guardOf(far.a)
- if(mode==='fork'&&m===1){
-  near.a=foe;near.fork=id
-  far.a=agents.find(a=>a.id!==id&&a.id!==foe).id
-  m=3
- }
- const chars=[near.a,far.a],guards=[false,!!far.guard]
+ const met=mode==='shield'&&m!==SHIELD,ev={side,source:id,move:m,dmg:m===SHIELD?0:damageOf(id,m)}
+ if(met&&m===QUICK)Object.assign(ev,{dmg:smashOf(id),smash:true})
+ else if(met)Object.assign(ev,{dmg:0,shield:foe,counter:{dmg:damageOf(foe,SHIELD)}})
+ const chars=[id,foe],guards=[false,met]
  if(side){chars.reverse();guards.reverse()}
- return {side,chars,guards,ev:apply(near,far,m)}
+ return {side,chars,guards,ev}
 }
-// What a raised shield is for: the other fighter attacks into it, and it hits back.
-export const answerTurn=(id,foe=partnerFor(id))=>demoTurn(foe,0,{mode:'shield',side:1,foe:id})
+// What a raised shield is for: the other agent's power is stopped, and the shield hits back.
+export const answerTurn=(id,foe=partnerFor(id))=>demoTurn(foe,1,{mode:'shield',side:1,foe:id})

@@ -23,7 +23,7 @@ More than one person works on this, each with their own coding agents. The board
 ## Layout
 - `client/`: browser game, plain ES modules (`art/`, `audio/`, `fx/`, `labs/`). Four pages in one `index.html`, chosen by the address hash
 - `server/`: Node only (HTTP server, saves, usage tracker, guest CLIs)
-- `shared/`: pure game logic used by both sides (agents, turns, matchups, achievements, CPU)
+- `shared/`: pure game logic used by both sides (agents, fight rules, match flow, achievements, CPU)
 - `tools/`: Vite-based build scripts for `dist/`
 - `tools/art/`: Python scripts that draw the agent-family sprites into `assets/sprites/` (needs Pillow; not part of the game or CI)
 - `docs/architecture.md`: how a turn, tracking, pages and saves work, plus recipes for common changes
@@ -37,6 +37,7 @@ More than one person works on this, each with their own coding agents. The board
 - `assets/sprites/` is the only copy of the fighters' art. `client/art/sheets.js` loads it from the server, and the builds pack it into the page as `SPRITE_DATA`.
 - `client/fx/attacks.js` must draw attacks exactly as `scene()` in the art review pages does. Change timing or art in `tools/art/`, not there.
 - The art folder and code name `spark` is the family players see as Antigravity.
+- A player must never receive the other side's pick before the reveal. All match data goes out through `viewFor()` in `shared/match.js`.
 - `dist/battle-agents.html` is built with `OFFLINE_BUILD=true`, which switches `client/app.js` to the in-browser `practice.js` engine instead of `/api`.
 - Every sound is drawn in code: no audio files. `client/audio/effects.js`, `music.js`, `synth.js` and `*-audio.js` only calculate samples, so tests and the Sound Lab build can run them in Node. Only `cues.js` talks to the browser.
 - `/health` returns `battle-agents-v2`. `Play.command` matches on it, so change both together.

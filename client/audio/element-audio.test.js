@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {KINDS,renderElement} from './element-audio.js'
 import {SR} from './synth.js'
-import {TYPES} from '../../shared/matchups.js'
+import {TYPES} from '../../shared/agents.js'
 
 const energy=ch=>ch.reduce((n,v)=>n+v*v,0)
 test('every element attack is audible, clean, and leaves room for others on top',()=>{
