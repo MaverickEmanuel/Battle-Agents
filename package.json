@@ -24,10 +24,11 @@
   "scripts": {
     "start": "node server/server.js",
     "dev": "vite --config vite.config.js",
-    "build": "npm run build:game && npm run build:art && npm run build:sound",
+    "build": "npm run build:game && npm run build:art && npm run build:sound && npm run build:team",
     "build:game": "node tools/build-game.js",
     "build:art": "node tools/build-art-review.js",
     "build:sound": "node tools/build-sound-lab.js",
+    "build:team": "node tools/build-team-fights.js",
     "lint": "eslint .",
     "test": "node --test"
   },

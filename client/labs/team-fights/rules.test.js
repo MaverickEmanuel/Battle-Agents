@@ -1,0 +1,77 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {DEFAULTS,FORK,POWER,QUICK,SHIELD,isLegal,newMatch,options,outcome,resolve} from './rules.js'
+import {chooseCpu} from './cpu.js'
+
+const pick=(agent,move)=>({agent,move})
+const play=(g,a,b,R=DEFAULTS)=>resolve(g,[a,b],R)
+
+test('power beats quick, quick beats shield, shield beats power',()=>{
+ for(const [a,b] of [[POWER,QUICK],[QUICK,SHIELD],[SHIELD,POWER],[FORK,QUICK],[FORK,SHIELD]]){
+  assert.equal(outcome(a,b,DEFAULTS),'win')
+  assert.equal(outcome(b,a,DEFAULTS),'lose')
+ }
+ for(const [a,b] of [[QUICK,QUICK],[POWER,POWER],[FORK,POWER],[POWER,FORK],[FORK,FORK]])assert.equal(outcome(a,b,DEFAULTS),'clash')
+ assert.equal(outcome(SHIELD,SHIELD,DEFAULTS),'none')
+ assert.equal(outcome(FORK,SHIELD,{...DEFAULTS,fork:'blocked'}),'lose')
+})
+test('a losing move does nothing but still fills context',()=>{
+ const {next}=play(newMatch(),pick(0,POWER),pick(1,QUICK))
+ assert.equal(next.p[0].team[0].hp,60)
+ assert.equal(next.p[1].team[1].hp,60-32)
+ assert.deepEqual([next.p[0].team[0].context,next.p[1].team[1].context],[2,1])
+})
+test('a shield stops power, hits back and earns that power as a Fork',()=>{
+ const {next,events}=play(newMatch(),pick(1,POWER),pick(0,SHIELD))
+ assert.equal(next.p[1].team[0].hp,60)
+ assert.equal(next.p[0].team[1].hp,60-13)
+ assert.equal(next.p[1].fork,'tracer')
+ assert.equal(events[0].shield,'barista')
+ const used=play(next,pick(0,QUICK),pick(2,FORK)).next
+ assert.equal(used.p[0].team[0].hp,60-41)
+ assert.equal(used.p[1].fork,null)
+ assert.equal(used.p[1].team[2].context,0)
+})
+test('both sides land when they pick the same attack, even a knockout',()=>{
+ const g=newMatch()
+ for(const p of g.p){p.team[0].hp=5;p.team[1].hp=p.team[2].hp=0}
+ assert.equal(play(g,pick(0,QUICK),pick(0,QUICK)).next.winner,2)
+ g.p[1].team[0].hp=6
+ assert.equal(play(g,pick(0,QUICK),pick(0,QUICK)).next.winner,1)
+ assert.equal(play(g,pick(0,QUICK),pick(0,QUICK),{...DEFAULTS,doubleKo:'draw'}).next.winner,2)
+})
+test('full context sits out exactly one round, and resting clears a block',()=>{
+ let g=newMatch()
+ g=play(g,pick(0,SHIELD),pick(0,SHIELD)).next
+ g=play(g,pick(0,SHIELD),pick(1,SHIELD)).next
+ assert.ok(g.p[0].team[0].compacting)
+ assert.equal(g.p[1].team[0].context,1)
+ assert.equal(isLegal(g.p[0],pick(0,QUICK)),false)
+ g=play(g,pick(1,SHIELD),pick(1,SHIELD)).next
+ assert.deepEqual([g.p[0].team[0].compacting,g.p[0].team[0].context],[false,0])
+})
+test('the last agent keeps fighting, or compacts in the open if the rule says so',()=>{
+ const g=newMatch()
+ g.p[0].team[1].hp=g.p[0].team[2].hp=0
+ g.p[0].team[0].context=3
+ const stays=play(g,pick(0,SHIELD),pick(0,SHIELD)).next
+ assert.equal(stays.p[0].team[0].context,3)
+ assert.ok(options(stays.p[0]).length)
+ const R={...DEFAULTS,last:'compacts'},open=play(g,pick(0,SHIELD),pick(0,SHIELD),R).next
+ assert.equal(isLegal(open.p[0],null),true)
+ assert.equal(play(open,null,pick(1,QUICK),R).next.p[0].team[0].hp,60-19)
+})
+test('resolving leaves the old state alone, and CPU matches always end legally',()=>{
+ for(const last of ['stays','compacts'])for(let n=0;n<8;n++){
+  const R={...DEFAULTS,last},seen=[[],[]]
+  let g=newMatch(R)
+  while(g.winner==null){
+   const before=JSON.stringify(g),picks=[0,1].map(s=>chooseCpu(g,s,seen[1-s],{rules:R,level:n%2?'easy':'normal'}))
+   picks.forEach((k,s)=>{assert.ok(isLegal(g.p[s],k));if(k)seen[s].push(k.move)})
+   const {next}=resolve(g,picks,R)
+   assert.equal(JSON.stringify(g),before)
+   g=next
+  }
+  assert.ok(g.round<=R.maxRounds)
+ }
+})

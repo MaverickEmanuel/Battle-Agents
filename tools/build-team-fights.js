@@ -1,0 +1,75 @@
+// Builds dist/team-fights.html: the playable 3v3 prototype (issue #15). Separate from the live game.
+import {bundle, read, write, inlineStyle, spriteScript, stylesheetTag} from './lib.js'
+
+const js = await bundle('client/labs/team-fights/page.js')
+const extra = `
+main{padding-bottom:40px}
+header .row{height:46px}
+.title{margin:12px 0 10px}
+.scene{aspect-ratio:400/105}
+#reveal .hidden-pick{margin-left:auto}
+#say{background:var(--ink);color:#fff;text-align:center;padding:9px;min-height:36px}
+#reveal{position:absolute;z-index:5;top:8%;left:0;right:0;display:flex;justify-content:space-between;padding:0 12%}
+#reveal[hidden]{display:none}
+#reveal span{display:flex;flex-direction:column;align-items:center;gap:4px;font:24px bits;background:var(--white);border:4px solid var(--ink);border-radius:8px;padding:8px 18px}
+#reveal small{font:bold 12px Arial}
+#reveal .m0,.m0 b{background:#cfe4ff}#reveal .m1,.m1 b{background:var(--gold)}#reveal .m2,.m2 b{background:#c9f2d3}#reveal .m3,.m3 b{background:#94efef}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:14px;background:var(--white)}
+.side{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;font-size:13px}
+.side h2{font-size:18px}
+.fork-held{background:#94efef;border:2px solid var(--ink);border-radius:6px;padding:2px 8px}
+.fork-none{opacity:.6}
+.team{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.fighter{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;border:3px solid var(--ink);border-radius:8px;background:#fffef4;min-width:0;opacity:1}
+.fighter:disabled{opacity:1}
+.fighter.on{background:#fff0a8;outline:3px solid #ffb92b}
+.fighter.compacting{background:#dfe1ea}.fighter.compacting canvas{opacity:.45}
+.fighter.down{opacity:.35}
+.fighter canvas.mini{width:80px;height:80px;margin-top:-14px}
+.info{display:flex;flex-direction:column;gap:5px;width:100%;text-align:left}
+.info b{font:15px bits}
+.hp{display:flex;align-items:center;gap:6px;font-size:12px;white-space:nowrap}
+.info small{font-size:12px}
+.ctx{display:flex;gap:3px}
+.ctx i{flex:1;height:10px;border:2px solid var(--ink);border-radius:2px;background:#fff}
+.ctx i.full{background:#7a5cd6}
+kbd{font:bold 11px monospace;border:1px solid #20263f88;border-radius:3px;padding:0 4px}
+#moves{display:flex;flex-wrap:wrap;gap:10px;padding:14px;background:var(--ink)}
+.pick{flex:1 1 130px;flex-direction:column;gap:3px;padding:10px 6px;font:16px bits}
+.pick small{font:bold 12px Arial}
+.pick:disabled{opacity:.5}
+.rules{margin:14px 0;line-height:1.5}
+.log-box{overflow-x:auto;margin-bottom:18px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #20263f33;font-weight:normal}
+th{font-weight:bold}th small{display:block;font-weight:normal}
+td b{padding:1px 6px;border-radius:4px}
+td.won:after{content:' ✓';font-weight:bold}
+details{border:3px solid var(--ink);border-radius:8px;padding:12px;background:var(--white)}
+summary{cursor:pointer}
+#settings{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin:12px 0}
+#settings label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}
+select,#settings input{font:inherit;width:auto;margin:0;padding:5px;border:2px solid var(--ink);border-radius:6px;background:#fff;max-width:150px}
+#settings input{width:76px}
+.tools{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:13px}
+.tools button{padding:7px 12px}
+@media(max-width:800px){.scene{aspect-ratio:2.1}kbd{display:none}.teams{grid-template-columns:1fr;gap:12px;padding:10px}.fighter{padding:5px}.fighter canvas.mini{width:40px;height:40px;margin:0}.info b{font-size:12px}.info small{font-size:11px}.hp{font-size:11px;gap:3px}#reveal{padding:0 4%}#reveal span{font-size:16px;padding:6px 10px}.pick{flex-basis:40%}}
+`
+const head = read('client/index.html').split('<header>')[0]
+  .replace(/<script id="boot">[\s\S]*?<\/script>/, '')
+  .replace(/<title>.*?<\/title>/, '<title>3v3 prototype</title>')
+  .replace(stylesheetTag, () => '<style>' + inlineStyle() + extra + '</style>')
+write('team-fights.html', head +
+`<header><div class="wrap row"><strong>Battle <em>Agents</em></strong>3v3 prototype</div></header>
+<main class=wrap><div class="row title"><h1>Team fight</h1><div class=tools>
+<label>CPU <select id=difficulty><option value=easy>Easy</option><option value=normal>Normal</option></select></label>
+<label>Speed <select id=speed><option value=1>Normal</option><option value=1.6>Fast</option><option value=2.5>Very fast</option></select></label>
+<button id=restart>New match</button></div></div>
+<section><div class=scene><canvas></canvas><div id=reveal hidden></div></div><div id=say role=status></div>
+<div class=teams><div><div class=side><h2>Your team</h2><span id=fork0></span></div><div class=team id=team0></div></div>
+<div><div class=side><h2>CPU team</h2><span id=fork1></span></div><div class=team id=team1></div></div></div>
+<div id=moves></div></section>
+<p class=rules>Quick gets past Shield. Shield stops Power, hits back and earns a Fork. Power beats Quick. The same attack from both sides lands on both. Attacks and shields fill an agent’s context, and resting clears it. A full agent compacts: it sits out one round and returns empty.</p>
+<div class="row title"><h2>Past rounds</h2></div><div class=log-box id=history></div>
+<details><summary>Change the rules (starts a new match)</summary><div id=settings></div><button id=reset>Back to the starting rules</button></details>
+</main>${spriteScript()}<script>${js}</script></html>`)
