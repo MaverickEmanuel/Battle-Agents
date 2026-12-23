@@ -10,7 +10,7 @@ const roundOf=g=>g?.p.length===2&&g.winner==null&&!g.solo?g.code+':'+g.round:und
 // when a round is played. failed(error,act): there was no answer, or a refusal. free(): nothing is going on any more.
 // stream(): opens an EventSource. Only states with `streamed` set get one.
 export function createLive({ask,show,failed,free,stream}){
- let state=null,busy=false,again=false,ok=true,deadline=null,next
+ let state=null,busy=false,again=false,ok=true,heard=0,deadline=null,next
  let source=null,reopen,tries=0
  async function call(act='state',data={}){
   if(busy){
@@ -20,20 +20,20 @@ export function createLive({ask,show,failed,free,stream}){
    return
   }
   busy=true;again=false
+  clearTimeout(next)
+  let error=null
   const seen=roundOf(state?.game)
   try{
    const {left,...answer}=await ask({act,...data,seen})
    deadline=left==null?null:Date.now()+left
    await show(answer,act)
-   state=answer;ok=true
-  }catch(e){
-   ok=false
-   // The answer may have been lost, this page may be behind, or its login may be over. The state tells.
-   if(act!=='state')again=true
-   failed(e,act)
-  }
-  busy=false
+   state=answer
+  }catch(e){error=e}
+  busy=false;ok=!error;heard=Date.now()
+  // The answer may have been lost, this page may be behind, or its login may be over. The state tells.
+  if(error&&act!=='state')again=true
   follow()
+  if(error)failed(error,act)
   free()
   const round=roundOf(state?.game)
   if(again||ok&&round&&round!==seen)call()
@@ -58,9 +58,10 @@ export function createLive({ask,show,failed,free,stream}){
  }
  function plan(){
   clearTimeout(next)
-  const g=state?.game,quiet=ok&&(!state?.streamed||source.readyState===OPEN)
-  const wait=!quiet?(!state||g&&g.winner==null?NEAR:FAR):deadline==null?null:Math.max(0,deadline-Date.now())+LATE
-  if(wait!=null)next=setTimeout(call,wait)
+  const g=state?.game,quiet=ok&&(!state?.streamed||source.readyState===OPEN),now=Date.now()
+  // Counted from the last answer, because a stream that keeps failing comes by here every time.
+  const at=!quiet?heard+(!state||g&&g.winner==null?NEAR:FAR):deadline==null?null:Math.max(deadline,now)+LATE
+  if(at!=null)next=setTimeout(call,Math.max(0,at-now))
  }
  return {
   call,

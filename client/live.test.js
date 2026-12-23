@@ -108,6 +108,14 @@ test('without a stream, the page asks every 2 seconds in a fight or a waiting ro
  await page.pass(20)
  assert.deepEqual(page.asks(),[])
 })
+test('a stream that keeps failing does not put off asking',async t=>{
+ const page=await open(t)
+ await page.stream.open()
+ await page.pass(30)
+ page.asks()
+ for(let i=0;i<15;i++){await page.stream.lose();await page.pass(2)}
+ assert.deepEqual(page.asks().map(x=>Math.floor(x[1])),[30,40,50])
+})
 test('a refused stream is opened again, less and less often',async t=>{
  const page=await open(t)
  page.asks()
