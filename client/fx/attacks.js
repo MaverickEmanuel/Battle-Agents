@@ -37,9 +37,10 @@ export function kickAt(m,t){
 export function drawBody(g,m,pic,t){g.drawImage(pic.body,frameOf(m,t)*120,0,120,64,-40,-24,120,64)}
 
 // tx: where side-on shots land. A raised shield stands closer than the fighter behind it.
-// foe(kick) draws the target. behindShield draws it over the shots, so they stop at the shield.
+// foe(kick) draws the target. behindShield draws it over the shots, so they stop at the shield. Effects aimed at
+// the middle of the target move to the shield's face, and wide ones are drawn behind the shield and its owner.
 export function drawAttack(g,m,pic,t,{tx=EDGE,foe=()=>{},behindShield=false,practiceShot=false}={}){
- const V=m.volley||[],near=x=>x>=110&&x<=126?x+tx-EDGE:x
+ const V=m.volley||[],near=x=>x<110||!behindShield&&x>126?x:x>126?x+tx-131:x+tx-EDGE
  const strip=(k,f,x,y)=>{const [w,h,n]=m[k];g.drawImage(pic[k],(f%n)*w,0,w,h,Math.round(x-w/2),Math.round(y-h/2),w,h)}
  const box=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x,y,w,h)}
  if(!behindShield)foe(kickAt(m,t))
@@ -110,15 +111,18 @@ export function drawAttack(g,m,pic,t,{tx=EDGE,foe=()=>{},behindShield=false,prac
    }
   }
  }
- if(behindShield)foe(0)
+ const WIDE=48,bursts=wide=>{
+  for(const s of V)if(s.imp&&(behindShield&&m[s.imp][0]>WIDE)===wide){
+   const b=t-s.hit,z=s.pace||60,[x,y]=s.at||[tx+3,MID]
+   if(b>=0&&b<m[s.imp][2]*z)strip(s.imp,Math.floor(b/z),s.at?near(x):x,y)
+  }
+ }
+ if(behindShield){bursts(true);foe(0)}
  if(!m.volley){
   const b=t-m.hit,loops=m.path==='beam'&&t<m.stop
   if(b>=0&&(loops||b<m.impact[2]*60))strip('impact',loops?Math.floor(b/60)%3:Math.floor(b/60),tx+3,MID)
  }
- for(const s of V)if(s.imp){
-  const b=t-s.hit,z=s.pace||60,[x,y]=s.at||[tx+3,MID]
-  if(b>=0&&b<m[s.imp][2]*z)strip(s.imp,Math.floor(b/z),s.at?near(x):x,y)
- }
+ bursts(false)
  if(m.impact2&&m.shots){
   const b=t-m.shots[1].hit
   if(b>=0&&b<m.impact2[2]*65)strip('impact2',Math.floor(b/65),tx+3,24)

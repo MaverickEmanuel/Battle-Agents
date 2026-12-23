@@ -1,28 +1,41 @@
 // The two fighters on the battlefield: idle loops, raised shields, switches and attacks, on one pixel canvas.
 import {drawAttack,drawBody,FORK_FADE,FORK_LEAD,GAP,kickAt,lengthOf,planTurn,shakeAt,shieldTime} from '../fx/attacks.js'
-import {drawable,ghostStrip,idleFrame,idleStrip,load,moveOf,still,strips} from './sheets.js'
+import {drawable,ghostStrip,idleFrame,idleStrip,load,moveOf,stateArt,still,strips} from './sheets.js'
 
 const STANCE=GAP+40,DROP=420
-export function createArena(scene,field){
+// Waiting teammates stand further back: smaller and higher up. Each place is [left of the active fighter,
+// up from its floor], in their own smaller pixels.
+const BENCH=[[-38,-15],[-80,-10]],BENCH_SIZE=.55
+// rows: how many sprite pixels tall the scene is at least. More rows make smaller fighters.
+export function createArena(scene,field,{rows=76}={}){
  const canvas=document.createElement('canvas'),g=canvas.getContext('2d')
  canvas.className='arena'
  canvas.setAttribute('aria-hidden','true')
  scene.append(canvas)
  const calm=matchMedia('(prefers-reduced-motion: reduce)')
- const sides=[{id:null,guard:false},{id:null,guard:false}]
- let left=0,top=0,turn=null,serial=0
+ const sides=[{id:null,guard:false},{id:null,guard:false}],benches=[[],[]]
+ let left=0,top=0,turn=null,serial=0,back=null
 
  // Every sprite pixel covers a whole number of screen pixels.
  function layout(){
   const w=scene.clientWidth,h=scene.clientHeight,dpr=window.devicePixelRatio||1
   if(!w||!h)return
-  const s=Math.max(1,Math.floor(Math.min(w/164,h/76)*dpr))/dpr
+  const s=Math.max(1,Math.floor(Math.min(w/164,h/rows)*dpr))/dpr
   const floor=field.offsetTop+field.offsetHeight*.83
   const above=Math.ceil(floor/s),below=Math.ceil((h-floor)/s),cols=Math.ceil(w/s)|1
   if(canvas.width!==cols||canvas.height!==above+below){canvas.width=cols;canvas.height=above+below}
   left=(cols-STANCE)/2;top=above-40
+  if(back)layoutBack(w,h,s,dpr,floor)
   const snap=x=>Math.round(x*dpr)/dpr
   Object.assign(canvas.style,{width:cols*s+'px',height:(above+below)*s+'px',left:snap((w-cols*s)/2)+'px',top:snap(floor-above*s)+'px'})
+ }
+ // The teammates' own canvas, so their smaller pixels also cover whole screen pixels.
+ function layoutBack(w,h,s,dpr,floor){
+  const z=Math.max(1,Math.round(s*dpr*BENCH_SIZE))/dpr,cols=Math.ceil(w/z)|1,above=Math.ceil(floor/z),c=back.canvas
+  c.width=cols;c.height=above
+  back.x=Math.round(cols/2-STANCE*s/z/2);back.y=above-40
+  const snap=x=>Math.round(x*dpr)/dpr
+  Object.assign(c.style,{width:cols*z+'px',height:above*z+'px',left:snap((w-cols*z)/2)+'px',top:snap(floor-above*z)+'px'})
  }
  new ResizeObserver(layout).observe(scene)
  layout()
@@ -37,9 +50,36 @@ export function createArena(scene,field){
  // The far fighter as seen from the near one.
  const facing=(kick,fn)=>{g.save();g.translate(GAP+kick+40,0);g.scale(-1,1);fn();g.restore()}
 
+ // One frame of a knockout or compacting strip. Knockouts stop on the last frame.
+ function drawState(a,t,loop,on=g){
+  const total=lengthOf(a)
+  drawBody(on,a,{body:a.strip},calm.matches?(loop?0:total):loop?t%total:Math.min(t,total))
+ }
+ function drawBack(now){
+  const b2=back.g
+  b2.setTransform(1,0,0,1,0,0)
+  b2.clearRect(0,0,back.canvas.width,back.canvas.height)
+  b2.imageSmoothingEnabled=false
+  for(const side of [0,1])benches[side].forEach((b,i)=>{
+   // Resting poses are wider, so they get extra room where there is some.
+   const [dx,dy]=BENCH[i],slot=back.x+dx,x=b.compacting?Math.max(Math.min(slot,10),slot-12):slot
+   if(slot<0)return
+   if(side)b2.setTransform(-1,0,0,1,back.canvas.width-x,back.y+dy)
+   else b2.setTransform(1,0,0,1,x,back.y+dy)
+   if(b.art)return drawState(b.art,now-b.since,true,b2)
+   const img=calm.matches?still(b.id):idleStrip(b.id)
+   if(drawable(img))b2.drawImage(img,(calm.matches?0:idleFrame(b.id,now+i*410+side*230))*40,0,40,40,0,0,40,40)
+  })
+ }
  function rest(side,now){
   const p=sides[side]
   if(!p.id)return
+  if(p.ko)return drawState(p.ko,now-p.koAt,false)
+  if(p.reel>now&&!calm.matches){
+   // Knocked back, then shaking on the spot.
+   const left=(p.reel-now)/p.reelFor
+   g.translate(-Math.round(7*left)+(Math.floor(now/50)%2?1:-1),0)
+  }
   if(p.guard){
    const m=moveOf(p.id,2),pic=strips(p.id,2)
    if(!drawable(pic.body))return
@@ -86,6 +126,7 @@ export function createArena(scene,field){
   })
  }
  function draw(now){
+  if(back)drawBack(now)
   g.setTransform(1,0,0,1,0,0)
   g.clearRect(0,0,canvas.width,canvas.height)
   g.imageSmoothingEnabled=false
@@ -106,10 +147,41 @@ export function createArena(scene,field){
  // Shows who is standing there. drop makes a newcomer fall into place.
  function set(chars,guards,{drop=-1}={}){
   sides.forEach((p,i)=>{
-   if(p.id!==chars[i]){p.id=chars[i];load(p.id).catch(()=>{});if(drop===i)p.entered=performance.now()}
+   if(p.id!==chars[i]){p.id=chars[i];p.ko=null;load(p.id).catch(()=>{});if(drop===i)p.entered=performance.now()}
    if(!p.guard&&guards[i])p.since=0
    p.guard=!!guards[i]
   })
+ }
+ // Up to two teammates behind each fighter: [{id, compacting}]. They are left out where there is no room, as on phones.
+ function bench(side,team){
+  if(!back){
+   const c=document.createElement('canvas')
+   c.setAttribute('aria-hidden','true')
+   Object.assign(c.style,{position:'absolute',inset:'auto',zIndex:1,maxWidth:'none',pointerEvents:'none'})
+   canvas.before(c)
+   back={canvas:c,g:c.getContext('2d'),x:0,y:0}
+   layout()
+  }
+  benches[side]=team.toSorted((a,b)=>!!a.compacting-!!b.compacting).slice(0,2).map(({id,compacting})=>{
+   const old=benches[side].find(b=>b.id===id&&b.compacting===!!compacting)
+   if(old)return old
+   const b={id,compacting:!!compacting,since:performance.now()}
+   load(id).catch(()=>{})
+   if(compacting)stateArt(id,'compact').then(a=>{b.art=a;b.since=performance.now()}).catch(()=>{})
+   return b
+  })
+ }
+ // Plays a fighter's knockout and holds its last frame until set() brings in someone else.
+ async function knockOut(side){
+  const mine=serial,p=sides[side],id=p.id,art=await stateArt(id,'ko').catch(()=>null)
+  if(!art||mine!==serial||p.id!==id)return
+  p.guard=false;p.ko=art;p.koAt=performance.now()
+  await new Promise(done=>setTimeout(done,calm.matches?300:lengthOf(art)))
+ }
+ // A fighter at 0 HP staggers before its last attack.
+ function stagger(side,ms=700){
+  Object.assign(sides[side],{reel:performance.now()+ms,reelFor:ms,guard:false})
+  return new Promise(done=>setTimeout(done,ms))
  }
  async function prepare(side,ev){
   const shield=ev.shield?moveOf(sides[1-side].id,2):null
@@ -159,5 +231,5 @@ export function createArena(scene,field){
   turn={...next,held:true,t:at*next.plan.end}
   return next.plan
  }
- return {set,play,hold,release(){serial++;turn?.stop?.();turn=null},layout,destroy(){stopped=true;canvas.remove()}}
+ return {set,bench,knockOut,stagger,play,hold,release(){serial++;for(const p of sides){p.ko=null;p.reel=0}turn?.stop?.();turn=null},layout,destroy(){stopped=true;canvas.remove();back?.canvas.remove()}}
 }

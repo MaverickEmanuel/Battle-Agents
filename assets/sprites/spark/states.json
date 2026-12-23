@@ -1,0 +1,36 @@
+{
+ "astronomer": {
+  "ko": {
+   "name": "Fallen Star",
+   "line": "Tumbles out of the sky with his hat and telescope, and ends up seeing stars.",
+   "ms": [
+    90,
+    90,
+    90,
+    90,
+    90,
+    100,
+    80,
+    90,
+    90,
+    120,
+    120,
+    120,
+    120,
+    120,
+    120,
+    120
+   ]
+  },
+  "compact": {
+   "name": "Stargazer’s Nap",
+   "line": "Sits on the ground with his eyes shut and his hat hung on his telescope.",
+   "ms": [
+    1300,
+    300,
+    1400,
+    600
+   ]
+  }
+ }
+}

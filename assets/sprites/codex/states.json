@@ -1,0 +1,36 @@
+{
+ "tracer": {
+  "ko": {
+   "name": "Lost Signal",
+   "line": "His screen cuts out like an old TV, he slumps to the floor, and the bug he was chasing gets away.",
+   "ms": [
+    90,
+    90,
+    90,
+    80,
+    90,
+    90,
+    120,
+    90,
+    80,
+    90,
+    80,
+    90,
+    100,
+    130,
+    130,
+    260
+   ]
+  },
+  "compact": {
+   "name": "Sleep Mode",
+   "line": "Lies on his front with his chin on his hands, flashlight off.",
+   "ms": [
+    1300,
+    300,
+    1300,
+    500
+   ]
+  }
+ }
+}

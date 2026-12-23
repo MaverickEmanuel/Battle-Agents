@@ -281,3 +281,18 @@ Scale by whole numbers with nearest-neighbour only (`image-rendering: pixelated`
 7. Add any new style decision to this file.
 
 Commit approved sprites together with the code that draws them. Before a big revision, copy the previous set into `art-candidates/` so the two can be compared.
+
+## Knockout and compacting
+
+Drawn for the three starters first, for the 3v3 fights. The code is `tools/art/states.py`; run it to rebuild `<id>.ko.png`, `<id>.compact.png` and `states.json` in each family's folder. Frames are 120x64, like the attack strips.
+
+- **Status:** Maverick approved the knockouts and the resting loops on 2026-12-23. The other 15 types still need both.
+- **Knockout:** plays once in about 1.7 seconds: hit, fall, settle. It is comic, never gory, and its last frame can be held or faded out.
+- **Compacting:** the agent just rests: sitting, lying down or relaxing, in a loop of about 3.5 seconds with almost no movement. Maverick decided this on 2026-12-23, because an agent busy doing something would distract from the fight. Slow breathing of 1px is enough. No props in use, nothing flashing, and no X eyes, so resting never looks like a knockout.
+- **Turning bodies:** a whole body may tumble through the air. Its outline is redrawn after each turn, and X eyes are drawn afterwards so they stay crisp.
+
+| Type | Knockout | Compacting |
+|---|---|---|
+| Barista | Not a Drop: flips onto his back, and the mug lands on his feet without spilling | Coffee Break: legs tucked under him, mug on the floor |
+| Tracer | Lost Signal: the screen cuts out like an old TV, he slumps, and a bug escapes onto his beanie | Sleep Mode: lies on his front, chin on his hands, flashlight off |
+| Astronomer | Fallen Star: tumbles down, his hat lands back on him, and stars circle | Stargazer's Nap: sits with his eyes shut, hat hung on the upright telescope |

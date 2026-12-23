@@ -55,6 +55,17 @@ export function load(id){
  }
  return fighters.get(id)
 }
+// Knockouts and compacting loops, for the 3v3 prototype. Only some fighters have them; the others give null.
+const states=new Map()
+export async function stateArt(id,kind){
+ const folder=FAMILIES[agent(id).family].art
+ if(!states.has(folder))states.set(folder,json(folder+'/states.json').catch(()=>null))
+ const found=(await states.get(folder))?.[id]?.[kind]
+ if(!found)return null
+ const strip=image(pathOf(id)+'.'+kind+'.png')
+ await strip.done
+ return {...found,strip}
+}
 const tinted=new Map()
 // A cyan copy of a move's body strip, for the ghost that performs a Fork.
 export function ghostStrip(id,slot){
