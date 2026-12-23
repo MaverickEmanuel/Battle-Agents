@@ -8,6 +8,8 @@ import {chooseCpu,cpuTeam,isLevel} from '../shared/cpu.js'
 // Picks against another player have a time limit. It starts once both pages have shown the last round, or after SHOW
 // at the latest. LATE allows for a pick already on its way.
 const PICK=20000,SHOW=15000,LATE=1000
+// A fight or room that nobody comes back to for this long is left on their behalf.
+const IDLE=3600000
 // An error with a status is the player's to read. Any other error is ours.
 export const check=(ok,msg,status=400)=>{if(!ok)throw Object.assign(Error(msg),{status})}
 const level=(d,other)=>typeof d==='string'&&isLevel(d)?d:other
@@ -17,10 +19,22 @@ const running=g=>g?.p.length===2&&g.winner==null
 export function createFights({store}){
  // Everything unfinished, by its code. And what each player is looking at, which can be a fight that is over.
  const fights=new Map(),active=new Map()
+ const startClock=g=>Object.assign(g,{seen:[false,false],deadline:Date.now()+SHOW+PICK})
+ // After a restart both pages need time to come back, so the round gets its full time again.
+ for(const g of store.fights()){
+  g.touched=Date.now()
+  if(running(g)&&!g.solo)startClock(g)
+  fights.set(g.code,g)
+  for(const id of g.keys)if(id)active.set(id,g)
+ }
  function newCode(){
   let code
   do{code=randomBytes(3).toString('hex').toUpperCase()}while(fights.has(code))
   return code
+ }
+ function keep(g){
+  g.touched=Date.now()
+  store.saveFight(g)
  }
  function finish(g,w){
   g.winner=w
@@ -33,18 +47,19 @@ export function createFights({store}){
     award(u)
    })
    if(loser)store.update(loser,u=>{u.streak=0})
+   store.dropFight(g.code)
   })
   fights.delete(g.code)
  }
  // Starts the next round. The CPU commits straight away, before the player has chosen.
  function openRound(g){
   if(g.solo)lockIn(g,1,chooseCpu(g,1,movesOf(g,0),{level:g.difficulty}))
-  else Object.assign(g,{seen:[false,false],deadline:Date.now()+SHOW+PICK})
+  else startClock(g)
  }
  function afterPick(g,revealed){
-  if(!revealed)return
-  if(g.winner!=null)finish(g,g.winner)
-  else openRound(g)
+  if(revealed&&g.winner==null)openRound(g)
+  if(g.winner==null)keep(g)
+  else finish(g,g.winner)
  }
  // The first miss plays a random move. A second in a row forfeits.
  function expire(g){
@@ -56,6 +71,7 @@ export function createFights({store}){
   afterPick(g,revealed)
  }
  function begin(g){
+  keep(g)
   fights.set(g.code,g)
   active.set(g.keys[0],g)
  }
@@ -67,7 +83,17 @@ export function createFights({store}){
  function join(g,id,team){
   Object.assign(g,newMatch([g.p[0].team.map(a=>a.id),team]),{keys:[g.keys[0],id]})
   openRound(g)
+  keep(g)
   active.set(id,g)
+ }
+ function leave(id){
+  const g=active.get(id)
+  if(running(g)){g.ended='left';finish(g,1-g.keys.indexOf(id))}
+  else if(waiting(g)){
+   store.dropFight(g.code)
+   fights.delete(g.code)
+  }
+  active.delete(id)
  }
  const checkFree=id=>check(!active.has(id),'Leave your current fight first')
  const checkTeam=(id,team)=>{
@@ -105,13 +131,12 @@ export function createFights({store}){
    const g=active.get(id)
    if(!g)return
    check(!b.code||g.code===b.code,'Room changed')
-   if(running(g)){g.ended='left';finish(g,1-g.keys.indexOf(id))}
-   else if(waiting(g))fights.delete(g.code)
-   active.delete(id)
+   leave(id)
   }
  }
  function act(id,b){
   const g=active.get(id)
+  if(g)g.touched=Date.now()
   if(running(g)&&!g.solo){
    const i=g.keys.indexOf(id)
    if(b.seen===g.code+':'+g.round&&!g.seen[i]){
@@ -121,6 +146,13 @@ export function createFights({store}){
    expire(g)
   }
   if(Object.hasOwn(acts,b.act))acts[b.act](id,b)
+ }
+ // The clock also runs when nobody asks. Checking a fight again changes nothing.
+ function tick(){
+  for(const g of fights.values())if(running(g)&&!g.solo)expire(g)
+ }
+ function sweep(){
+  for(const [id,g] of active)if(Date.now()-g.touched>=IDLE)leave(id)
  }
  // Everything one player may see of a fight. Never the other side's pick, and never anyone's key.
  function gameFor(g,i){
@@ -133,5 +165,5 @@ export function createFights({store}){
   const openRooms=[...fights.values()].filter(r=>waiting(r)&&r.keys[0]!==id).map(r=>{const {name,title}=store.player(r.keys[0]);return {code:r.code,host:name,title}})
   return {openRooms,game:g&&gameFor(g,g.keys.indexOf(id)),...(running(g)&&!g.solo&&{left:Math.max(0,g.deadline-Date.now())})}
  }
- return {act,view}
+ return {act,view,tick,sweep}
 }

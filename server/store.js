@@ -61,6 +61,9 @@ export function openStore(file,{local=false,log=console.log}={}){
   tracker:db.prepare('SELECT id FROM players WHERE tracker=?'),
   board:db.prepare('SELECT name,wins,score,title FROM players WHERE wins>0 ORDER BY score DESC,rowid LIMIT 50'),
   rank:db.prepare('SELECT 1+(SELECT count(*) FROM players WHERE wins>0 AND (score>me.score OR score=me.score AND rowid<me.rowid)) place FROM players me WHERE id=? AND wins>0'),
+  saveFight:db.prepare('INSERT INTO fights VALUES(?,?) ON CONFLICT(code) DO UPDATE SET state=excluded.state'),
+  dropFight:db.prepare('DELETE FROM fights WHERE code=?'),
+  fights:db.prepare('SELECT state FROM fights ORDER BY rowid'),
   meta:db.prepare('SELECT value FROM meta WHERE key=?'),
   setMeta:db.prepare('INSERT INTO meta VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value')
  }
@@ -105,6 +108,10 @@ export function openStore(file,{local=false,log=console.log}={}){
   board:()=>sql.board.all(),
   // Someone's place on the leaderboard, or null before their first win.
   rank:key=>sql.rank.get(key)?.place??null,
+  saveFight(fight){sql.saveFight.run(fight.code,JSON.stringify(fight))},
+  dropFight(code){sql.dropFight.run(code)},
+  // Oldest first.
+  fights:()=>sql.fights.all().map(x=>JSON.parse(x.state)),
   close:()=>db.close()
  }
 }

@@ -32,9 +32,16 @@ async function readBody(req){
 }
 
 // save: the database file. url: the address other players use.
-export function createApp({save,url,log}){
- const store=openStore(save,{local:true,log})
- const fights=createFights({store})
+export function createApp({save,url,log=console}){
+ const store=openStore(save,{local:true,log:log.log})
+ const fights=createFights({store}),timers=[]
+ function every(ms,fn){
+  const timer=setInterval(()=>{try{fn()}catch(e){log.error(e)}},ms)
+  timer.unref()
+  timers.push(timer)
+ }
+ every(1000,fights.tick)
+ every(60000,fights.sweep)
 
  // Whoever plays on this computer is the host. Guests are known by their cookie.
  function whoIs(req){
@@ -126,5 +133,9 @@ export function createApp({save,url,log}){
   if(!store.meta('trackedAt'))store.setMeta('trackedAt',Date.now())
   return Number(store.meta('trackedAt'))
  }
- return {handler,credit,trackedSince,close:store.close}
+ function close(){
+  timers.forEach(clearInterval)
+  store.close()
+ }
+ return {handler,credit,trackedSince,close}
 }

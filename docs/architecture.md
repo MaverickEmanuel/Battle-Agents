@@ -30,7 +30,7 @@ flowchart LR
 
 Browsers have no open connection to the server, so they poll: about every 300 ms while waiting for the other player, and every second or two otherwise.
 
-**The Wi-Fi clock.** A pick has 20 seconds. The clock starts once both pages have shown the last round (`seen` in each request), or 15 seconds after it at the latest. The server checks it on every request, so one open page is enough. `left` in the reply is the time remaining.
+**The Wi-Fi clock.** A pick has 20 seconds. The clock starts once both pages have shown the last round (`seen` in each request), or 15 seconds after it at the latest. The server checks it on every request and once a second, so a fight ends even when both pages are gone. `left` in the reply is the time remaining.
 
 ## Pages
 
@@ -79,7 +79,7 @@ These log formats are undocumented and can change without notice. If a count sto
 
 ## The database
 
-`save.db` is an SQLite database, and `server/store.js` is the only file that touches it. `players` has one row per player: name, title, score, wins and pairing key (`tracker`) have their own columns, and `data` holds the rest as JSON. `meta` holds the few single values, such as which player is the host.
+`save.db` is an SQLite database, and `server/store.js` is the only file that touches it. `players` has one row per player: name, title, score, wins and pairing key (`tracker`) have their own columns, and `data` holds the rest as JSON. `fights` holds every unfinished fight and waiting room as JSON, so they survive a restart. `meta` holds the few single values, such as which player is the host.
 
 A player has a name, title, score, streaks, `tutored` (has had the tutorial), a `tracker` pairing key, `batches` (the last batch counted from each guest tracker), `progress` (raw counts) and `earned` (achievement id to time). Unlocked agents are never stored. `owned()` works them out from `earned`.
 

@@ -25,8 +25,14 @@ export function onDisk(save) {
 // A game with a throwaway database, played through the real HTTP handler. No port is opened.
 export function start(t, options) {
   const save = join(folder(t), 'test.db')
-  const { handler, close } = createApp({ save, url:'http://game.test', ...options })
-  t.after(close)
+  const open = () => createApp({ save, url:'http://game.test', ...options })
+  let app = open()
+  t.after(() => app.close())
+  // Players keep their cookies, as they do when the real server comes back.
+  function restart() {
+    app.close()
+    app = open()
+  }
   function client(ip) {
     let cookie = ''
     return async (act, data = {}, expected = 200) => {
@@ -42,7 +48,7 @@ export function start(t, options) {
         },
         end(value) { body=JSON.parse(value) }
       }
-      await handler(req,res)
+      await app.handler(req,res)
       assert.equal(res.statusCode, expected, body.error || act)
       return body
     }
@@ -51,10 +57,10 @@ export function start(t, options) {
   async function get(url) {
     const headers = {}, out = {}
     const res = { statusCode:200, setHeader(k,v) { headers[k.toLowerCase()]=v }, end(v) { out.body=v } }
-    await handler(Object.assign(Readable.from([]), { method:'GET', url, headers:{}, socket:{remoteAddress:'127.0.0.1'} }), res)
+    await app.handler(Object.assign(Readable.from([]), { method:'GET', url, headers:{}, socket:{remoteAddress:'127.0.0.1'} }), res)
     return { status:res.statusCode, type:headers['content-type'], size:out.body.length, text:String(out.body) }
   }
-  return { get, host: client('127.0.0.1'), client, saved: () => onDisk(save) }
+  return { get, host: client('127.0.0.1'), client, restart, saved: () => onDisk(save) }
 }
 // The real program in its own process. Resolves once it says it is ready, or has stopped.
 export async function launch(t, env) {

@@ -20,3 +20,10 @@ const server=http.createServer((req,res)=>app.handler(req,res)).on('error',err=>
  if(!env.TEST_GAME)watchUsage(app.credit,{since:app.trackedSince()})
  console.log('Host http://127.0.0.1:'+port+'   Friends '+url)
 })
+function stop(){
+ const quit=()=>{app?.close();process.exit(0)}
+ server.close(quit)
+ // Whoever is still connected by then doesn't hold it up.
+ setTimeout(quit,3000)
+}
+for(const signal of ['SIGINT','SIGTERM'])process.once(signal,stop)

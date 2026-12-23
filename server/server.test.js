@@ -4,7 +4,7 @@ import { once } from 'node:events'
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { join } from 'node:path'
-import { folder, launch, onDisk } from './testkit.js'
+import { folder, launch, onDisk, pick, TEAM } from './testkit.js'
 
 const A = 'a'.repeat(32)
 const old = JSON.stringify({version:2,host:A,users:{[A]:{name:'Maker',score:420,wins:31,tracker:'1'.repeat(32)}}})
@@ -42,4 +42,15 @@ test('a save it cannot read stops the start with a plain message', async t => {
   assert.deepEqual(await wrong.exit, [1,null])
   assert.match(wrong.said, /other\.json is not a Battle Agents database/)
   assert(!existsSync(join(dir, 'other.json')))
+})
+
+for (const [signal,result] of [['SIGTERM',[0,null]],['SIGKILL',[null,'SIGKILL']]]) test('a fight is still there after ' + signal, async t => {
+  const env = { SAVE:join(folder(t), 'save.db') }, first = await launch(t, env)
+  let {game} = await ask(first, {act:'solo',team:TEAM})
+  game = (await ask(first, {act:'pick',...pick(game,0)})).game
+  first.child.kill(signal)
+  assert.deepEqual(await first.exit, result)
+  const second = await launch(t, env)
+  assert.deepEqual((await ask(second, {act:'state'})).game, game)
+  assert.equal((await ask(second, {act:'pick',...pick(game,0)})).game.round, 2)
 })
