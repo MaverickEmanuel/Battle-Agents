@@ -63,3 +63,15 @@ test('drawing stays on whole pixels, inside the strips, with a balanced canvas',
     assert(hitsOf(move).main<lengthOf(move));assert(launchesOf(move).every(Number.isFinite))
   }
 })
+
+test('a blocked attack stops at the shield instead of covering its owner',()=>{
+  const tx=92
+  for(const {a,m} of moves)for(const move of m.slice(0,2)){
+    const pic={body:'body'},seen=[];let guarded=false
+    for(const k of STRIPS)if(move[k])pic[k]=k
+    const g={fillRect(){},drawImage(img,sx,sy,w,h,x){if(guarded&&img!=='body')seen.push([img,x,w])}}
+    for(let t=0;t<=lengthOf(move)+100;t+=20){guarded=false;drawAttack(g,move,pic,t,{tx,behindShield:true,foe(){guarded=true}})}
+    // Anything drawn over the defender is small, or centred at the shield's face.
+    for(const [img,x,w] of seen)assert(x+w/2<=tx+8,`${a.id} ${move.name}: ${img} is drawn over the defender`)
+  }
+})
