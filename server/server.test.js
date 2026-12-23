@@ -142,10 +142,10 @@ test('Wi-Fi: guest tracking, secret picks and a leaderboard that is saved', asyn
   assert.deepEqual((await host('state')).game.log[0].picks,theirs.log[0].picks.toReversed())
   while (theirs.winner == null) {
     ours = (await host('state')).game
-    await host('pick',pick(ours,1))
-    theirs = (await guest('pick',pick(theirs,0))).game
+    await host('pick',pick(ours,0))
+    theirs = (await guest('pick',pick(theirs,2))).game
   }
-  // Power always beats quick, so the host wins.
+  // Quick always beats shield, so the host wins.
   assert.equal(theirs.winner,1)
   await guest('leave')
   const {board,me:winner} = await host('leave')

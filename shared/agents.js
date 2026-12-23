@@ -17,7 +17,7 @@ export const agents=[
  ['scholar','claude','Scholar','Research',['Paper Cut',18],['Heavy Reading',38],['Hardcover',17]],
  ['tracer','codex','Tracer','Debug',['Breakpoint',19],['Bug Swarm',41],['High Beam',10]],
  ['gamer','codex','Gamer','Focus',['Rapid Fire',17],['Block Drop',41],['Pause',8]],
- ['nightshift','codex','Night-shift','Caffeinated',['Kick the Can',15],['Caffeine Rush',37],['Family Size',8]],
+ ['nightshift','codex','Night-shift','Caffeinated',['Kick the Can',17],['Caffeine Rush',39],['Family Size',8]],
  ['janitor','codex','Janitor','Refactor',['Dust Bunny',21],['Twister',44],['Wet Floor',14]],
  ['courier','codex','Courier','Ship',['Surprise Package',14],['Special Delivery',46],['Return to Sender',5]],
  ['scientist','codex','Scientist','Research',['Bubble Trouble',19],['Chain Reaction',40],['Crystal Growth',13]],

@@ -181,7 +181,7 @@ Every agent is placed pixel by pixel on a **40×40 grid**, with an idle loop and
 
 <br />
 
-Everyone has **60 HP**. A quick does 1.25x its damage into a shield.
+Everyone has **100 HP**. A quick does 1.25x its damage into a shield.
 
 | Agent | Quick | Power | Shield (hits back for) |
 | :--- | :--- | :--- | :--- |
@@ -193,7 +193,7 @@ Everyone has **60 HP**. A quick does 1.25x its damage into a shield.
 | **Scholar** | Paper Cut (`18`) | Heavy Reading (`38`) | Hardcover (`17`) |
 | **Tracer** | Breakpoint (`19`) | Bug Swarm (`41`) | High Beam (`10`) |
 | **Gamer** | Rapid Fire (`17`) | Block Drop (`41`) | Pause (`8`) |
-| **Night-shift** | Kick the Can (`15`) | Caffeine Rush (`37`) | Family Size (`8`) |
+| **Night-shift** | Kick the Can (`17`) | Caffeine Rush (`39`) | Family Size (`8`) |
 | **Janitor** | Dust Bunny (`21`) | Twister (`44`) | Wet Floor (`14`) |
 | **Courier** | Surprise Package (`14`) | Special Delivery (`46`) | Return to Sender (`5`) |
 | **Scientist** | Bubble Trouble (`19`) | Chain Reaction (`40`) | Crystal Growth (`13`) |
@@ -213,7 +213,7 @@ Everyone has **60 HP**. A quick does 1.25x its damage into a shield.
 Each side brings **three agents**. Knock out all three to win.
 
 - **🤫 Pick in secret:** Both sides choose a move, then both are revealed together. Neither side can see the other's pick early, not even in the network traffic.
-- **⚡ Power beats Quick, Quick beats Shield, Shield beats Power.** A losing move does nothing. A quick smashes a shield for 25% more damage, and a shield that stops a power hits back. The same attack from both sides lands on both.
+- **⚡ If both sides attack, both attacks land.** Power hits about twice as hard as Quick, but Shield stops it and hits back. Quick smashes a shield for 25% more damage.
 - **🧠 Context:** Each agent has 4 blocks. Quick fills 1, Power and Shield fill 2, and a round of rest clears 1. A full agent **compacts**: it sits out a round and returns empty, but takes 25% more damage for the rest of the fight. This adds up each time. Your last agent never compacts.
 - **🔄 Change for free:** Your agent stays in until you change it, or it compacts or falls. The other side only finds out at the reveal.
 - **💥 Last stand:** If both attacks land and one knocks an agent out, it still gets its own attack in. If both last agents fall together, the one that had more HP wins.

@@ -14,7 +14,7 @@ const SETTINGS=[
  ['quickFill','Quick fills',0,8,1],['powerFill','Power fills',0,8,1],['shieldFill','Shield fills',0,8,1],['rest','Resting clears',0,8,1],
  ['quickDamage','Quick damage ×',0,3,.1],['powerDamage','Power damage ×',0,3,.1],['shieldDamage','Shield hit-back ×',0,3,.1],
  ['smash','Quick into a shield ×',1,3,.25],['wear','Extra damage taken per compaction',0,1,.05],
- ['clash','Same attack: share each deals',0,1,.25],['loser','Losing quick: share it deals',0,1,.25],
+ ['clash','Both attack: share each deals',0,1,.25],
  ['last','Last agent with full context',{stays:'Keeps fighting',compacts:'Compacts, exposed'}],
  ['doubleKo','Both teams fall together',{hp:'More HP before it wins',draw:'Draw'}]
 ]
@@ -58,8 +58,8 @@ function moveButton(m){
  // The cost is drawn as the blocks it fills. A move that fills the last one says so.
  const cost=filled&&!stays?'<span class="cost full">Compacts</span>':fill?'<span class="cost" role="img" aria-label="Fills '+fill+' context">'+'<i></i>'.repeat(Math.min(fill,rules.blocks))+'</span>':''
  const hit=a?damageOf(a.id,m,rules):0
- const beats=m===QUICK?(a?Math.round(hit*rules.smash)+' into Shield, '+Math.round(hit*rules.loser)+' into Power':'Beats Shield'):
-  m===POWER?'Beats Quick, stopped by Shield':'Stops Power'+(a?', hits back '+hit:'')+', loses to Quick'
+ const beats=m===QUICK?'Smashes Shield'+(a?' for '+Math.round(hit*rules.smash):''):
+  m===POWER?'Hits hardest, stopped by Shield':'Stops Power'+(a?', hits back '+hit:'')+', loses to Quick'
  return '<button class="pick'+(m===POWER?' gold':'')+'" data-move="'+m+'" title="'+title+'"'+(off?' disabled':'')+'><span class="line"><kbd>'+'QWE'[m]+'</kbd> '+MOVES[m]+(a&&m!==SHIELD?' '+hit:'')+cost+'</span><small>'+beats+'</small></button>'
 }
 function history(){
@@ -128,9 +128,9 @@ function describe(picks,events){
  if(!events.length)return {won:null,text:a===SHIELD&&b===SHIELD?'Two shields. Nothing happens.':'Nothing lands.'}
  const block=events.find(e=>e.shield)
  if(block)return {won:1-block.side,text:'Shield stops Power, hits back for '+block.counter.dmg+'.'}
- if(events.length===2&&a===b)return {won:null,text:'Clash! Both land: '+events[0].dmg+' to the CPU, '+events[1].dmg+' to you.'}
- const best=events.toSorted((x,y)=>y.dmg-x.dmg)[0],loser=picks[1-best.side].move,mine=picks[best.side].move
- return {won:best.side,text:MOVES[mine]+(best.smash&&rules.smash>1?' smashes ':loser===SHIELD?' gets past ':' beats ')+MOVES[loser]+' for '+best.dmg+(events.length===2?' (and takes '+events.find(e=>e!==best).dmg+')':'')+'.'}
+ if(events.length===2)return {won:null,text:(a===b?'Clash! ':'')+'Both attacks land: '+events[0].dmg+' to the CPU, '+events[1].dmg+' to you.'}
+ const [e]=events
+ return {won:e.side,text:MOVES[e.move]+(e.smash&&rules.smash>1?' smashes ':' gets past ')+MOVES[SHIELD]+' for '+e.dmg+'.'}
 }
 async function reveal(pick){
  if(busy||!isLegal(game.p[0],pick))return

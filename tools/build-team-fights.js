@@ -34,7 +34,7 @@ write('team-fights.html', head +
 <div class=teams><div class=side><h2>You</h2><div class=team id=team0></div></div>
 <div class=side><h2>CPU</h2><div class=team id=team1></div></div></div>
 <div id=moves></div></section>
-<p class=rules>Your agent stays in until you change it, or it compacts or falls. Quick smashes Shield for extra damage. Shield stops Power and hits back. Power beats Quick. The same attack from both sides lands on both. The purple blocks on a move are the context it fills, and resting clears it. A full agent compacts: it sits out one round and returns empty, but takes more damage for the rest of the match. This adds up each time.</p>
+<p class=rules>Your agent stays in until you change it, or it compacts or falls. If both sides attack, both attacks land, and Power hits hardest. Shield stops Power and hits back. Quick smashes Shield for extra damage. The purple blocks on a move are the context it fills, and resting clears it. A full agent compacts: it sits out one round and returns empty, but takes more damage for the rest of the match. This adds up each time.</p>
 <div class="row title"><h2>Past rounds</h2></div><div class=log-box id=history></div>
 <details><summary>Change the rules (starts a new match)</summary><div id=settings></div><button id=reset>Back to the starting rules</button></details>
 </main>${spriteScript()}<script>${js}</script></html>`)

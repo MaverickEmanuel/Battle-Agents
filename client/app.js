@@ -308,7 +308,7 @@ document.addEventListener('click',e=>{
  if(k==='joinroom'&&room)isTeam(team)?call('join',{code:room,team}):toast('Pick three agents first')
  if(k.startsWith('quickjoin:'))call('join',{code:k.slice(10),team})
  if(k==='rules')modal('How fights work','<div class="guide"><div><b>Pick in secret</b><p>Both sides choose a move, then both are revealed together. Your agent stays in until you change it. Changing is free, and hidden until the reveal.</p></div>'
-  +'<div><b>What beats what</b><p><span class="m1"><b class="m">Power</b></span> beats <span class="m0"><b class="m">Quick</b></span>. Quick beats <span class="m2"><b class="m">Shield</b></span>, for '+Math.round((RULES.smash-1)*100)+'% more damage. Shield stops Power and hits back. The same attack from both sides lands on both.</p></div>'
+  +'<div><b>Attacks and shields</b><p>If both sides attack, both attacks land, and <span class="m1"><b class="m">Power</b></span> hits hardest. <span class="m2"><b class="m">Shield</b></span> stops Power and hits back, but <span class="m0"><b class="m">Quick</b></span> smashes it for '+Math.round((RULES.smash-1)*100)+'% more damage.</p></div>'
   +'<div><b>Context</b><p>Each agent has '+RULES.blocks+' blocks. Quick fills '+fillOf(0)+', Power and Shield fill '+fillOf(1)+', and a round of rest clears '+RULES.rest+'. A full agent compacts: it sits out a round, returns empty, and takes '+RULES.wear*100+'% more damage for the rest of the fight. This adds up each time. Your last agent never compacts.</p></div>'
   +'<div><b>Winning</b><p>Knock out all three. Each agent has '+RULES.hp+' HP.</p></div></div>'+btn('ok','Got it','gold'))
  if(practiceMode&&k==='board')return modal('Practice record','<p>'+me.wins+' wins · '+me.score+' points this session</p>')

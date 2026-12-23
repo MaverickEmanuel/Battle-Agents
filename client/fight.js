@@ -24,7 +24,7 @@ function choice(a,i,on){
 function moveButton(a,m,{off,alone}){
  const fill=fillOf(m),full=a&&a.context+fill>=BLOCKS&&!alone,hit=a?damageOf(a.id,m):0
  const cost=full?'<span class="cost full">Compacts</span>':'<span class="cost" role="img" aria-label="Fills '+fill+' context">'+'<i></i>'.repeat(fill)+'</span>'
- const note=m===QUICK?'Beats Shield'+(a?' for '+smashOf(a.id):''):m===POWER?'Beats Quick, stopped by Shield':'Stops Power'+(a?', hits back '+hit:'')+', loses to Quick'
+ const note=m===QUICK?'Smashes Shield'+(a?' for '+smashOf(a.id):''):m===POWER?'Hits hardest, stopped by Shield':'Stops Power'+(a?', hits back '+hit:'')+', loses to Quick'
  return '<button class="pick'+(m===POWER?' gold':'')+'" data-do="move:'+m+'"'+(off?' disabled':'')+'><span class="line"><kbd>'+'QWE'[m]+'</kbd> '+(a?agent(a.id).moves[m].name:MOVES[m])+(a&&m!==SHIELD?' '+hit:'')+cost+'</span><small><b>'+MOVES[m]+'.</b> '+note+'</small></button>'
 }
 export function describe({picks,events}){
@@ -32,11 +32,13 @@ export function describe({picks,events}){
  if(!events.length)return late+'Two shields. Nothing happens.'
  const block=events.find(e=>e.shield)
  if(block)return late+(block.side?'Your shield stops '+name(block.source)+'’s Power':name(block.shield)+'’s shield stops your Power')+' and hits back for '+block.counter.dmg+'.'
- if(a===b)return late+'Clash! Both land: you deal '+events[0].dmg+' and take '+events[1].dmg+'.'
+ // Two attacks both land, so the only thing left is a quick into a shield.
+ if(events.length>1)return late+(a===b?'Clash! ':'')+'Both attacks land: you deal '+events[0].dmg+' and take '+events[1].dmg+'.'
  const [e]=events
- return late+(e.side?'Their ':'Your ')+MOVES[e.move]+(e.smash?' smashes ':' beats ')+(e.side?'your ':'their ')+MOVES[picks[1-e.side].move]+' for '+e.dmg+'.'
+ return late+(e.side?'Their ':'Your ')+MOVES[e.move]+' smashes '+(e.side?'your ':'their ')+MOVES[SHIELD]+' for '+e.dmg+'.'
 }
-const wonBy=({picks,events})=>picks[0].move===picks[1].move?null:events[0].shield?1-events[0].side:events[0].side
+// Who guessed right. Nobody did if both attacks landed, or if both raised a shield.
+const wonBy=({events})=>events.length!==1?null:events[0].shield?1-events[0].side:events[0].side
 
 // root: the Arena page. arena, vfx: its pictures. play(effect): a sound. sounds(ev,answerType): an attack's sounds.
 export function createFight(root,{arena,vfx,play,sounds}){
@@ -142,7 +144,7 @@ export function createFight(root,{arena,vfx,play,sounds}){
     else if(!s&&was>LOW&&a.hp<=LOW)play('low',{delay:.42})
     teams()
    }
-   // In a clash that knocks someone out, that hit plays first, and the fallen agent makes a last stand.
+   // If both attack and someone is knocked out, that hit plays first, and the fallen agent makes a last stand.
    const fatal=e=>team(1-e.side)[r.active[1-e.side]].hp<=e.dmg
    for(const e of r.events.length>1&&!fatal(r.events[0])&&fatal(r.events[1])?r.events.toReversed():r.events){
     if(!team(e.side)[r.active[e.side]].hp){
