@@ -33,9 +33,9 @@ function guest(t) {
     file: () => join(dir, readdirSync(dir).find(name => name.endsWith('.json'))),
     saved() { return JSON.parse(readFileSync(this.file())) },
     prompt: (ts = Date.now()) => appendFileSync(history, line({ display: 'secret words', timestamp: ts, sessionId: 's' + n++ })),
-    start(host, token = KEY) {
+    start(host, token = KEY, url = 'http://host.test') {
       const note = text => said.push(text)
-      const stop = startTracker('http://host.test', token, { fetchImpl: host.fetch, interval: 5, maxBackoffMs: 5, dir, log: { log: note, error: note } })
+      const stop = startTracker(url, token, { fetchImpl: host.fetch, interval: 5, maxBackoffMs: 5, dir, log: { log: note, error: note } })
       stops.push(stop)
       return stop
     }
@@ -325,6 +325,35 @@ test('a position from the future still continues known logs exactly', async t =>
   await until(() => host.prompts >= 3)
   await wait(30)
   assert.equal(host.prompts, 3)
+})
+
+test('an online game hears from a tracker at most once a minute, with everything since', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const g = guest(t), host = fakeHost()
+  const soon = async ok => {
+    for (let i = 0; i < 1e5 && !ok(); i++) await new Promise(setImmediate)
+    assert(ok(), 'timed out')
+  }
+  g.start(host, KEY, 'https://play.test')
+  g.prompt()
+  await soon(() => host.prompts === 1 && !g.saved().queue.length)
+  g.prompt()
+  await soon(() => g.saved().queue[0]?.prompts === 1)
+  g.prompt()
+  await soon(() => g.saved().queue[0]?.prompts === 2)
+  t.mock.timers.tick(59_000)
+  assert.equal(host.bodies.length, 1)
+  host.next = ['refuse']
+  t.mock.timers.tick(1000)
+  await soon(() => g.said.some(s => s.includes('ECONNREFUSED')))
+  // Trying again waits as long.
+  t.mock.timers.tick(59_000)
+  g.prompt()
+  await soon(() => g.saved().queue[0]?.prompts === 3)
+  assert.equal(host.bodies.length, 1)
+  t.mock.timers.tick(1000)
+  await soon(() => host.prompts === 4)
+  assert.equal(host.bodies.length, 2)
 })
 
 test('neither the pairing key, project names nor prompt text are written to the position', async t => {

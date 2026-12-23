@@ -28,6 +28,7 @@ The position is kept in ~/.battle-agents (or BATTLE_AGENTS_HOME).`
 
 export function startTracker(serverUrl, token, {
   fetchImpl = globalThis.fetch,
+  sendEvery,
   interval = 2000,
   maxBackoffMs = 15000,
   log = console,
@@ -46,13 +47,15 @@ export function startTracker(serverUrl, token, {
     throw new Error('A non-empty tracker token is required')
   }
 
+  // An online game has many trackers, so each one waits, and what it counts meanwhile goes in the same report.
+  sendEvery ??= parsedUrl.protocol === 'https:' ? 60_000 : 0
   const endpoint = `${parsedUrl.origin}${parsedUrl.pathname.replace(/\/+$/, '')}/api`
   const position = openPosition(token.trim(), dir)
   const { state } = position
   let inflight = false
   let stopped = false
   let retryMs = Math.min(1000, maxBackoffMs)
-  let retryTimer = null
+  let nextSend = null
   let lastProblem = ''
   let stopCore = () => {}
 
@@ -144,8 +147,9 @@ export function startTracker(serverUrl, token, {
   }
 
   async function flush() {
-    if (stopped || inflight || retryTimer || !state.queue.length) return
+    if (stopped || inflight || nextSend || !state.queue.length) return
     inflight = true
+    let wait = sendEvery
     try {
       await deliver()
       retryMs = Math.min(1000, maxBackoffMs)
@@ -153,16 +157,16 @@ export function startTracker(serverUrl, token, {
     } catch (err) {
       if (stopped) return
       // Nothing is dropped on a rejection: the reports wait here, and in the file, until it's fixed.
-      const wait = err.rejected ? maxBackoffMs : retryMs
+      wait = Math.max(sendEvery, err.rejected ? maxBackoffMs : retryMs)
       retryMs = Math.min(maxBackoffMs, retryMs * 2)
       problem(`${err.message}. Nothing is lost; trying again until it works.`)
-      retryTimer = setTimeout(() => {
-        retryTimer = null
-        void flush()
-      }, wait)
     } finally {
       inflight = false
-      void flush()
+      if (wait && !stopped) nextSend = setTimeout(() => {
+        nextSend = null
+        void flush()
+      }, wait)
+      else void flush()
     }
   }
 
@@ -171,7 +175,7 @@ export function startTracker(serverUrl, token, {
     stopped = true
     stopCore()
     clearInterval(keepAlive)
-    clearTimeout(retryTimer)
+    clearTimeout(nextSend)
     position.close()
   }
 
