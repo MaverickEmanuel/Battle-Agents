@@ -24,7 +24,9 @@ SAVE=/tmp/battle-test.db TEST_GAME=1 PORT=4400 npm start
 - `TEST_GAME=1`: don't read your real usage logs
 - `PORT`: stay clear of a real game on 4321
 
-For hot reload, leave that running and start Vite in a second terminal with the same port: `PORT=4400 npm run dev`.
+To work on online play, run `npm run online` and open `http://127.0.0.1:4400`. A stand-in for GitHub lets you log in as anyone. To be two players at once, use two browsers, or a normal and a private window. It keeps its players in your temp folder, so your real progress is safe.
+
+For hot reload, leave a game running and start Vite in a second terminal with the game's port: `PORT=4400 npm run dev`.
 
 `save.db` and an older `save.json` hold pairing keys. Never commit them, paste them into an issue or share them.
 

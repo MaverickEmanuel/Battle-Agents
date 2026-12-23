@@ -1,9 +1,10 @@
 # Battle Agents
 
-Retro pixel-art creature battler. 18 fighters in three families (Claude, Codex, Antigravity), unlocked by achievements for using each tool while a local Node server runs. Solo vs CPU, or LAN duels.
+Retro pixel-art creature battler. 18 fighters in three families (Claude, Codex, Antigravity), unlocked by achievements for using each tool. Solo vs CPU, duels over Wi-Fi, or an online game with GitHub logins.
 
 ## Commands
 - `npm start`: game server on :4321 (no install needed to play)
+- `npm run online`: online mode on :4400 with a stand-in for GitHub and a save in the temp folder
 - `npm run dev`: Vite hot-reload client; run `npm start` alongside, it proxies `/api`
 - `npm test`: `node --test` (tests sit beside the code they cover)
 - `npm run lint`: ESLint (recommended rules only; no Prettier on purpose)
