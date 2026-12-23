@@ -23,7 +23,7 @@ const BEATS=['Beats Shield','Beats Quick','Beats Power, earns a Fork','Beats Qui
 let saved={}
 try{saved=JSON.parse(localStorage.getItem(STORE))||{}}catch{/* a damaged setting just means defaults */}
 let rules={...DEFAULTS,...saved.rules},level=saved.level||'normal',speed=saved.speed||1
-let game,view,log,cpuPick,chosen,busy,serial=0,began
+let game,view,log,cpuPick,chosen,busy,picking=null,serial=0,began
 
 draw($('.scene canvas'))
 const arena=createArena($('.scene'),$('.scene canvas'))
@@ -33,19 +33,20 @@ const name=id=>agent(id).name
 
 const blocks=(a,extra=0)=>'<span class="ctx" role="img" aria-label="Context '+a.context+' of '+rules.blocks+'">'+
  Array.from({length:rules.blocks},(_,i)=>'<i class="'+(a.compacting||i<a.context?'full':i<a.context+extra?'next':'')+'"></i>').join('')+'</span>'
-function card(a,i,side){
+// The small cards are always on screen. The large ones are the buttons on the Change screen.
+function card(a,i,side,large=false){
  const down=!a.hp,mine=!side,on=mine&&chosen===i&&!down
- const status=down?'Knocked out':a.compacting?(busy?'Context full':'Compacting, back next round'):a.context?a.context+' of '+rules.blocks+' context':'Empty context'
- const inside=mini(a.id,{asleep:down||a.compacting})+'<span class="info"><b>'+(mine?'<kbd>'+(i+1)+'</kbd> ':'')+name(a.id)+'</b>'+
-  '<span class="hp"><span class="bar"><i style="width:'+a.hp/rules.hp*100+'%"></i></span>'+a.hp+' HP</span>'+blocks(a)+'<small>'+status+(!down&&a.compacted&&rules.wear?'<span class="wear">Compacted '+a.compacted+'×: takes +'+Math.round((wearOf(a,rules)-1)*100)+'%</span>':'')+'</small></span>'
+ const status=down?'Knocked out':a.compacting?(busy?'Context full':'Compacting'):a.context?a.context+' of '+rules.blocks+' context':'Empty context'
+ const inside=mini(a.id,{asleep:down||a.compacting})+'<span class="info"><b>'+(large?'<kbd>'+(i+1)+'</kbd> ':'')+name(a.id)+'</b>'+
+  '<span class="hp"><span class="bar"><i style="width:'+a.hp/rules.hp*100+'%"></i></span>'+a.hp+' HP</span>'+blocks(a)+'<small>'+status+(!down&&a.compacted&&rules.wear?'<span class="wear">Takes +'+Math.round((wearOf(a,rules)-1)*100)+'%</span>':'')+'</small></span>'
  const cls='fighter'+(down?' down':a.compacting?' compacting':'')+(on?' on':'')
- return mine?'<button class="'+cls+'" data-agent="'+i+'" aria-pressed="'+on+'"'+(busy||view.winner!=null||!ready(a)?' disabled':'')+'>'+inside+'</button>':'<div class="'+cls+'">'+inside+'</div>'
+ return large?'<button class="'+cls+'" data-agent="'+i+'" aria-pressed="'+on+'"'+(ready(a)?'':' disabled')+'>'+inside+'</button>':'<div class="'+cls+'">'+inside+'</div>'
 }
 const forkText=p=>p.fork?'<span class="fork-held">Fork ready: '+name(p.fork)+'’s '+agent(p.fork).moves[POWER].name+'</span>':'<span class="fork-none">No Fork</span>'
 function moveButton(m){
  const me=view.p[0],a=me.team[chosen]
  if(m===FORK&&!me.fork)return ''
- const off=busy||!a||!ready(a),fill=fillOf(m,rules),title=m===FORK?name(me.fork)+'’s '+agent(me.fork).moves[POWER].name:a?agent(a.id).moves[m].name:''
+ const off=busy||picking||!a||!ready(a),fill=fillOf(m,rules),title=m===FORK?name(me.fork)+'’s '+agent(me.fork).moves[POWER].name:a?agent(a.id).moves[m].name:''
  const filled=a&&a.context+fill>=rules.blocks,stays=alive(me).length===1&&rules.last==='stays'
  const cost=!fill?'No context':'+'+fill+' context'+(filled?stays?' (stays up)':', then compacts':'')
  const beats=m===FORK&&rules.fork==='pierces'?'Beats Quick and Shield':m===QUICK&&a&&rules.smash>1?'Smashes Shield for '+Math.round(damageOf(a.id,m,rules)*rules.smash):BEATS[m]
@@ -63,9 +64,12 @@ function render(){
   $('#team'+s).innerHTML=view.p[s].team.map((a,i)=>card(a,i,s)).join('')
   $('#fork'+s).innerHTML=forkText(view.p[s])
  }
- $('#moves').innerHTML=view.winner!=null&&!busy?'<button class="pick gold" data-new>Play again <small>Enter</small></button>':[QUICK,POWER,SHIELD,FORK].map(moveButton).join('')
+ $('#moves').innerHTML=view.winner!=null&&!busy?'<button class="pick gold" data-new>Play again <small>Enter</small></button>':[QUICK,POWER,SHIELD,FORK].map(moveButton).join('')+
+  '<button class="pick change" data-change'+(busy||picking||options(view.p[0]).every(o=>o.agent===chosen)?' disabled':'')+'><span><kbd>C</kbd> Change</span><small>Free, and hidden</small><small>until the reveal</small></button>'
+ $('#picker').hidden=!picking
+ $('#picker').innerHTML=picking?'<b>'+picking+'</b><div class="team">'+view.p[0].team.map((a,i)=>card(a,i,0,true)).join('')+'</div>'+(chosen!=null?'<button data-back>Keep '+name(view.p[0].team[chosen].id)+' <kbd>Esc</kbd></button>':''):''
  $('#history').innerHTML=history()
- if(!busy&&view.winner==null)$('#say').textContent='Round '+(view.round+1)+'. The CPU has locked in its pick. Choose an agent, then a move.'
+ if(!busy&&view.winner==null)$('#say').textContent='Round '+(view.round+1)+'. The CPU has locked in its pick. '+(picking?'Choose your agent.':chosen==null?'Your last agent is compacting.':name(view.p[0].team[chosen].id)+' is up: choose a move.')
 }
 // The last fighters shown stay on the field; yours changes as you choose.
 const shown=[null,null]
@@ -85,20 +89,25 @@ function place(guards,drop){
 function beginRound(){
  busy=false
  cpuPick=chooseCpu(game,1,log.flatMap(r=>r.picks[0]?[r.picks[0].move]:[]),{rules,level})
- if(chosen==null||!ready(view.p[0].team[chosen]))chosen=null
+ const last=chosen==null?null:view.p[0].team[chosen]
+ if(!last||!ready(last))chosen=null
  const open=view.p[0].team.map((a,i)=>i).filter(i=>ready(view.p[0].team[i]))
  if(open.length===1)chosen=open[0]
+ picking=chosen!=null||!open.length?null:!last?'Choose who starts':name(last.id)+(last.hp?' is compacting. Who steps in?':' is out. Who steps in?')
  stand()
  render()
  $('#reveal').innerHTML='<span class="hidden-pick"><small>CPU pick</small>?</span>'
  $('#reveal').hidden=false
+ $('#stand').hidden=true
  if(!options(game.p[0]).length)reveal(null)
+ else if(picking)$('#picker button:not(:disabled)').focus({preventScroll:true})
 }
 function newGame(){
  serial++
  arena.release()
  game=newMatch(rules);view=structuredClone(game)
- log=[];chosen=null;began=null
+ log=[];chosen=null;picking=null;began=null
+ $('#stand').hidden=true
  shown[0]=shown[1]=null
  for(const a of game.p[0].team)load(a.id).catch(()=>{$('#say').textContent='The art could not be loaded. Rebuild the page with npm run build:team.'})
  beginRound()
@@ -132,7 +141,16 @@ async function reveal(pick){
  if(mine!==serial)return
  $('#say').textContent=text
  const hurt=(s,n)=>{const a=view.p[s].team[active[s]];a.hp=Math.max(0,a.hp-n);render()}
- for(const e of events){
+ // If a clash knocks someone out, that hit plays first, and the fallen fighter makes a last stand.
+ const fatal=e=>view.p[1-e.side].team[active[1-e.side]].hp<=e.dmg
+ for(const e of events.length>1&&!fatal(events[0])&&fatal(events[1])?events.toReversed():events){
+  if(!view.p[e.side].team[active[e.side]].hp){
+   $('#stand').className=e.side?'right':''
+   $('#stand').hidden=false
+   await arena.stagger(e.side,900/speed)
+   if(mine!==serial)return
+   $('#stand').hidden=true
+  }
   // A shield that lost drops before the hit arrives.
   if(!e.shield)arena.set(ids,[false,false])
   try{
@@ -159,11 +177,24 @@ async function reveal(pick){
 }
 function select(i){
  if(busy||game.winner!=null||!game.p[0].team[i]||!ready(game.p[0].team[i]))return
- chosen=i
+ chosen=i;picking=null
  stand()
  render()
+ $('#moves button').focus({preventScroll:true})
 }
-const lock=move=>{if(chosen!=null&&game.winner==null)reveal({agent:chosen,move})}
+function change(){
+ if(busy||picking||game.winner!=null||options(game.p[0]).every(o=>o.agent===chosen))return
+ picking='Change agent'
+ render()
+ $('#picker button:not(:disabled)').focus({preventScroll:true})
+}
+function keep(){
+ if(!picking||chosen==null)return
+ picking=null
+ render()
+ $('[data-change]').focus({preventScroll:true})
+}
+const lock=move=>{if(chosen!=null&&!picking&&game.winner==null)reveal({agent:chosen,move})}
 
 function settings(){
  $('#settings').innerHTML=SETTINGS.map(([key,label,min,max,step])=>'<label>'+label+(typeof min==='object'?
@@ -186,10 +217,12 @@ $('#speed').onchange=e=>{speed=+e.target.value;save()}
 $('#reset').onclick=()=>{rules={...DEFAULTS};save();settings();newGame()}
 $('#restart').onclick=newGame
 document.addEventListener('click',e=>{
- const b=e.target.closest('[data-agent],[data-move],[data-new]')
+ const b=e.target.closest('[data-agent],[data-move],[data-new],[data-change],[data-back]')
  if(!b||b.disabled||b.tagName!=='BUTTON')return
  if(b.dataset.agent)select(+b.dataset.agent)
  else if(b.dataset.move)lock(+b.dataset.move)
+ else if('change' in b.dataset)change()
+ else if('back' in b.dataset)keep()
  else newGame()
 })
 document.addEventListener('keydown',e=>{
@@ -197,6 +230,8 @@ document.addEventListener('keydown',e=>{
  const n='123'.indexOf(e.key),m='qwer'.indexOf(e.key.toLowerCase())
  if(n>=0)select(n)
  else if(m>=0)lock(m)
+ else if(e.key.toLowerCase()==='c')change()
+ else if(e.key==='Escape')keep()
  else if(e.key==='Enter'&&game.winner!=null&&!e.target.closest('button'))newGame()
 })
 settings()

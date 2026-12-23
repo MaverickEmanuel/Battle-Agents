@@ -3,9 +3,9 @@ import {drawAttack,drawBody,FORK_FADE,FORK_LEAD,GAP,kickAt,lengthOf,planTurn,sha
 import {drawable,ghostStrip,idleFrame,idleStrip,load,moveOf,stateArt,still,strips} from './sheets.js'
 
 const STANCE=GAP+40,DROP=420
-// Waiting teammates stand further back: smaller, hazier and higher up. Each place is [left of the active fighter,
+// Waiting teammates stand further back: smaller and higher up. Each place is [left of the active fighter,
 // up from its floor], in their own smaller pixels.
-const BENCH=[[-38,-15],[-80,-10]],BENCH_SIZE=.67,HAZE='saturate(.7) contrast(.72) brightness(1.12)'
+const BENCH=[[-38,-15],[-80,-10]],BENCH_SIZE=.6
 export function createArena(scene,field){
  const canvas=document.createElement('canvas'),g=canvas.getContext('2d')
  canvas.className='arena'
@@ -74,6 +74,11 @@ export function createArena(scene,field){
   const p=sides[side]
   if(!p.id)return
   if(p.ko)return drawState(p.ko,now-p.koAt,false)
+  if(p.reel>now&&!calm.matches){
+   // Knocked back, then shaking on the spot.
+   const left=(p.reel-now)/p.reelFor
+   g.translate(-Math.round(7*left)+(Math.floor(now/50)%2?1:-1),0)
+  }
   if(p.guard){
    const m=moveOf(p.id,2),pic=strips(p.id,2)
    if(!drawable(pic.body))return
@@ -151,7 +156,7 @@ export function createArena(scene,field){
   if(!back){
    const c=document.createElement('canvas')
    c.setAttribute('aria-hidden','true')
-   Object.assign(c.style,{position:'absolute',inset:'auto',zIndex:1,maxWidth:'none',pointerEvents:'none',filter:HAZE})
+   Object.assign(c.style,{position:'absolute',inset:'auto',zIndex:1,maxWidth:'none',pointerEvents:'none'})
    canvas.before(c)
    back={canvas:c,g:c.getContext('2d'),x:0,y:0}
    layout()
@@ -171,6 +176,11 @@ export function createArena(scene,field){
   if(!art||mine!==serial||p.id!==id)return
   p.guard=false;p.ko=art;p.koAt=performance.now()
   await new Promise(done=>setTimeout(done,calm.matches?300:lengthOf(art)))
+ }
+ // A fighter at 0 HP staggers before its last attack.
+ function stagger(side,ms=700){
+  Object.assign(sides[side],{reel:performance.now()+ms,reelFor:ms,guard:false})
+  return new Promise(done=>setTimeout(done,ms))
  }
  async function prepare(side,ev){
   const shield=ev.shield?moveOf(sides[1-side].id,2):null
@@ -220,5 +230,5 @@ export function createArena(scene,field){
   turn={...next,held:true,t:at*next.plan.end}
   return next.plan
  }
- return {set,bench,knockOut,play,hold,release(){serial++;for(const p of sides)p.ko=null;turn?.stop?.();turn=null},layout,destroy(){stopped=true;canvas.remove();back?.canvas.remove()}}
+ return {set,bench,knockOut,stagger,play,hold,release(){serial++;for(const p of sides){p.ko=null;p.reel=0}turn?.stop?.();turn=null},layout,destroy(){stopped=true;canvas.remove();back?.canvas.remove()}}
 }

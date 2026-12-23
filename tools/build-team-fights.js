@@ -20,14 +20,26 @@ header .row{height:46px}
 .fork-held{background:#94efef;border:2px solid var(--ink);border-radius:6px;padding:2px 8px}
 .fork-none{opacity:.6}
 .team{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.fighter{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;border:3px solid var(--ink);border-radius:8px;background:#fffef4;min-width:0;opacity:1}
+.fighter{display:flex;align-items:center;gap:8px;padding:5px 8px;box-shadow:none;border:3px solid var(--ink);border-radius:8px;background:#fffef4;min-width:0;opacity:1}
 .fighter:disabled{opacity:1}
 .fighter.on{background:#fff0a8;outline:3px solid #ffb92b}
 .fighter.compacting{background:#dfe1ea}.fighter.compacting canvas{opacity:.45}
 .fighter.down{opacity:.35}
-.fighter canvas.mini{width:80px;height:80px;margin-top:-14px}
-.info{display:flex;flex-direction:column;gap:5px;width:100%;text-align:left}
-.info b{font:15px bits}
+.fighter canvas.mini{width:40px;height:40px}
+#stand{position:absolute;z-index:5;top:34%;left:22%;font:28px bits;color:var(--gold);paint-order:stroke fill;-webkit-text-stroke:6px var(--ink)}
+#stand.right{left:auto;right:22%}#stand[hidden]{display:none}
+#picker{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#131b35e0;color:#fff}
+#picker[hidden]{display:none}
+#picker>b{font:20px bits}
+#picker .team{width:min(720px,94%)}
+#picker .fighter{color:var(--ink);cursor:pointer;padding:10px}
+#picker .fighter:disabled{cursor:default}
+#picker .fighter.down{opacity:.45}
+#picker .fighter canvas.mini{width:80px;height:80px}
+#picker [data-back]{color:var(--ink);padding:7px 14px}
+.change{background:#a5f0d8}
+.info{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left}
+.info b{font:13px bits;overflow:hidden;text-overflow:ellipsis}
 .hp{display:flex;align-items:center;gap:6px;font-size:12px;white-space:nowrap}
 .info small{font-size:12px}
 .wear{display:block;color:#a31f35}
@@ -54,7 +66,7 @@ select,#settings input{font:inherit;width:auto;margin:0;padding:5px;border:2px s
 #settings input{width:76px}
 .tools{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:13px}
 .tools button{padding:7px 12px}
-@media(max-width:800px){.scene{aspect-ratio:2.1}kbd{display:none}.teams{grid-template-columns:1fr;gap:12px;padding:10px}.fighter{padding:5px}.fighter canvas.mini{width:40px;height:40px;margin:0}.info b{font-size:12px}.info small{font-size:11px}.hp{font-size:11px;gap:3px}#reveal{padding:0 4%}#reveal span{font-size:16px;padding:6px 10px}.pick{flex-basis:40%}}
+@media(max-width:800px){.scene{aspect-ratio:1.85}kbd{display:none}.teams{grid-template-columns:1fr;gap:12px;padding:10px}.fighter,#picker .fighter{padding:5px;gap:4px;flex-direction:column}#picker{gap:6px}#picker>b{font-size:14px}#picker .fighter canvas.mini{width:40px;height:40px}#picker [data-back]{padding:3px 10px;font-size:13px}#stand{font-size:18px;left:6%}#stand.right{right:6%}.info b,#picker .info b{font-size:10.5px;letter-spacing:-.3px}.info small{font-size:11px}.hp{font-size:11px;gap:3px}#reveal{padding:0 4%}#reveal span{font-size:16px;padding:6px 10px}.pick{flex-basis:40%}}
 `
 const head = read('client/index.html').split('<header>')[0]
   .replace(/<script id="boot">[\s\S]*?<\/script>/, '')
@@ -66,11 +78,11 @@ write('team-fights.html', head +
 <label>CPU <select id=difficulty><option value=easy>Easy</option><option value=normal>Normal</option></select></label>
 <label>Speed <select id=speed><option value=1>Normal</option><option value=1.6>Fast</option><option value=2.5>Very fast</option></select></label>
 <button id=restart>New match</button></div></div>
-<section><div class=scene><canvas></canvas><div id=reveal hidden></div></div><div id=say role=status></div>
+<section><div class=scene><canvas></canvas><div id=reveal hidden></div><div id=stand hidden>Last stand!</div><div id=picker hidden></div></div><div id=say role=status></div>
 <div class=teams><div><div class=side><h2>Your team</h2><span id=fork0></span></div><div class=team id=team0></div></div>
 <div><div class=side><h2>CPU team</h2><span id=fork1></span></div><div class=team id=team1></div></div></div>
 <div id=moves></div></section>
-<p class=rules>Quick smashes Shield for extra damage. Shield stops Power, hits back and earns a Fork. Power beats Quick. The same attack from both sides lands on both. Attacks and shields fill an agent’s context, and resting clears it. A full agent compacts: it sits out one round and returns empty, but takes more damage for the rest of the match. This adds up each time.</p>
+<p class=rules>Your agent stays in until you change it, or it compacts or falls. Quick smashes Shield for extra damage. Shield stops Power, hits back and earns a Fork. Power beats Quick. The same attack from both sides lands on both. Attacks and shields fill an agent’s context, and resting clears it. A full agent compacts: it sits out one round and returns empty, but takes more damage for the rest of the match. This adds up each time.</p>
 <div class="row title"><h2>Past rounds</h2></div><div class=log-box id=history></div>
 <details><summary>Change the rules (starts a new match)</summary><div id=settings></div><button id=reset>Back to the starting rules</button></details>
 </main>${spriteScript()}<script>${js}</script></html>`)
