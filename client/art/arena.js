@@ -1,15 +1,17 @@
 // The two fighters on the battlefield: idle loops, raised shields, switches and attacks, on one pixel canvas.
 import {drawAttack,drawBody,FORK_FADE,FORK_LEAD,GAP,kickAt,lengthOf,planTurn,shakeAt,shieldTime} from '../fx/attacks.js'
-import {drawable,ghostStrip,idleFrame,idleStrip,load,moveOf,still,strips} from './sheets.js'
+import {drawable,ghostStrip,idleFrame,idleStrip,load,moveOf,stateArt,still,strips} from './sheets.js'
 
 const STANCE=GAP+40,DROP=420
+// Where waiting teammates stand, in the active fighter's coordinates: behind it and a little further back.
+const BENCH=[[-46,-9],[-84,-3]]
 export function createArena(scene,field){
  const canvas=document.createElement('canvas'),g=canvas.getContext('2d')
  canvas.className='arena'
  canvas.setAttribute('aria-hidden','true')
  scene.append(canvas)
  const calm=matchMedia('(prefers-reduced-motion: reduce)')
- const sides=[{id:null,guard:false},{id:null,guard:false}]
+ const sides=[{id:null,guard:false},{id:null,guard:false}],benches=[[],[]]
  let left=0,top=0,turn=null,serial=0
 
  // Every sprite pixel covers a whole number of screen pixels.
@@ -37,9 +39,29 @@ export function createArena(scene,field){
  // The far fighter as seen from the near one.
  const facing=(kick,fn)=>{g.save();g.translate(GAP+kick+40,0);g.scale(-1,1);fn();g.restore()}
 
+ // One frame of a knockout or compacting strip. Knockouts stop on the last frame.
+ function drawState(a,t,loop){
+  const total=lengthOf(a)
+  drawBody(g,a,{body:a.strip},calm.matches?(loop?0:total):loop?t%total:Math.min(t,total))
+ }
+ function waiting(side,now){
+  benches[side].forEach((b,i)=>{
+   const [x,y]=BENCH[i]
+   if(x<-left)return
+   g.save()
+   g.translate(x,y)
+   if(b.art)drawState(b.art,now-b.since,true)
+   else{
+    const img=calm.matches?still(b.id):idleStrip(b.id)
+    if(drawable(img))g.drawImage(img,(calm.matches?0:idleFrame(b.id,now+i*410+side*230))*40,0,40,40,0,0,40,40)
+   }
+   g.restore()
+  })
+ }
  function rest(side,now){
   const p=sides[side]
   if(!p.id)return
+  if(p.ko)return drawState(p.ko,now-p.koAt,false)
   if(p.guard){
    const m=moveOf(p.id,2),pic=strips(p.id,2)
    if(!drawable(pic.body))return
@@ -89,6 +111,7 @@ export function createArena(scene,field){
   g.setTransform(1,0,0,1,0,0)
   g.clearRect(0,0,canvas.width,canvas.height)
   g.imageSmoothingEnabled=false
+  for(const side of [1,0])if(benches[side].length)from(side,()=>waiting(side,now))
   if(turn&&!calm.matches)drawTurn(now,turn.t)
   else{
    for(const side of [1,0])from(side,()=>rest(side,now))
@@ -106,10 +129,28 @@ export function createArena(scene,field){
  // Shows who is standing there. drop makes a newcomer fall into place.
  function set(chars,guards,{drop=-1}={}){
   sides.forEach((p,i)=>{
-   if(p.id!==chars[i]){p.id=chars[i];load(p.id).catch(()=>{});if(drop===i)p.entered=performance.now()}
+   if(p.id!==chars[i]){p.id=chars[i];p.ko=null;load(p.id).catch(()=>{});if(drop===i)p.entered=performance.now()}
    if(!p.guard&&guards[i])p.since=0
    p.guard=!!guards[i]
   })
+ }
+ // Up to two teammates behind each fighter: [{id, compacting}]. They are left out where there is no room, as on phones.
+ function bench(side,team){
+  benches[side]=team.slice(0,2).map(({id,compacting})=>{
+   const old=benches[side].find(b=>b.id===id&&b.compacting===!!compacting)
+   if(old)return old
+   const b={id,compacting:!!compacting,since:performance.now()}
+   load(id).catch(()=>{})
+   if(compacting)stateArt(id,'compact').then(a=>{b.art=a;b.since=performance.now()}).catch(()=>{})
+   return b
+  })
+ }
+ // Plays a fighter's knockout and holds its last frame until set() brings in someone else.
+ async function knockOut(side){
+  const mine=serial,p=sides[side],id=p.id,art=await stateArt(id,'ko').catch(()=>null)
+  if(!art||mine!==serial||p.id!==id)return
+  p.guard=false;p.ko=art;p.koAt=performance.now()
+  await new Promise(done=>setTimeout(done,calm.matches?300:lengthOf(art)))
  }
  async function prepare(side,ev){
   const shield=ev.shield?moveOf(sides[1-side].id,2):null
@@ -159,5 +200,5 @@ export function createArena(scene,field){
   turn={...next,held:true,t:at*next.plan.end}
   return next.plan
  }
- return {set,play,hold,release(){serial++;turn?.stop?.();turn=null},layout,destroy(){stopped=true;canvas.remove()}}
+ return {set,bench,knockOut,play,hold,release(){serial++;for(const p of sides)p.ko=null;turn?.stop?.();turn=null},layout,destroy(){stopped=true;canvas.remove()}}
 }

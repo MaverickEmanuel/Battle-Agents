@@ -63,16 +63,23 @@ function render(){
   $('#team'+s).innerHTML=view.p[s].team.map((a,i)=>card(a,i,s)).join('')
   $('#fork'+s).innerHTML=forkText(view.p[s])
  }
- $('#moves').innerHTML=view.winner!=null?'<button class="pick gold" data-new>Play again <small>Enter</small></button>':[QUICK,POWER,SHIELD,FORK].map(moveButton).join('')
+ $('#moves').innerHTML=view.winner!=null&&!busy?'<button class="pick gold" data-new>Play again <small>Enter</small></button>':[QUICK,POWER,SHIELD,FORK].map(moveButton).join('')
  $('#history').innerHTML=history()
  if(!busy&&view.winner==null)$('#say').textContent='Round '+(view.round+1)+'. The CPU has locked in its pick. Choose an agent, then a move.'
 }
 // The last fighters shown stay on the field; yours changes as you choose.
 const shown=[null,null]
 function stand(guards=[false,false],drop=-1){
- for(const s of [0,1])if(s||chosen==null)shown[s]??=view.p[s].team[0].id
  if(chosen!=null)shown[0]=view.p[0].team[chosen].id
+ for(const s of [0,1]){
+  const team=view.p[s].team,up=team.find(a=>a.id===shown[s])
+  if(!up?.hp||up.compacting)shown[s]=(team.find(ready)||team.find(a=>a.hp)||team[0]).id
+ }
+ place(guards,drop)
+}
+function place(guards,drop){
  arena.set(shown,guards,{drop})
+ for(const s of [0,1])arena.bench(s,view.p[s].team.filter(a=>a.hp&&a.id!==shown[s]))
 }
 // The CPU commits before you choose, from the state and past rounds only. It never sees your pick.
 function beginRound(){
@@ -118,7 +125,7 @@ async function reveal(pick){
  const drop=shown[1]!==ids[1]?1:-1
  shown[0]=ids[0];shown[1]=ids[1]
  const guards=picks.map(k=>k?.move===SHIELD)
- arena.set(ids,guards,{drop})
+ place(guards,drop)
  $('#reveal').innerHTML=[0,1].map(s=>'<span class="m'+(picks[s]?.move??'')+'"><small>'+(s?'CPU':'You')+'</small>'+(picks[s]?MOVES[picks[s].move]:'Compacting')+'</span>').join('')
  $('#reveal').hidden=false
  await wait(1000)
@@ -135,6 +142,12 @@ async function reveal(pick){
  }
  log.push({round:next.round,picks,ids,won,text})
  game=next;view=structuredClone(next)
+ const fallen=[0,1].filter(s=>!game.p[s].team[active[s]].hp)
+ if(fallen.length){
+  render()
+  await Promise.all(fallen.map(s=>arena.knockOut(s)))
+  if(mine!==serial)return
+ }
  await wait(events.length?450:900)
  if(mine!==serial)return
  if(game.winner==null)return beginRound()
