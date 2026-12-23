@@ -19,7 +19,13 @@ function online(){
 }
 const hosted=online()
 let app
-const server=http.createServer((req,res)=>app.handler(req,res)).on('error',err=>{
+const patience={
+ // A proxy keeps connections open to use them again. Node's 5 seconds can end one just as a new request comes in.
+ keepAliveTimeout:120000,
+ // Nobody holds a place by sending slowly. Node ignores this for unfinished bodies if it is set after the server is made.
+ requestTimeout:15000,headersTimeout:15000,connectionsCheckingInterval:5000
+}
+const server=http.createServer(patience,(req,res)=>app.handler(req,res)).on('error',err=>{
  console.error('Battle Agents could not start on port '+wanted+' ('+err.code+').')
  process.exitCode=1
 }).listen(wanted,'0.0.0.0',()=>{
@@ -31,10 +37,7 @@ const server=http.createServer((req,res)=>app.handler(req,res)).on('error',err=>
  if(!env.TEST_GAME)watchUsage(app.credit,{since:app.trackedSince()})
  console.log('Host http://127.0.0.1:'+port+'   Friends '+url)
 })
-// A proxy keeps connections open to use them again. Node hangs up after 5 seconds, which can cross with a new request.
-server.keepAliveTimeout=120000
-// Nobody holds a place in line by sending slowly, or by not reading. Event streams say something every 25 seconds.
-server.requestTimeout=15000
+// Nobody holds a place by not reading what they asked for. Event streams say something every 25 seconds.
 server.timeout=60000
 // Pages come back by themselves once the game is up again.
 function stop(){
