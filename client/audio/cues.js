@@ -1,50 +1,18 @@
+// Plays every sound in the game through one volume control. The sounds themselves are drawn in code by
+// element-audio.js and mystic-audio.js (attacks), effects.js (everything else) and music.js.
 import {elementsA} from './element-audio.js'
 import {elementsB} from './mystic-audio.js'
-export const rate=24000
-export const names=['Ship','Caffeinated','Spare 1','Debug','Focus','Refactor','Research','Spare 2','Shield','Victory','Defeat','Room joined','Unlock','Select']
+import {EFFECTS,renderEffect} from './effects.js'
+import {renderSong} from './music.js'
+import {SR} from './synth.js'
+export const rate=SR
 // Which element cue each fighter element uses, until they get sounds of their own.
 export const SOUNDS={Ship:0,Caffeinated:1,Debug:3,Focus:4,Refactor:5,Research:6}
-function element(id,power){return (id<4?elementsA:elementsB)(id,power,rate)}
-export function stereo(id,power=false){
- if(id<8)return element(id,power)
- const mono=synth(id,power)
- return [mono,mono]
-}
-export function synth(id,power=false){
- if(id<8){
- const [l,r]=element(id,power)
- return l.map((v,i)=>(v+r[i])/2)
- }
+export const stereo=(id,power=false)=>(id<4?elementsA:elementsB)(id,power,rate)
 
- const out=new Float32Array(rate*(id===9?1.3:id===10?.85:.67))
- let seed=578
- function note(t,d,h,end=h,w='pulse',vol=.04){
- let ph=0,noise=0
- for(let j=0;j<d*rate;j++){
- const u=j/(rate*d),i=Math.round(t*rate)+j
- if(i>=out.length)break
- const f=h*Math.pow(end/h,u)
- ph+=f/rate
- if(ph>=1){ph--;seed=seed*16807%2147483647;noise=seed/1073741824-1}
- const sample=w==='noise'?noise:w==='tri'?4*Math.abs(ph-.5)-1:ph<.33?1:-.5
- out[i]+=sample*vol*Math.min(1,j/100,(1-u)*8)*(1-u*.72)
- }
- }
- function run(notes,step=.075,w='pulse',len=step*1.5){
- notes.forEach((n,i)=>note(i*step,len,n,n,w,.052))
- }
- switch(id){
- case 8:note(0,.12,3200,600,'noise');run([330,660,990],.045,'pulse',.23);break
- case 9:run([523,659,784,1046,784,1046,1318],.116);run([131,196,262,330],.232,'tri',.26);note(.81,.45,1568,1568,'tri');break
- case 10:run([392,370,311,196],.15,'tri',.3);note(.45,.34,196,98);break
- case 11:run([440,659,880],.082);break
- case 12:run([659,831,988,1318,1661],.09);break
- default:note(0,.055,620,930,'tri',.06)
- }
- return out
-}
-let context,outputGain,volume=.2,live=new Set()
-export function bindVolume(onChange=()=>{}){
+let context,output,musicBus,volume=.2,tuneEnds=0
+const live=new Set(),buffers=new Map()
+export function bindVolume(){
  const slider=document.getElementById('volume'),level=document.getElementById('level')
  const key='agentLeagueVolume'
  try{
@@ -55,8 +23,7 @@ export function bindVolume(onChange=()=>{}){
   volume=Number(slider.value)/100
   level.textContent=slider.value+'%'
   slider.setAttribute('aria-valuetext',level.textContent)
-  if(outputGain)outputGain.gain.setTargetAtTime(volume,context.currentTime,.009)
-  onChange(volume)
+  if(output)output.gain.setTargetAtTime(volume,context.currentTime,.009)
  }
  update()
  slider.addEventListener('input',()=>{
@@ -67,21 +34,112 @@ export function bindVolume(onChange=()=>{}){
 export function quiet(){
  for(const source of live)source.stop()
  live.clear()
+ tuneEnds=0
+ if(musicBus){
+  musicBus.gain.cancelScheduledValues(context.currentTime)
+  musicBus.gain.setTargetAtTime(1,context.currentTime,.05)
+ }
 }
-export function cue(id,power=false,delay=0){
- try{
+function open(){
  if(!context){
-  context=new AudioContext()
-  outputGain=context.createGain()
-  outputGain.gain.value=volume
-  outputGain.connect(context.destination)
+  context=new (window.AudioContext||window.webkitAudioContext)()
+  output=context.createGain()
+  output.gain.value=volume
+  output.connect(context.destination)
+  musicBus=context.createGain()
+  musicBus.connect(output)
+  warmUp()
  }
  if(context.state==='suspended')context.resume().catch(()=>{})
- const data=stereo(id,power),b=context.createBuffer(2,data[0].length,rate)
- data.forEach((ch,i)=>b.getChannelData(i).set(ch))
- const s=context.createBufferSource()
- s.buffer=b;s.connect(outputGain)
- live.add(s);s.onended=()=>live.delete(s)
- s.start(context.currentTime+delay)
+}
+function bufferOf([l,r]){
+ const b=context.createBuffer(2,l.length,rate)
+ b.getChannelData(0).set(l);b.getChannelData(1).set(r)
+ return b
+}
+const attackKey=(id,power)=>id+(power?'p':'q')
+// Draws the sounds one by one after the first click, so none has to be made in the middle of an animation.
+async function warmUp(){
+ const jobs=Object.keys(EFFECTS).map(id=>[id,()=>renderEffect(id)])
+ for(const id of Object.values(SOUNDS))for(const power of [false,true])jobs.push([attackKey(id,power),()=>stereo(id,power)])
+ for(const [key,make] of jobs){
+  await new Promise(r=>setTimeout(r,20))
+  if(!buffers.has(key))buffers.set(key,bufferOf(make()))
+ }
+}
+// Browsers stay silent until the first click or key press. Sounds from before then would all burst out at once.
+const allowed=()=>navigator.userActivation?.hasBeenActive!==false
+function start(key,make,{gain=1,delay=0,tune=false}={}){
+ if(!allowed())return
+ try{
+  open()
+  let b=buffers.get(key)
+  if(!b)buffers.set(key,b=bufferOf(make()))
+  const s=context.createBufferSource(),g=context.createGain(),now=context.currentTime
+  const at=tune?Math.max(now+delay,tuneEnds):now+delay
+  s.buffer=b;g.gain.value=gain
+  s.connect(g);g.connect(output)
+  live.add(s);s.onended=()=>live.delete(s)
+  s.start(at)
+  if(tune){
+   // The last part of a tune is its fading tail, which the next one may overlap.
+   tuneEnds=at+b.duration*.7
+   musicBus.gain.cancelScheduledValues(now)
+   musicBus.gain.setTargetAtTime(.12,now,.04)
+   musicBus.gain.setTargetAtTime(1,tuneEnds,.35)
+  }
  }catch{/* storage or audio unavailable: ignore */}
+}
+// An element's attack sound.
+export const cue=(id,power=false)=>start(attackKey(id,power),()=>stereo(id,power))
+// Any other sound, by its name in EFFECTS. delay is in seconds.
+export const effect=(id,options)=>start(id,()=>renderEffect(id),{...options,tune:EFFECTS[id].tune})
+
+export function createMusic(){
+ const key='agentLeagueBgm'
+ let on=false,song='lobby',playing=null,source=null
+ try{on=localStorage.getItem(key)==='true'}catch{/* storage or audio unavailable: ignore */}
+ const songs=new Map()
+ // Draws one bar at a time, so a duel doesn't freeze while its music is being made.
+ function load(id){
+  if(!songs.has(id))songs.set(id,(async()=>{
+   const work=renderSong(id)
+   let step
+   while(!(step=work.next()).done)await new Promise(r=>setTimeout(r))
+   return bufferOf(step.value)
+  })())
+  return songs.get(id)
+ }
+ function stop(){
+  source?.stop()
+  source=playing=null
+ }
+ async function play(){
+  if(!on||playing===song)return
+  stop()
+  const mine=playing=song
+  try{
+   open()
+   const buffer=await load(mine)
+   if(!on||playing!==mine||source)return
+   source=context.createBufferSource()
+   source.buffer=buffer;source.loop=true
+   source.connect(musicBus)
+   source.start()
+   load(mine==='lobby'?'battle':'lobby').catch(()=>{})
+  }catch{playing=null}
+ }
+ return {
+  get on(){return on},
+  start(){play()},
+  toggle(){
+   on=!on
+   try{localStorage.setItem(key,String(on))}catch{/* storage or audio unavailable: ignore */}
+   if(on)play();else stop()
+  },
+  setBattle(battle){
+   song=battle?'battle':'lobby'
+   if(playing)play()
+  }
+ }
 }

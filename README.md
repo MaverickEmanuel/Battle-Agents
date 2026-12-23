@@ -253,7 +253,7 @@ flowchart LR
 Built entirely from scratch using **Node.js 22 built-ins**, **Vanilla ES Modules**, **Canvas 2D**, and **procedural Web Audio synthesis** — zero frameworks, zero runtime npm packages, no audio files.
 
 - **54 hand-drawn attacks:** Each agent performs its own quick, power and shield moves, drawn on whole screen pixels so they stay sharp.
-- **Procedural 8-Bit Audio Engine** — Synthesized lobby & battle chiptune BGM (`audio.js`) paired with per-element attack cues (`cues.js`, `element-audio.js`, `mystic-audio.js`), timed to each launch and hit, and live volume control.
+- **Procedural 8-Bit Audio Engine** — Lobby and battle music (`music.js`), 27 effects from shield clangs to victory fanfares (`effects.js`) and per-element attack sounds (`element-audio.js`, `mystic-audio.js`), all drawn in code, timed to each launch and hit, with live volume control.
 - **4 Standalone Interactive Labs** — Run `npm run build`, then open any file in `dist/` straight in Chrome to explore the game's craft:
 
 | Output (in `dist/`) | What It Does | Build Command |
@@ -261,7 +261,7 @@ Built entirely from scratch using **Node.js 22 built-ins**, **Vanilla ES Modules
 | **`battle-agents.html`** | Self-contained offline solo practice with all 18 agents unlocked | `npm run build:game` |
 | **`attack-lab.html`** | Plays all **54 attacks** from either side, into a shield or as a Fork, with a timeline and slow motion | `npm run build:game` |
 | **`art-review.html`** | Every agent in the arena, side by side | `npm run build:art` |
-| **`sound-lab.html`** | Synthesized elemental SFX & audio cue tester (also writes `battle-sounds.wav`) | `npm run build:sound` |
+| **`sound-lab.html`** | Plays every effect, element attack and music loop (also writes `battle-sounds.wav`) | `npm run build:sound` |
 
 `npm run build` makes all of them.
 
@@ -295,9 +295,9 @@ Battle-Agents/
 │   ├── landing.js, agents-page.js, ui.js  # The other two pages, and shared HTML helpers
 │   ├── practice.js        # Offline solo engine used by the standalone build
 │   ├── art/               # sheets.js (loads the sprites), arena.js (the two fighters), minis.js (cards), field.js (valley), demo.js (single moves)
-│   ├── audio/             # audio.js (chiptune BGM), cues.js + *-audio.js (per-element SFX)
+│   ├── audio/             # cues.js (plays everything), effects.js, music.js and *-audio.js (the sounds), synth.js, attack-sounds.js (timing)
 │   ├── fx/                # attacks.js (plays the 54 attacks), vfx.js (ambience, damage numbers, fireworks)
-│   └── labs/              # Entry points for Attack Lab and Art Review
+│   └── labs/              # Entry points for the Attack Lab, Art Review and Sound Lab
 ├── server/                # Node-only code
 │   ├── server.js          # HTTP server, rooms and API
 │   ├── save.js            # Loads, repairs and upgrades save.json
