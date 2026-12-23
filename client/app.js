@@ -81,8 +81,11 @@ const resultText=(g,me)=>{
  return why+(g.winner===2?'Draw':g.winner?'Defeat':'Victory! +'+(g.solo?10:30)+(me.streak>1?' · 🔥'+me.streak:''))
 }
 const need=(list,who)=>list.length===TEAM?'':'Pick '+(TEAM-list.length)+' more'+who
+// The button the keyboard was on when a round began. Its buttons are off while the round plays, which drops the focus.
+let kept=null
 function render(){
- const {me,game:g}=state,held=document.activeElement?.dataset?.do
+ const {me,game:g}=state,at=document.activeElement,held=at===document.body?kept:at?.dataset?.do
+ kept=null
  $('#user').textContent=me.name+' · '+me.score+(me.streak>1?' · 🔥'+me.streak:'')
  $('#music').textContent='♫ Music '+(music.on?'on':'off')
  music.setBattle(fighting(g))
@@ -127,8 +130,11 @@ function render(){
   renderLobby(me)
  }
  $('#history').innerHTML=two?fight.history():''
- // Redrawing replaces the buttons, so put the keyboard back where it was.
- if(held&&!dialog.open)document.querySelector('[data-do="'+held+'"]:not(:disabled)')?.focus({preventScroll:true})
+ // Redrawing replaces the buttons, so put the keyboard back where it was, or on the agents if one has to be chosen.
+ if(held&&!dialog.open){
+  const same=document.querySelector('[data-do="'+held+'"]:not(:disabled)')
+  ;(same?.offsetParent?same:$('#picker button:not(:disabled)'))?.focus({preventScroll:true})
+ }
  renderProgress()
  dex.render(state)
 }
@@ -232,6 +238,7 @@ async function call(act='state',data={}){
  if(g&&old?.code===g.code&&g.log.length>old.log.length){
   // Rounds missed while the page slept are skipped, apart from the last.
   $('#clock').hidden=true
+  kept=document.activeElement?.dataset?.do
   await fight.round(g.log.at(-1))
   played=true
  }

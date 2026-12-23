@@ -93,7 +93,11 @@ export function createFight(root,{arena,vfx,play,sounds}){
  // Shows a state with nothing moving. A new round works out who can fight.
  function show(g){
   const fresh=!view||code!==g.code||g.round!==view.round
-  if(code!==g.code){code=g.code;chosen=null;shown[0]=shown[1]=null;arena.release()}
+  if(code!==g.code){
+   // A new fight, or one that was going when the page was refreshed: whoever was in stays in.
+   code=g.code;chosen=g.up[0];arena.release()
+   g.up.forEach((i,s)=>{shown[s]=g.p[s].team[i]?.id??null})
+  }
   view=structuredClone(g)
   if(g.mine)chosen=g.mine.agent
   if(fresh&&g.winner==null){
