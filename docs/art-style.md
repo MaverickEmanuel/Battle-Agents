@@ -286,7 +286,7 @@ Commit approved sprites together with the code that draws them. Before a big rev
 
 Drawn for the 3v3 fights. `tools/art/states.py` has the three starters and the shared helpers; `states_clawd.py`, `states_codex.py` and `states_spark.py` have the other 15. Run `python3 tools/art/states.py` (add family names to build only those) to rebuild `<id>.ko.png`, `<id>.compact.png` and `states.json` in each family's folder. Frames are 120x64, like the attack strips.
 
-- **Status:** Maverick approved the three starters (Barista, Tracer, Astronomer) on 2026-12-23. The same day Maverick reviewed the other 15 and approved 27 of their 30 animations. Detective's knockout and the resting poses of Courier and Scientist were redrawn from those notes and are **awaiting Maverick's approval**.
+- **Status:** Maverick approved the three starters (Barista, Tracer, Astronomer) on 2026-12-23. The same day Maverick approved the other 15, after Detective's knockout and the resting poses of Courier and Scientist were redrawn from review notes.
 - **Knockout:** plays once in about 1.7 seconds: hit, fall, settle. It is comic, never gory, and its last frame can be held or faded out.
 - **Compacting:** the agent just rests: sitting, lying down or relaxing, in a loop of about 3.5 seconds with almost no movement. Maverick decided this on 2026-12-23, because an agent busy doing something would distract from the fight. Slow breathing of 1px is enough. No props in use, nothing flashing, and no X eyes, so resting never looks like a knockout.
 - **Turning bodies:** a whole body may tumble through the air. Its outline is redrawn after each turn, and X eyes are drawn afterwards so they stay crisp.
@@ -304,7 +304,7 @@ Lessons from drawing the set of 18. Like the working conventions, these are Clau
 |---|---|---|---|
 | Barista | Not a Drop: flips onto his back, and the mug lands on his feet without spilling | Coffee Break: legs tucked under him, mug on the floor | Yes |
 | Headphones | Dropped Beat: totters, tips onto his side, and then his notes drop out of the air | Low Volume: sits with his legs stretched out | Approved |
-| Detective | Last Clue: drops into the splits, and his glass lands on the floor next to him | Off Duty: legs tucked in, hat tipped low, glass on the floor | Resting approved, knockout redrawn |
+| Detective | Last Clue: drops into the splits, and his glass lands on the floor next to him | Off Duty: legs tucked in, hat tipped low, glass on the floor | Approved |
 | Hard-hat | Nailed It: his own wrench hammers him into the floor like a nail | Tools Down: sits with his legs out, helmet on, wrench on the floor | Approved |
 | Rocket | Late Chute: the rockets cut out, he drops, and then his parachute opens | Grounded: sits between his parked rockets, arms over them | Approved |
 | Scholar | Overbooked: his book loses some pages and lands open on his head like a roof | Between Chapters: eyes shut, closed book in front of him | Approved |
@@ -312,8 +312,8 @@ Lessons from drawing the set of 18. Like the working conventions, these are Clau
 | Gamer | Out of Lives: lands flat on his back, the controller drops onto his belly, and his last heart breaks | On Pause: sits back on his hands, headset on, controller off beside him | Approved |
 | Tracer | Lost Signal: the screen cuts out like an old TV, he slumps, and a bug escapes onto his beanie | Sleep Mode: lies on his front, chin on his hands, flashlight off | Yes |
 | Janitor | Slip Hazard: slips on his own wet floor, and the warning sign lands too late | Break Time: cross-legged, cap low, broom on the floor | Approved |
-| Courier | This Way Up: a big box drops over him upside down, and his cap lands on top | Off the Clock: naps behind a big parcel, chin on his folded arms | Knockout approved, resting redrawn |
-| Scientist | Frozen Solid: his flask tips over him and freezes him in a block of ice | Lab Coat Blanket: sits wrapped in his coat, goggles on like a sleep mask | Knockout approved, resting redrawn |
+| Courier | This Way Up: a big box drops over him upside down, and his cap lands on top | Off the Clock: naps behind a big parcel, chin on his folded arms | Approved |
+| Scientist | Frozen Solid: his flask tips over him and freezes him in a block of ice | Lab Coat Blanket: sits wrapped in his coat, goggles on like a sleep mask | Approved |
 | Matcha | Oversteeped: flips over and lands head first in his tea bowl | Tea Ceremony: sits on a floor cushion, bowl beside him | Approved |
 | Boombox | Tape Jam: the boombox spits out its cassette, and he slumps over it as the music flatlines | Off Air: sits with one arm on his switched-off boombox | Approved |
 | Probe | Fault Found: spins, keels over, and his own scanner marks him with an X | Feet Up: leans back, hands behind his head, scanner on the floor | Approved |
