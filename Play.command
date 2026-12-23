@@ -30,7 +30,7 @@ if curl --noproxy '*' --max-time 2 -s -o /dev/null "$game_url/"; then
   done
 fi
 if ! command -v node >/dev/null; then
-  print "Node.js 22 or newer is needed for Wi-Fi play. Opening solo practice."
+  print "Node.js 22.13 or newer is needed for Wi-Fi play. Opening solo practice."
   open_solo
   exit 1
 fi

@@ -78,7 +78,7 @@ Run the game server to unlock agents and duel over Wi-Fi, or build a single offl
 
 ### 🚀 Option 1 — Full Mode (Unlocks + LAN Wi-Fi Multiplayer)
 
-Requires **Node.js 22+**. The game server has zero runtime npm packages, so there is nothing to install to play.
+Requires **Node.js 22.13+**. The game server has zero runtime npm packages, so there is nothing to install to play.
 
 ```bash
 git clone https://github.com/MaverickEmanuel/Battle-Agents.git
