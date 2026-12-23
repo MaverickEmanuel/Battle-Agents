@@ -253,7 +253,7 @@ flowchart LR
 Built entirely from scratch using **Node.js 22 built-ins**, **Vanilla ES Modules**, **Canvas 2D**, and **procedural Web Audio synthesis** — zero frameworks, zero runtime npm packages, no audio files.
 
 - **54 hand-drawn attacks:** Each agent performs its own quick, power and shield moves, drawn on whole screen pixels so they stay sharp.
-- **Procedural 8-Bit Audio Engine** — Lobby and battle music (`music.js`), 27 effects from shield clangs to victory fanfares (`effects.js`) and per-element attack sounds (`element-audio.js`, `mystic-audio.js`), all drawn in code, timed to each launch and hit, with live volume control.
+- **Procedural 8-Bit Audio Engine** — Lobby and battle music (`music.js`), 27 effects from shield clangs to victory fanfares (`effects.js`) and per-element attack sounds (`element-audio.js`, `coffee-audio.js`), all drawn in code, timed to each launch and hit, with live volume control.
 - **4 Standalone Interactive Labs** — Run `npm run build`, then open any file in `dist/` straight in Chrome to explore the game's craft:
 
 | Output (in `dist/`) | What It Does | Build Command |

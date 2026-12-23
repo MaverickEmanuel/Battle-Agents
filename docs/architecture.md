@@ -68,7 +68,7 @@ A player has a name, title, score, streaks, a `tracker` pairing key, `progress` 
 
 **Add an achievement.** Add it in `shared/achievements.js` with an id, a goal and a function that reads `progress`. It then appears on the Progress page. If it needs a new count, add it to `newProgress()` and to `cleanUser()` in `server/save.js`, which drops fields it doesn't know. Update the totals in `shared/achievements.test.js` and the README. Never rename an id: saves refer to it.
 
-**Change a sound.** Edit its `draw` in `client/audio/effects.js`, or the melody in `client/audio/music.js`, then listen with `npm run build:sound`. `loud` sets how loud it is next to the others. Mark something `tune` if it should wait for the tune before it and turn the music down.
+**Change a sound.** Edit its `draw` in `client/audio/effects.js` (or `element-audio.js` for an element's attacks), or the melody in `client/audio/music.js`, then listen with `npm run build:sound`. `loud` sets how loud it is next to the others. Mark something `tune` if it should wait for the tune before it and turn the music down.
 
 **Change an attack's art or timing.** Work in `tools/art/`, following [art-style.md](art-style.md). `client/fx/attacks.js` must keep drawing exactly what the review pages show.
 
