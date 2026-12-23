@@ -37,6 +37,6 @@ export function createPractice({cpu=(g,level)=>chooseCpu(g,1,movesOf(g,0),{level
    game={...viewFor(g,0),code:g.code,solo:true,difficulty:g.difficulty}
    game.p=game.p.map((p,i)=>({...p,name:i?foe:me.name,title:''}))
   }
-  return structuredClone({local:true,game,me,board:[me],openRooms:[]})
+  return structuredClone({local:true,game,me,openRooms:[]})
  }
 }
