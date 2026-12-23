@@ -3,16 +3,17 @@ import assert from 'node:assert/strict'
 import {DEFAULTS,FORK,POWER,QUICK,SHIELD,isLegal,newMatch,options,outcome,resolve} from './rules.js'
 import {chooseCpu} from './cpu.js'
 
+const FORKS={...DEFAULTS,fork:'pierces'}
 const pick=(agent,move)=>({agent,move})
 const play=(g,a,b,R=DEFAULTS)=>resolve(g,[a,b],R)
 
 test('power beats quick, quick beats shield, shield beats power',()=>{
  for(const [a,b] of [[POWER,QUICK],[QUICK,SHIELD],[SHIELD,POWER],[FORK,QUICK],[FORK,SHIELD]]){
-  assert.equal(outcome(a,b,DEFAULTS),'win')
-  assert.equal(outcome(b,a,DEFAULTS),'lose')
+  assert.equal(outcome(a,b,FORKS),'win')
+  assert.equal(outcome(b,a,FORKS),'lose')
  }
- for(const [a,b] of [[QUICK,QUICK],[POWER,POWER],[FORK,POWER],[POWER,FORK],[FORK,FORK]])assert.equal(outcome(a,b,DEFAULTS),'clash')
- assert.equal(outcome(SHIELD,SHIELD,DEFAULTS),'none')
+ for(const [a,b] of [[QUICK,QUICK],[POWER,POWER],[FORK,POWER],[POWER,FORK],[FORK,FORK]])assert.equal(outcome(a,b,FORKS),'clash')
+ assert.equal(outcome(SHIELD,SHIELD,FORKS),'none')
  assert.equal(outcome(FORK,SHIELD,{...DEFAULTS,fork:'blocked'}),'lose')
 })
 test('a losing move does nothing but still fills context',()=>{
@@ -21,16 +22,18 @@ test('a losing move does nothing but still fills context',()=>{
  assert.equal(next.p[1].team[1].hp,60-32)
  assert.deepEqual([next.p[0].team[0].context,next.p[1].team[1].context],[2,1])
 })
-test('a shield stops power, hits back and earns that power as a Fork',()=>{
- const {next,events}=play(newMatch(),pick(1,POWER),pick(0,SHIELD))
+test('a shield stops power and hits back, and earns a Fork only if that rule is on',()=>{
+ const {next,events}=play(newMatch(),pick(1,POWER),pick(0,SHIELD),FORKS)
  assert.equal(next.p[1].team[0].hp,60)
  assert.equal(next.p[0].team[1].hp,60-13)
  assert.equal(next.p[1].fork,'tracer')
  assert.equal(events[0].shield,'barista')
- const used=play(next,pick(0,QUICK),pick(2,FORK)).next
+ const used=play(next,pick(0,QUICK),pick(2,FORK),FORKS).next
  assert.equal(used.p[0].team[0].hp,60-41)
  assert.equal(used.p[1].fork,null)
  assert.equal(used.p[1].team[2].context,0)
+ const plain=play(newMatch(),pick(1,POWER),pick(0,SHIELD)).next
+ assert.deepEqual([plain.p[1].fork,plain.p[0].team[1].hp],[null,60-13])
 })
 test('both sides land when they pick the same attack, even a knockout',()=>{
  const g=newMatch()
@@ -65,11 +68,11 @@ test('the last agent keeps fighting, or compacts in the open if the rule says so
 })
 test('a quick smashes a shield, and each compaction means more damage from everything',()=>{
  const g=newMatch()
- assert.equal(play(g,pick(0,QUICK),pick(0,SHIELD)).next.p[1].team[0].hp,60-24)
+ assert.equal(play(g,pick(0,QUICK),pick(0,SHIELD)).next.p[1].team[0].hp,60-20)
  g.p[1].team[0].context=2
  assert.equal(play(g,pick(0,POWER),pick(0,POWER)).next.p[1].team[0].hp,60-32)
  g.p[1].team[0].compacted=2
- assert.equal(play(g,pick(0,QUICK),pick(0,SHIELD)).next.p[1].team[0].hp,60-Math.round(16*1.5*1.5))
+ assert.equal(play(g,pick(0,QUICK),pick(0,SHIELD)).next.p[1].team[0].hp,60-Math.round(16*1.25*1.5))
  assert.equal(play(g,pick(0,POWER),pick(0,POWER)).next.p[1].team[0].hp,60-48)
  assert.equal(play(g,pick(0,POWER),pick(0,POWER)).next.p[0].team[0].hp,60-32)
  assert.equal(play(g,pick(0,SHIELD),pick(0,POWER)).next.p[1].team[0].hp,60-Math.round(13*1.5))

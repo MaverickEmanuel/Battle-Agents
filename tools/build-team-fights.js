@@ -8,19 +8,21 @@ header .row{height:46px}
 .title{margin:12px 0 10px}
 .scene{aspect-ratio:400/105}
 #reveal .hidden-pick{margin-left:auto}
-#say{background:var(--ink);color:#fff;text-align:center;padding:9px;min-height:36px}
+#say{background:var(--ink);color:#fff;text-align:center;padding:6px;min-height:30px}
 #reveal{position:absolute;z-index:5;top:8%;left:0;right:0;display:flex;justify-content:space-between;padding:0 12%}
 #reveal[hidden]{display:none}
 #reveal span{display:flex;flex-direction:column;align-items:center;gap:4px;font:24px bits;background:var(--white);border:4px solid var(--ink);border-radius:8px;padding:8px 18px}
 #reveal small{font:bold 12px Arial}
 #reveal .m0,.m0 b{background:#cfe4ff}#reveal .m1,.m1 b{background:var(--gold)}#reveal .m2,.m2 b{background:#c9f2d3}#reveal .m3,.m3 b{background:#94efef}
-.teams{display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:14px;background:var(--white)}
-.side{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;font-size:13px}
-.side h2{font-size:18px}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:8px 12px;background:var(--white)}
+.side{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px 10px;font-size:13px}
+.side h2{font-size:14px;width:32px}
+.side>span{grid-column:2}.side>span:empty{display:none}
 .fork-held{background:#94efef;border:2px solid var(--ink);border-radius:6px;padding:2px 8px}
-.fork-none{opacity:.6}
+.num{min-width:17px;text-align:right}
+.hp .wear{font:bold 11px Arial}
 .team{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.fighter{display:flex;align-items:center;gap:8px;padding:5px 8px;box-shadow:none;border:3px solid var(--ink);border-radius:8px;background:#fffef4;min-width:0;opacity:1}
+.fighter{display:flex;align-items:center;gap:6px;padding:3px 6px;box-shadow:none;border-width:2px;border:3px solid var(--ink);border-radius:8px;background:#fffef4;min-width:0;opacity:1}
 .fighter:disabled{opacity:1}
 .fighter.on{background:#fff0a8;outline:3px solid #ffb92b}
 .fighter.compacting{background:#dfe1ea}.fighter.compacting canvas{opacity:.45}
@@ -39,12 +41,12 @@ header .row{height:46px}
 #picker [data-back]{color:var(--ink);padding:7px 14px}
 .change{background:#a5f0d8}
 .info{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left}
-.info b{font:13px bits;overflow:hidden;text-overflow:ellipsis}
+.info b{font:12px bits;overflow:hidden;text-overflow:ellipsis}
 .hp{display:flex;align-items:center;gap:6px;font-size:12px;white-space:nowrap}
 .info small{font-size:12px}
 .wear{display:block;color:#a31f35}
 .ctx{display:flex;gap:3px}
-.ctx i{flex:1;height:10px;border:2px solid var(--ink);border-radius:2px;background:#fff}
+.ctx i{flex:1;height:8px;border:2px solid var(--ink);border-radius:2px;background:#fff}
 .ctx i.full{background:#7a5cd6}
 kbd{font:bold 11px monospace;border:1px solid #20263f88;border-radius:3px;padding:0 4px}
 #moves{display:flex;flex-wrap:wrap;gap:10px;padding:14px;background:var(--ink)}
@@ -66,7 +68,7 @@ select,#settings input{font:inherit;width:auto;margin:0;padding:5px;border:2px s
 #settings input{width:76px}
 .tools{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:13px}
 .tools button{padding:7px 12px}
-@media(max-width:800px){.scene{aspect-ratio:1.85}kbd{display:none}.teams{grid-template-columns:1fr;gap:12px;padding:10px}.fighter,#picker .fighter{padding:5px;gap:4px;flex-direction:column}#picker{gap:6px}#picker>b{font-size:14px}#picker .fighter canvas.mini{width:40px;height:40px}#picker [data-back]{padding:3px 10px;font-size:13px}#stand{font-size:18px;left:6%}#stand.right{right:6%}.info b,#picker .info b{font-size:10.5px;letter-spacing:-.3px}.info small{font-size:11px}.hp{font-size:11px;gap:3px}#reveal{padding:0 4%}#reveal span{font-size:16px;padding:6px 10px}.pick{flex-basis:40%}}
+@media(max-width:800px){.scene{aspect-ratio:1.85}kbd{display:none}.teams{grid-template-columns:minmax(0,1fr);gap:6px;padding:6px}.side{gap:4px 6px}.side h2{font-size:12px;width:26px}.team{gap:4px}.team>div.fighter{flex-direction:row;padding:3px 4px}.team>div.fighter canvas.mini{display:none}.fighter,#picker .fighter{padding:5px;gap:4px;flex-direction:column}#picker{gap:6px}#picker>b{font-size:14px}#picker .fighter canvas.mini{width:40px;height:40px}#picker [data-back]{padding:3px 10px;font-size:13px}#stand{font-size:18px;left:6%}#stand.right{right:6%}.info b,#picker .info b{font-size:10.5px;letter-spacing:-.3px}.info small{font-size:11px}.hp{font-size:11px;gap:3px}#reveal{padding:0 4%}#reveal span{font-size:16px;padding:6px 10px}.pick{flex-basis:40%}}
 `
 const head = read('client/index.html').split('<header>')[0]
   .replace(/<script id="boot">[\s\S]*?<\/script>/, '')
@@ -79,10 +81,10 @@ write('team-fights.html', head +
 <label>Speed <select id=speed><option value=1>Normal</option><option value=1.6>Fast</option><option value=2.5>Very fast</option></select></label>
 <button id=restart>New match</button></div></div>
 <section><div class=scene><canvas></canvas><div id=reveal hidden></div><div id=stand hidden>Last stand!</div><div id=picker hidden></div></div><div id=say role=status></div>
-<div class=teams><div><div class=side><h2>Your team</h2><span id=fork0></span></div><div class=team id=team0></div></div>
-<div><div class=side><h2>CPU team</h2><span id=fork1></span></div><div class=team id=team1></div></div></div>
+<div class=teams><div class=side><h2>You</h2><div class=team id=team0></div><span id=fork0></span></div>
+<div class=side><h2>CPU</h2><div class=team id=team1></div><span id=fork1></span></div></div>
 <div id=moves></div></section>
-<p class=rules>Your agent stays in until you change it, or it compacts or falls. Quick smashes Shield for extra damage. Shield stops Power, hits back and earns a Fork. Power beats Quick. The same attack from both sides lands on both. Attacks and shields fill an agent’s context, and resting clears it. A full agent compacts: it sits out one round and returns empty, but takes more damage for the rest of the match. This adds up each time.</p>
+<p class=rules>Your agent stays in until you change it, or it compacts or falls. Quick smashes Shield for extra damage. Shield stops Power and hits back. Power beats Quick. The same attack from both sides lands on both. Attacks and shields fill an agent’s context, and resting clears it. A full agent compacts: it sits out one round and returns empty, but takes more damage for the rest of the match. This adds up each time.</p>
 <div class="row title"><h2>Past rounds</h2></div><div class=log-box id=history></div>
 <details><summary>Change the rules (starts a new match)</summary><div id=settings></div><button id=reset>Back to the starting rules</button></details>
 </main>${spriteScript()}<script>${js}</script></html>`)

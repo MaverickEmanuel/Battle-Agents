@@ -7,12 +7,12 @@ export const MOVES=['Quick','Power','Shield','Fork']
 export const DEFAULTS=Object.freeze({
  hp:60,blocks:4,quickFill:1,powerFill:2,shieldFill:2,rest:1,
  quickDamage:1,powerDamage:1,shieldDamage:1, // multiply the damage in shared/agents.js
- smash:1.5, // a quick that hits a shield does this many times its damage
+ smash:1.25, // a quick that hits a shield does this many times its damage
  wear:.25, // each time an agent compacts, it takes this much more damage for the rest of the match
  clash:1, // share of the damage each side does when both pick the same attack
  loser:0, // share of its damage a losing quick still does
  last:'stays', // the last agent standing: 'stays' (never compacts) or 'compacts' (exposed for a round)
- fork:'pierces', // a Fork 'pierces' shields, or is 'blocked' by them like any power
+ fork:'none', // no Forks. Or a blocked power is copied for one use: it 'pierces' shields, or is 'blocked' by them
  doubleKo:'hp', // both teams fall in one round: more 'hp' before it wins, or it is a 'draw'
  maxRounds:60
 })
@@ -76,7 +76,7 @@ export function resolve(g,picks,R=DEFAULTS){
  n.p.forEach((p,s)=>{
   const pick=picks[s],lead=p.team[active[s]]
   if(pick?.move===FORK)p.fork=null
-  if(earned[s])p.fork=earned[s]
+  if(earned[s]&&R.fork!=='none')p.fork=earned[s]
   lead.hp=Math.max(0,lead.hp-hurt[s])
   const alone=alive(p).length===1
   p.team.forEach((a,i)=>{
