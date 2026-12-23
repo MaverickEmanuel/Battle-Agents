@@ -1,14 +1,10 @@
 // Plays every sound in the game through one volume control. The sounds themselves are drawn in code by
-// element-audio.js and mystic-audio.js (attacks), effects.js (everything else) and music.js.
-import {elementsA} from './element-audio.js'
-import {elementsB} from './mystic-audio.js'
+// element-audio.js (attacks), effects.js (everything else) and music.js.
+import {TYPES} from '../../shared/matchups.js'
+import {KINDS,renderElement} from './element-audio.js'
 import {EFFECTS,renderEffect} from './effects.js'
 import {renderSong} from './music.js'
 import {SR} from './synth.js'
-export const rate=SR
-// Which element cue each fighter element uses, until they get sounds of their own.
-export const SOUNDS={Ship:0,Caffeinated:1,Debug:3,Focus:4,Refactor:5,Research:6}
-export const stereo=(id,power=false)=>(id<4?elementsA:elementsB)(id,power,rate)
 
 let context,output,musicBus,volume=.2,tuneEnds=0
 const live=new Set(),buffers=new Map()
@@ -53,15 +49,14 @@ function open(){
  if(context.state==='suspended')context.resume().catch(()=>{})
 }
 function bufferOf([l,r]){
- const b=context.createBuffer(2,l.length,rate)
+ const b=context.createBuffer(2,l.length,SR)
  b.getChannelData(0).set(l);b.getChannelData(1).set(r)
  return b
 }
-const attackKey=(id,power)=>id+(power?'p':'q')
 // Draws the sounds one by one after the first click, so none has to be made in the middle of an animation.
 async function warmUp(){
  const jobs=Object.keys(EFFECTS).map(id=>[id,()=>renderEffect(id)])
- for(const id of Object.values(SOUNDS))for(const power of [false,true])jobs.push([attackKey(id,power),()=>stereo(id,power)])
+ for(const type of TYPES)for(const kind of KINDS)jobs.push([type+kind,()=>renderElement(type,kind)])
  for(const [key,make] of jobs){
   await new Promise(r=>setTimeout(r,20))
   if(!buffers.has(key))buffers.set(key,bufferOf(make()))
@@ -90,8 +85,8 @@ function start(key,make,{gain=1,delay=0,tune=false}={}){
   }
  }catch{/* storage or audio unavailable: ignore */}
 }
-// An element's attack sound.
-export const cue=(id,power=false)=>start(attackKey(id,power),()=>stereo(id,power))
+// An element's attack sound. kind: quick, power or repeat.
+export const cue=(type,kind='quick')=>start(type+kind,()=>renderElement(type,kind))
 // Any other sound, by its name in EFFECTS. delay is in seconds.
 export const effect=(id,options)=>start(id,()=>renderEffect(id),{...options,tune:EFFECTS[id].tune})
 

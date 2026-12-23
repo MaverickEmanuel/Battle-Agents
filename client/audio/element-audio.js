@@ -1,103 +1,122 @@
-// Render once per move. Seeded grains keep stereo placement consistent on replay.
-export function elementsA(id, power, rate=24000) {
-  const heavy=!!power
-  let seed=94217+id*107+(heavy?51:0)
-  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296
-  const pick=(a,b)=>a+rand()*(b-a)
-  const duration=(heavy?[.96,.97,.83,.91]:[.69,.71,.56,.64])[id]
-  const size=Math.round(rate*duration)
-  const channels=[new Float32Array(size),new Float32Array(size)]
-  const tau=2*Math.PI/rate
-
-  // Excite a swept, damped resonator. The narrowest grains model drops.
-  function grain(at,length,from,to,gain,pan=0,attack=.06,q=1) {
-    const start=Math.round(at*rate), n=Math.round(length*rate)
-    const l=gain*Math.sqrt(1-pan),r=gain*Math.sqrt(1+pan)
-    let a=0,b=0
-    for(let j=0;j<n&&j+start<size;j++){
-      const t=j/n
-      const f=tau*(to+(from-to)*(1-t)**2)
-      const decay=Math.exp(-f/(2*q))
-      const c=decay*Math.cos(f),s=decay*Math.sin(f)
-      const x=a*c-b*s+(rand()+rand()-1)*Math.sqrt(1-decay*decay)
-      b=a*s+b*c
-      a=x
-      const env=t<attack?t/attack:((1-t)/(1-attack))**2
-      channels[0][start+j]+=b*env*l
-      channels[1][start+j]+=b*env*r
-    }
-  }
-  if(id===0){
-    // Ignition, turbulent flame front and individual cinders.
-    grain(0,.17,2200,390,.64,-.22,.025)
-    for(let k=0;k<(heavy?9:5);k++){
-      grain(k*.034,duration*.69,pick(200,390),pick(55,105),.86,pick(-.55,.55),pick(.04,.25),1.6)
-      grain(k*.039,.33,pick(700,1240),220,.26,pick(-.8,.8),.24)
-    }
-    for(let k=0;k<68;k++){
-      const t=rand()
-      grain(.02+t*duration*.88,pick(.009,.048),pick(1400,3000),370,(1-t)*pick(.14,.95),pick(-.93,.93),.04,2)
-    }
-  }else if(id===1){
-    // Breaking crest, foam and rising air pockets under the surface.
-    for(let k=0;k<(heavy?3:1);k++){
-      const start=k*.112
-      grain(start,.41,1700,410,.56,k===1?.55:-.25,.17)
-      grain(start+.04,.4,470,118,1.13,.21,.1,2)
-      grain(start+.09,.39,2900,900,.23,-.45,.06)
-    }
-    for(let k=0;k<(heavy?128:81);k++){
-      const t=rand()**1.7, f=pick(260,1100)*(heavy?.75:1)+400*t
-      grain(.026+t*duration*.86,pick(.03,.084),f,f*pick(1.15,1.8),pick(.15,.63)*(1-.74*t),pick(-.92,.92),.09,23)
-    }
-  }else if(id===2){
-    // A whip of foliage, dry woody snaps, leaves scattering to the sides.
-    for(const [k,start] of (heavy?[0,.113,.275]:[0]).entries()){
-      const side=k%2?-1:1
-      grain(start,.22,250,1250,.7,-.53*side,.43,1.8)
-      grain(start+.053,.21,1150,210,.72,.52*side,.25,2)
-      grain(start+.103,.115,630,207,1.47,.1,.023,5)
-      grain(start+.1,.057,2650,790,.77,.32,.022)
-      for(let k=0;k<72;k++){
-        const t=rand()**1.8
-        grain(start+.06+t*.37,pick(.011,.05),pick(980,3600),pick(390,1600),pick(.08,.38)*(1-t*.78),pick(-.95,.95),.25)
-      }
-    }
-  }else{
-    // Irregular arc trains and short branching discharges.
-    for(const [k,start] of (heavy?[0,.095,.18,.34]:[0,.135]).entries()){
-      const pan=k%2?.38:-.38
-      grain(start,.14,2700,680,.55,pan,.02)
-      grain(start+.008,heavy?.38:.24,330,heavy?61:114,.96,-pan,.042,2.3)
-      for(let t=0;t<.15;t+=pick(.005,.011)*(1+6*t)){
-        grain(start+t,.03,1480/(1+t*7),480,pick(.56,1.13)*(1-4*t),pan,.06,4)
-        grain(start+t+pick(0,.006),.017,2850,860,.43,pick(-.9,.9),.04)
-      }
-    }
-    for(let k=0;k<24;k++){
-      const t=rand()
-      grain(.17+t*(duration-.23),.036,pick(1600,3100),520,.38*(1-t),pick(-.95,.95))
-    }
-  }
-  // Asymmetric early reflections, high frequency rolloff, fade and soft limiting.
-  let energy=0
-  channels.forEach((ch,side)=>{
-    let smooth=0,dc=0
-    const d=Math.round(rate*(side?.031:.027)), e=Math.round(rate*(side?.063:.071))
-    for(let i=0;i<size;i++){
-      const x=ch[i]+.22*(ch[i-d]||0)-.12*(ch[i-e]||0)
-      smooth+=(x-smooth)*(1-Math.exp(-tau*3300))
-      dc+=(smooth-dc)*(1-Math.exp(-tau*38))
-      ch[i]=(smooth-dc)*Math.min(1,(size-1-i)/(.06*rate))
-      energy+=ch[i]**2
-    }
-  })
-  const rms=Math.sqrt(energy/(size*2))
-  let peak=0
-  for(const ch of channels)for(let i=0;i<size;i++){
-    ch[i]=Math.tanh(.154*ch[i]/rms)
-    peak=Math.max(peak,Math.abs(ch[i]))
-  }
-  for(const ch of channels)for(let i=0;i<size;i++)ch[i]*=.299/peak
-  return channels
+// How each element's attacks sound. Heard in the Sound Lab (npm run build:sound).
+// Most hits land 200 to 350 ms after launch, so keep the energy early and the tail soft.
+import {coffeeWave} from './coffee-audio.js'
+import {hz,mixer} from './synth.js'
+const T='tri'
+// A block knocked into place, and a ratchet clicking to a stop.
+const clunk=(m,t,f,k=1,pan=0)=>{m.osc(t,.055,f,{to:f*.72,duty:.5,v:.3*k,pan});m.osc(t,.07,f*.5,{to:f*.3,w:T,v:.6*k});m.chip(t,.034,5200,{to:2600,v:.36*k,pan});m.osc(t,.03,f*4,{to:f*3,duty:.25,v:.16*k,pan})}
+const ticks=(m,t,n,step,v)=>{for(let i=0;i<n;i++)m.chip(t+i*step,.009,7000,{v:v*(1-i/n*.6),pan:i%2?.4:-.4})}
+// A bubble: a note that slides up as it pops. Lists are note, time, pan.
+const drop=(m,t,f,k=1,pan=0,d=.055)=>m.osc(t,d,f,{to:hz(f)*1.75,w:'sine',v:.42*k,a:.004,hold:.35,pan,curve:1.6})
+const BUBBLES=[['D5',0,-.5],['A5',.048,.4],['F5',.08,-.2],['D6',.135,.6],['A5',.17,-.6],['F6',.225,.2]]
+const MORE_BUBBLES=[['D5',0,-.5],['A5',.04,.5],['F5',.068,-.2],['D6',.11,.6],['G5',.135,-.6],['C6',.175,.3],['A5',.205,-.4],['F6',.25,.5],['D6',.29,-.5],['A6',.345,.3],['F6',.41,-.3]]
+// quick and power are the two kinds of attack. repeat is for the later launches of a move that launches several times.
+// Caffeinated is drawn by coffee-audio.js. None of its moves launch twice, so its repeat is just the quick sound.
+const ELEMENTS={
+ // Lift-off: one smooth climb.
+ Ship:{
+  quick:{seconds:.36,loud:.07,draw(m){
+   m.osc(0,.23,260,{to:1500,duty:.25,v:.24,hold:.45,curve:.8})
+   m.chip(0,.33,2600,{to:12000,v:.2,hold:.25})
+   m.osc(0,.16,130,{to:520,w:T,v:.4})
+  }},
+  power:{seconds:.62,loud:.122,draw(m){
+   m.osc(0,.4,130,{to:1760,duty:.25,v:.24,hold:.5,curve:.85,pan:-.3})
+   m.osc(.02,.4,131.5,{to:1772,duty:.125,v:.2,hold:.5,curve:.85,pan:.3})
+   m.chip(0,.6,1400,{to:12000,v:.27,hold:.3})
+   m.osc(0,.34,65,{to:390,w:T,v:.6,hold:.3})
+  }},
+  repeat:{seconds:.17,loud:.038,draw(m){
+   m.osc(0,.12,520,{to:1760,duty:.25,v:.24,hold:.3})
+   m.chip(0,.15,5000,{to:12000,v:.14})
+  }}
+ },
+ // Scan, lock on, zap.
+ Debug:{
+  quick:{seconds:.33,loud:.045,draw(m){
+   for(const t of [0,.045,.09])m.osc(t,.024,1568,{duty:.5,v:.22,hold:.7})
+   m.osc(.135,.13,3400,{to:420,duty:.125,v:.32,hold:.2,curve:.7})
+   m.chip(.135,.05,11000,{to:5000,v:.14})
+   m.osc(.23,.09,1568,{duty:.5,v:.035})
+  }},
+  power:{seconds:.6,loud:.08,draw(m){
+   for(const [t,f] of [[0,1175],[.036,1175],[.072,1568],[.108,1568]])m.osc(t,.022,f,{duty:.5,v:.24,hold:.7})
+   m.osc(.145,.34,3600,{to:190,duty:.125,v:.3,hold:.3,curve:.75,pan:-.35})
+   m.osc(.15,.34,3400,{to:180,duty:.25,v:.2,hold:.3,curve:.75,pan:.35})
+   m.osc(.145,.3,700,{to:58,w:T,v:.6,hold:.2})
+   m.chip(.145,.16,12000,{to:4000,v:.17,steps:5})
+  }},
+  repeat:{seconds:.13,loud:.035,draw(m){
+   m.osc(0,.02,1568,{duty:.5,v:.2,hold:.7})
+   m.osc(.028,.09,3000,{to:600,duty:.125,v:.3})
+  }}
+ },
+ // One steady note, struck like a bell.
+ Focus:{
+  quick:{seconds:.42,loud:.103,draw(m){
+   m.osc(0,.36,'D4',{w:T,v:.5,hold:.35})
+   m.bell(0,.4,'D5',{ratio:2,idx:1.1,v:.34})
+   m.bell(0,.36,'A5',{ratio:2,idx:.6,v:.14,pan:.3})
+   m.thump(0,.05,300,{to:150,v:.25})
+  }},
+  power:{seconds:.7,loud:.163,draw(m){
+   m.osc(0,.62,'D3',{w:T,v:.62,hold:.4})
+   m.osc(0,.6,'A3',{w:'saw',v:.1,hold:.35,pan:-.4})
+   m.osc(0,.6,'D4',{w:'saw',v:.11,hold:.35,pan:.4})
+   m.bell(0,.68,'D4',{ratio:2,idx:1.6,v:.4})
+   m.bell(0,.66,'D5',{ratio:2,idx:1.1,v:.26})
+   m.bell(0,.5,'A5',{ratio:2,idx:.6,v:.13,pan:.3})
+   m.thump(0,.12,180,{to:73,v:.4})
+  }},
+  repeat:{seconds:.16,loud:.066,draw(m){
+   m.bell(0,.15,'D5',{ratio:2,idx:1,v:.35})
+   m.osc(0,.12,'D4',{w:T,v:.3})
+  }}
+ },
+ // Blocks shoved into place, then a ratchet.
+ Refactor:{
+  quick:{seconds:.34,loud:.076,draw(m){
+   clunk(m,0,294,1,-.3)
+   clunk(m,.075,196,1.05,.3)
+   ticks(m,.15,7,.021,.24)
+  }},
+  power:{seconds:.6,loud:.098,draw(m){
+   clunk(m,0,294,.9,-.4)
+   clunk(m,.065,220,1,.4)
+   clunk(m,.145,330,.8,-.2)
+   clunk(m,.205,147,1.35)
+   m.osc(.205,.17,98,{to:49,duty:.5,v:.22})
+   m.chip(.205,.13,3400,{to:900,v:.26,steps:4})
+   ticks(m,.34,9,.024,.26)
+  }},
+  repeat:{seconds:.12,loud:.077,draw(m){
+   clunk(m,0,247,1)
+   clunk(m,.045,185,.7)
+   ticks(m,.055,3,.018,.2)
+  }}
+ },
+ // Bubbles popping upward in a flask.
+ Research:{
+  quick:{seconds:.36,loud:.048,draw(m){
+   for(const [f,t,p] of BUBBLES)drop(m,t,f,1,p)
+   m.osc(.135,.03,'D7',{duty:.125,v:.09,pan:.6})
+   m.osc(.225,.09,'A7',{duty:.125,v:.08,pan:.2})
+  }},
+  power:{seconds:.64,loud:.094,draw(m){
+   for(const [f,t,p] of MORE_BUBBLES)drop(m,t,f,1,p)
+   for(const [f,t] of [['D4',0],['F4',.1],['A4',.2]])drop(m,t,f,1.3,0,.1)
+   m.run(.25,['D7','F7','A7','D7','A7'],.055,(t,f,i)=>m.osc(t,.06,f,{duty:.125,v:.11,pan:i%2?.6:-.6}))
+  }},
+  repeat:{seconds:.14,loud:.034,draw(m){
+   drop(m,0,'A5',1,-.3)
+   drop(m,.045,'D6',1,.3)
+  }}
+ }
+}
+export const KINDS=['quick','power','repeat']
+export function renderElement(type,kind){
+ if(type==='Caffeinated')return coffeeWave(kind==='power')
+ const {seconds,loud,draw}=ELEMENTS[type][kind],m=mixer(seconds)
+ draw(m)
+ return m.done(loud)
 }
