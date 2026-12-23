@@ -59,7 +59,16 @@ test('the last agent keeps fighting, or compacts in the open if the rule says so
  assert.ok(options(stays.p[0]).length)
  const R={...DEFAULTS,last:'compacts'},open=play(g,pick(0,SHIELD),pick(0,SHIELD),R).next
  assert.equal(isLegal(open.p[0],null),true)
- assert.equal(play(open,null,pick(1,QUICK),R).next.p[0].team[0].hp,60-19)
+ assert.equal(play(open,null,pick(1,QUICK),R).next.p[0].team[0].hp,60-Math.round(19*1.6))
+})
+test('a quick smashes a shield, and a fuller agent takes more from everything',()=>{
+ const g=newMatch()
+ assert.equal(play(g,pick(0,QUICK),pick(0,SHIELD)).next.p[1].team[0].hp,60-24)
+ g.p[1].team[0].context=2
+ assert.equal(play(g,pick(0,QUICK),pick(0,SHIELD)).next.p[1].team[0].hp,60-Math.round(16*1.5*1.3))
+ assert.equal(play(g,pick(0,POWER),pick(0,POWER)).next.p[1].team[0].hp,60-Math.round(32*1.3))
+ assert.equal(play(g,pick(0,POWER),pick(0,POWER)).next.p[0].team[0].hp,60-32)
+ assert.equal(play(g,pick(0,SHIELD),pick(0,POWER)).next.p[1].team[0].hp,60-Math.round(13*1.3))
 })
 test('resolving leaves the old state alone, and CPU matches always end legally',()=>{
  for(const last of ['stays','compacts'])for(let n=0;n<8;n++){

@@ -30,6 +30,7 @@ header .row{height:46px}
 .info b{font:15px bits}
 .hp{display:flex;align-items:center;gap:6px;font-size:12px;white-space:nowrap}
 .info small{font-size:12px}
+.strain{display:block;color:#a31f35}
 .ctx{display:flex;gap:3px}
 .ctx i{flex:1;height:10px;border:2px solid var(--ink);border-radius:2px;background:#fff}
 .ctx i.full{background:#7a5cd6}
@@ -69,7 +70,7 @@ write('team-fights.html', head +
 <div class=teams><div><div class=side><h2>Your team</h2><span id=fork0></span></div><div class=team id=team0></div></div>
 <div><div class=side><h2>CPU team</h2><span id=fork1></span></div><div class=team id=team1></div></div></div>
 <div id=moves></div></section>
-<p class=rules>Quick gets past Shield. Shield stops Power, hits back and earns a Fork. Power beats Quick. The same attack from both sides lands on both. Attacks and shields fill an agent’s context, and resting clears it. A full agent compacts: it sits out one round and returns empty.</p>
+<p class=rules>Quick smashes Shield for extra damage. Shield stops Power, hits back and earns a Fork. Power beats Quick. The same attack from both sides lands on both. Attacks and shields fill an agent’s context, and resting clears it. The fuller an agent is, the more damage it takes. A full agent compacts: it sits out one round and returns empty.</p>
 <div class="row title"><h2>Past rounds</h2></div><div class=log-box id=history></div>
 <details><summary>Change the rules (starts a new match)</summary><div id=settings></div><button id=reset>Back to the starting rules</button></details>
 </main>${spriteScript()}<script>${js}</script></html>`)

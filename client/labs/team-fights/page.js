@@ -5,13 +5,14 @@ import {draw} from '../../art/field.js'
 import {mini} from '../../art/minis.js'
 import {load} from '../../art/sheets.js'
 import {chooseCpu} from './cpu.js'
-import {alive,damageOf,DEFAULTS,fillOf,FORK,isLegal,MOVES,newMatch,options,POWER,QUICK,ready,resolve,SHIELD} from './rules.js'
+import {alive,damageOf,DEFAULTS,fillOf,FORK,isLegal,MOVES,newMatch,options,POWER,QUICK,ready,resolve,SHIELD,strainOf} from './rules.js'
 
 const $=s=>document.querySelector(s)
 const SETTINGS=[
  ['hp','HP per agent',10,200,5],['blocks','Context blocks',2,8,1],
  ['quickFill','Quick fills',0,8,1],['powerFill','Power fills',0,8,1],['shieldFill','Shield fills',0,8,1],['rest','Resting clears',0,8,1],
  ['quickDamage','Quick damage ×',0,3,.1],['powerDamage','Power damage ×',0,3,.1],['shieldDamage','Shield hit-back ×',0,3,.1],
+ ['smash','Quick into a shield ×',1,3,.25],['strain','Extra damage taken per block',0,.5,.05],
  ['clash','Same attack: share each deals',0,1,.25],['loser','Losing quick: share it deals',0,1,.25],
  ['last','Last agent with full context',{stays:'Keeps fighting',compacts:'Compacts, exposed'}],
  ['fork','A Fork against a shield',{pierces:'Gets past it',blocked:'Is stopped'}],
@@ -34,7 +35,7 @@ const blocks=(a,extra=0)=>'<span class="ctx" role="img" aria-label="Context '+a.
  Array.from({length:rules.blocks},(_,i)=>'<i class="'+(a.compacting||i<a.context?'full':i<a.context+extra?'next':'')+'"></i>').join('')+'</span>'
 function card(a,i,side){
  const down=!a.hp,mine=!side,on=mine&&chosen===i&&!down
- const status=down?'Knocked out':a.compacting?(busy?'Context full':'Compacting, back next round'):a.context?a.context+' of '+rules.blocks+' context':'Fresh'
+ const status=down?'Knocked out':a.compacting?(busy?'Context full':'Compacting, back next round'):a.context?a.context+' of '+rules.blocks+' context'+(rules.strain?'<span class="strain">Takes +'+Math.round((strainOf(a,rules)-1)*100)+'%</span>':''):'Fresh'
  const inside=mini(a.id,{asleep:down||a.compacting})+'<span class="info"><b>'+(mine?'<kbd>'+(i+1)+'</kbd> ':'')+name(a.id)+'</b>'+
   '<span class="hp"><span class="bar"><i style="width:'+a.hp/rules.hp*100+'%"></i></span>'+a.hp+' HP</span>'+blocks(a)+'<small>'+status+'</small></span>'
  const cls='fighter'+(down?' down':a.compacting?' compacting':'')+(on?' on':'')
@@ -47,7 +48,7 @@ function moveButton(m){
  const off=busy||!a||!ready(a),fill=fillOf(m,rules),title=m===FORK?name(me.fork)+'’s '+agent(me.fork).moves[POWER].name:a?agent(a.id).moves[m].name:''
  const filled=a&&a.context+fill>=rules.blocks,stays=alive(me).length===1&&rules.last==='stays'
  const cost=!fill?'No context':'+'+fill+' context'+(filled?stays?' (stays up)':', then compacts':'')
- const beats=m===FORK&&rules.fork==='pierces'?'Beats Quick and Shield':BEATS[m]
+ const beats=m===FORK&&rules.fork==='pierces'?'Beats Quick and Shield':m===QUICK&&a&&rules.smash>1?'Smashes Shield for '+Math.round(damageOf(a.id,m,rules)*rules.smash):BEATS[m]
  return '<button class="pick'+(m===FORK?' fork':m===POWER?' gold':'')+'" data-move="'+m+'"'+(off?' disabled':'')+'><span><kbd>'+'QWER'[m]+'</kbd> '+MOVES[m]+(a?' '+(m===SHIELD?'hits back ':'')+damageOf(a.id,m,rules,me.fork):'')+'</span><small>'+title+'</small><small>'+beats+'</small><small>'+cost+'</small></button>'
 }
 function history(){
@@ -104,7 +105,7 @@ function describe(picks,events){
  if(block)return {won:1-block.side,text:'Shield stops '+(block.fork?'Fork':'Power')+', hits back for '+block.counter.dmg+' and earns a Fork.'}
  if(events.length===2&&(a===b||Math.min(a,b)===POWER&&Math.max(a,b)===FORK))return {won:null,text:'Clash! Both land: '+events[0].dmg+' to the CPU, '+events[1].dmg+' to you.'}
  const best=events.toSorted((x,y)=>y.dmg-x.dmg)[0],loser=picks[1-best.side].move,mine=picks[best.side].move
- return {won:best.side,text:MOVES[mine]+(loser===SHIELD?' gets past ':' beats ')+MOVES[loser]+' for '+best.dmg+(events.length===2?' (and takes '+events.find(e=>e!==best).dmg+')':'')+'.'}
+ return {won:best.side,text:MOVES[mine]+(best.smash&&rules.smash>1?' smashes ':loser===SHIELD?' gets past ':' beats ')+MOVES[loser]+' for '+best.dmg+(events.length===2?' (and takes '+events.find(e=>e!==best).dmg+')':'')+'.'}
 }
 async function reveal(pick){
  if(busy||!isLegal(game.p[0],pick))return
