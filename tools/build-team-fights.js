@@ -49,8 +49,13 @@ header .row{height:46px}
 .ctx i{flex:1;height:8px;border:2px solid var(--ink);border-radius:2px;background:#fff}
 .ctx i.full{background:#7a5cd6}
 kbd{font:bold 11px monospace;border:1px solid #20263f88;border-radius:3px;padding:0 4px}
-#moves{display:flex;flex-wrap:wrap;gap:10px;padding:14px;background:var(--ink)}
-.pick{flex:1 1 130px;flex-direction:column;gap:3px;padding:10px 6px;font:16px bits}
+#moves{display:flex;flex-wrap:wrap;gap:8px;padding:8px 12px 10px;background:var(--ink)}
+#moves .pick{min-height:0}
+.line{display:flex;align-items:center;justify-content:center;gap:7px}
+.cost{display:flex;gap:2px}
+.cost i{width:12px;height:8px;border:2px solid var(--ink);border-radius:2px;background:#7a5cd6}
+.cost.full{font:bold 11px Arial;color:#fff;background:#a31f35;border-radius:4px;padding:2px 5px}
+.pick{flex:1 1 130px;flex-direction:column;gap:3px;padding:6px 6px 8px;font:16px bits}
 .pick small{font:bold 12px Arial}
 .pick:disabled{opacity:.5}
 .rules{margin:14px 0;line-height:1.5}
@@ -68,7 +73,7 @@ select,#settings input{font:inherit;width:auto;margin:0;padding:5px;border:2px s
 #settings input{width:76px}
 .tools{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:13px}
 .tools button{padding:7px 12px}
-@media(max-width:800px){.scene{aspect-ratio:1.85}kbd{display:none}.teams{grid-template-columns:minmax(0,1fr);gap:6px;padding:6px}.side{gap:4px 6px}.side h2{font-size:12px;width:26px}.team{gap:4px}.team>div.fighter{flex-direction:row;padding:3px 4px}.team>div.fighter canvas.mini{display:none}.fighter,#picker .fighter{padding:5px;gap:4px;flex-direction:column}#picker{gap:6px}#picker>b{font-size:14px}#picker .fighter canvas.mini{width:40px;height:40px}#picker [data-back]{padding:3px 10px;font-size:13px}#stand{font-size:18px;left:6%}#stand.right{right:6%}.info b,#picker .info b{font-size:10.5px;letter-spacing:-.3px}.info small{font-size:11px}.hp{font-size:11px;gap:3px}#reveal{padding:0 4%}#reveal span{font-size:16px;padding:6px 10px}.pick{flex-basis:40%}}
+@media(max-width:800px){.scene{aspect-ratio:1.85}kbd{display:none}.teams{grid-template-columns:minmax(0,1fr);gap:6px;padding:6px}.side{gap:4px 6px}.side h2{font-size:12px;width:26px}.team{gap:4px}.team>div.fighter{flex-direction:row;padding:3px 4px}.team>div.fighter canvas.mini{display:none}.fighter,#picker .fighter{padding:5px;gap:4px;flex-direction:column}#picker{gap:6px}#picker>b{font-size:14px}#picker .fighter canvas.mini{width:40px;height:40px}#picker [data-back]{padding:3px 10px;font-size:13px}#stand{font-size:18px;left:6%}#stand.right{right:6%}.info b,#picker .info b{font-size:10.5px;letter-spacing:-.3px}.info small{font-size:11px}.hp{font-size:11px;gap:3px}#reveal{padding:0 4%}#reveal span{font-size:16px;padding:6px 10px}.pick{flex-basis:40%}.line{font-size:13px;gap:5px;white-space:nowrap}.pick small{font-size:11px}}
 `
 const head = read('client/index.html').split('<header>')[0]
   .replace(/<script id="boot">[\s\S]*?<\/script>/, '')
@@ -84,7 +89,7 @@ write('team-fights.html', head +
 <div class=teams><div class=side><h2>You</h2><div class=team id=team0></div><span id=fork0></span></div>
 <div class=side><h2>CPU</h2><div class=team id=team1></div><span id=fork1></span></div></div>
 <div id=moves></div></section>
-<p class=rules>Your agent stays in until you change it, or it compacts or falls. Quick smashes Shield for extra damage. Shield stops Power and hits back. Power beats Quick. The same attack from both sides lands on both. Attacks and shields fill an agent’s context, and resting clears it. A full agent compacts: it sits out one round and returns empty, but takes more damage for the rest of the match. This adds up each time.</p>
+<p class=rules>Your agent stays in until you change it, or it compacts or falls. Quick smashes Shield for extra damage. Shield stops Power and hits back. Power beats Quick. The same attack from both sides lands on both. The purple blocks on a move are the context it fills, and resting clears it. A full agent compacts: it sits out one round and returns empty, but takes more damage for the rest of the match. This adds up each time.</p>
 <div class="row title"><h2>Past rounds</h2></div><div class=log-box id=history></div>
 <details><summary>Change the rules (starts a new match)</summary><div id=settings></div><button id=reset>Back to the starting rules</button></details>
 </main>${spriteScript()}<script>${js}</script></html>`)

@@ -57,12 +57,13 @@ function moveButton(m){
  if(m===FORK&&!me.fork)return ''
  const off=busy||picking||!a||!ready(a),fill=fillOf(m,rules),title=m===FORK?name(me.fork)+'’s '+agent(me.fork).moves[POWER].name:a?agent(a.id).moves[m].name:''
  const filled=a&&a.context+fill>=rules.blocks,stays=alive(me).length===1&&rules.last==='stays'
- const cost=!fill?'No context':'+'+fill+' context'+(filled?stays?' (stays up)':', then compacts':'')
+ // The cost is drawn as the blocks it fills. A move that fills the last one says so.
+ const cost=filled&&!stays?'<span class="cost full">Compacts</span>':fill?'<span class="cost" role="img" aria-label="Fills '+fill+' context">'+'<i></i>'.repeat(Math.min(fill,rules.blocks))+'</span>':''
  const hit=a?damageOf(a.id,m,rules,me.fork):0
  const beats=m===QUICK?(a?Math.round(hit*rules.smash)+' into Shield, '+Math.round(hit*rules.loser)+' into Power':'Beats Shield'):
-  m===POWER?'Beats Quick, stopped by Shield':m===SHIELD?'Stops Power'+(rules.fork==='none'?'':' and copies it')+', loses to Quick':
+  m===POWER?'Beats Quick, stopped by Shield':m===SHIELD?'Stops Power'+(rules.fork==='none'?'':', copies it')+(a?', hits back '+hit:'')+', loses to Quick':
   rules.fork==='pierces'?'Copied power: beats Quick and Shield':'Copied power: beats Quick'
- return '<button class="pick'+(m===FORK?' fork':m===POWER?' gold':'')+'" data-move="'+m+'"'+(off?' disabled':'')+'><span><kbd>'+'QWER'[m]+'</kbd> '+MOVES[m]+(a?' '+(m===SHIELD?'hits back ':'')+damageOf(a.id,m,rules,me.fork):'')+'</span><small>'+title+'</small><small>'+beats+'</small><small>'+cost+'</small></button>'
+ return '<button class="pick'+(m===FORK?' fork':m===POWER?' gold':'')+'" data-move="'+m+'" title="'+title+'"'+(off?' disabled':'')+'><span class="line"><kbd>'+'QWER'[m]+'</kbd> '+MOVES[m]+(a&&m!==SHIELD?' '+hit:'')+cost+'</span><small>'+beats+'</small></button>'
 }
 function history(){
  if(!log.length)return '<p>No rounds yet. Both sides’ picks will be listed here.</p>'
@@ -77,7 +78,7 @@ function render(){
   $('#fork'+s).innerHTML=forkText(view.p[s])
  }
  $('#moves').innerHTML=view.winner!=null&&!busy?'<button class="pick gold" data-new>Play again <small>Enter</small></button>':[QUICK,POWER,SHIELD,FORK].map(moveButton).join('')+
-  '<button class="pick change" data-change'+(busy||picking||options(view.p[0]).every(o=>o.agent===chosen)?' disabled':'')+'><span><kbd>C</kbd> Change</span><small>Free, and hidden</small><small>until the reveal</small></button>'
+  '<button class="pick change" data-change'+(busy||picking||options(view.p[0]).every(o=>o.agent===chosen)?' disabled':'')+'><span class="line"><kbd>C</kbd> Change</span><small>Free, hidden until the reveal</small></button>'
  $('#picker').hidden=!picking
  $('#picker').innerHTML=picking?'<b>'+picking+'</b><div class="team">'+view.p[0].team.map((a,i)=>choice(a,i)).join('')+'</div>'+(chosen!=null?'<button data-back>Keep '+name(view.p[0].team[chosen].id)+' <kbd>Esc</kbd></button>':''):''
  $('#history').innerHTML=history()
