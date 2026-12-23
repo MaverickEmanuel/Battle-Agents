@@ -1,0 +1,44 @@
+{
+ "astronomer": {
+  "ko": {
+   "name": "Fallen Star",
+   "line": "Tumbles out of the sky with his hat and telescope, and ends up seeing stars.",
+   "ms": [
+    90,
+    90,
+    90,
+    90,
+    90,
+    100,
+    80,
+    90,
+    90,
+    120,
+    120,
+    120,
+    120,
+    120,
+    120,
+    120
+   ]
+  },
+  "compact": {
+   "name": "Telescoping",
+   "line": "Slides his telescope into itself, one tube at a time, then lets it spring back out.",
+   "ms": [
+    260,
+    120,
+    120,
+    200,
+    120,
+    120,
+    120,
+    200,
+    160,
+    420,
+    90,
+    90
+   ]
+  }
+ }
+}

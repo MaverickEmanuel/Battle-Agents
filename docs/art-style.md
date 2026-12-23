@@ -281,3 +281,17 @@ Scale by whole numbers with nearest-neighbour only (`image-rendering: pixelated`
 7. Add any new style decision to this file.
 
 Commit approved sprites together with the code that draws them. Before a big revision, copy the previous set into `art-candidates/` so the two can be compared.
+
+## Knockout and compacting
+
+**Awaiting approval (2026-12-23).** Drawn for the three starters first, for the 3v3 fights. The code is `tools/art/states.py`; run it to rebuild `<id>.ko.png`, `<id>.compact.png` and `states.json` in each family's folder. Frames are 120x64, like the attack strips.
+
+- **Knockout:** plays once in about 1.7 seconds: hit, fall, settle. It is comic, never gory, and its last frame can be held or faded out.
+- **Compacting:** a calm loop of about 2 seconds that shows loose bits being squeezed into something small and tidy.
+- **Turning bodies:** a whole body may tumble through the air. Its outline is redrawn after each turn, and X eyes are drawn afterwards so they stay crisp.
+
+| Type | Knockout | Compacting |
+|---|---|---|
+| Barista | Not a Drop: flips onto his back, and the mug lands on his feet without spilling | Coffee Press: hops on a plunger until the bits below are tidy rows |
+| Tracer | Lost Signal: the screen cuts out like an old TV, he slumps, and a bug escapes onto his beanie | Log Vacuum: the beam pulls in log blocks, which stack and shrink on his screen |
+| Astronomer | Fallen Star: tumbles down, his hat lands back on him, and stars circle | Telescoping: slides the telescope into itself, one tube at a time |
