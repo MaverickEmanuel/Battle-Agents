@@ -36,9 +36,9 @@
 ## 🎬 In Action
 
 <div align="center">
-  <img src="assets/battle-demo.gif" alt="Barista blocks Astronomer's Black Hole behind a steam shield" width="84%" />
+  <img src="assets/battle-demo.gif" alt="A team fight: both sides pick in secret, then the two moves are revealed and play out" width="84%" />
   <br />
-  <sub><em>Barista blocks Astronomer's Black Hole and hits back. All 54 attacks are drawn by hand, pixel by pixel.</em></sub>
+  <sub><em>Both sides pick in secret. Barista guesses right, and Steam Screen stops Scholar's power. All 54 attacks are drawn by hand, pixel by pixel.</em></sub>
 </div>
 
 <br />
