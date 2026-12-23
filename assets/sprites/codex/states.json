@@ -32,5 +32,169 @@
     500
    ]
   }
+ },
+ "gamer": {
+  "ko": {
+   "name": "Out of Lives",
+   "line": "Flips through the air and lands flat on his back, his controller drops onto his belly, and his last heart breaks.",
+   "ms": [
+    90,
+    80,
+    80,
+    80,
+    80,
+    80,
+    70,
+    80,
+    80,
+    90,
+    80,
+    90,
+    140,
+    130,
+    110,
+    420
+   ]
+  },
+  "compact": {
+   "name": "On Pause",
+   "line": "Sits back on his hands with his headset on and his controller switched off beside him.",
+   "ms": [
+    1300,
+    300,
+    1300,
+    600
+   ]
+  }
+ },
+ "nightshift": {
+  "ko": {
+   "name": "Caffeine Crash",
+   "line": "Sways, runs out of energy all at once, and folds up on the floor with his bottom in the air.",
+   "ms": [
+    90,
+    90,
+    90,
+    90,
+    90,
+    110,
+    90,
+    80,
+    90,
+    90,
+    120,
+    140,
+    530
+   ]
+  },
+  "compact": {
+   "name": "Power Nap",
+   "line": "Hugs his knees with his hood up and both cans on the floor.",
+   "ms": [
+    1300,
+    300,
+    1300,
+    600
+   ]
+  }
+ },
+ "janitor": {
+  "ko": {
+   "name": "Slip Hazard",
+   "line": "Slips on his own clean floor, and the warning sign turns up too late.",
+   "ms": [
+    90,
+    80,
+    80,
+    90,
+    80,
+    80,
+    80,
+    80,
+    80,
+    80,
+    70,
+    90,
+    90,
+    630
+   ]
+  },
+  "compact": {
+   "name": "Break Time",
+   "line": "Sits cross-legged with his cap tipped low and his broom on the floor beside him.",
+   "ms": [
+    1300,
+    300,
+    1300,
+    600
+   ]
+  }
+ },
+ "courier": {
+  "ko": {
+   "name": "This Way Up",
+   "line": "A big box drops over him upside down, and his cap lands on top.",
+   "ms": [
+    90,
+    90,
+    90,
+    90,
+    100,
+    50,
+    50,
+    90,
+    80,
+    140,
+    80,
+    70,
+    90,
+    90,
+    500
+   ]
+  },
+  "compact": {
+   "name": "Off the Clock",
+   "line": "Stretches out on his back with his parcel for a pillow.",
+   "ms": [
+    1300,
+    300,
+    1300,
+    600
+   ]
+  }
+ },
+ "scientist": {
+  "ko": {
+   "name": "Frozen Solid",
+   "line": "His flask flies up, tips over him, and freezes him in a block of ice.",
+   "ms": [
+    90,
+    80,
+    80,
+    80,
+    90,
+    80,
+    80,
+    80,
+    80,
+    90,
+    90,
+    80,
+    100,
+    90,
+    90,
+    440
+   ]
+  },
+  "compact": {
+   "name": "Lab Coat Blanket",
+   "line": "Lies under his lab coat with his goggles on like a sleep mask.",
+   "ms": [
+    1300,
+    300,
+    1300,
+    600
+   ]
+  }
  }
 }
