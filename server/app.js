@@ -67,7 +67,7 @@ export function createApp({save,url,github,ipHeader,log=console}){
  every(1000,fights.tick)
  every(60000,fights.sweep)
  every(60000,store.forgetSessions)
- every(25000,live.beat)
+ every(10000,live.beat)
 
  // Online only a session counts: behind a proxy, everyone's requests can come from this same computer.
  // Otherwise whoever plays on this computer is the host, and guests are known by their cookie.

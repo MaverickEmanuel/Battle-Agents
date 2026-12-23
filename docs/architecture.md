@@ -47,6 +47,8 @@ Every page that plays on a server keeps one event stream open, `GET /events`. Th
 - `client/live.js` decides when to ask. It sends one request at a time, and finishes showing one answer before it asks for the next. When nothing happens, the page sends nothing.
 - **Without a stream** the page asks every 2 seconds in a fight or a waiting room, and every 10 seconds otherwise.
 - **After a restart** the browser opens the stream again by itself, and the fight goes on. If the server answers with an error, the browser gives up, and `client/live.js` tries again after 2, 4, 8, 16 and then every 30 seconds.
+- **A dead connection** can look open to the browser. So the game sends a `beat` on every stream each 10 seconds, and a page that hears nothing for 25 seconds opens a new one.
+- **Leaving the page** closes the stream, so nobody is matched with a player who is gone.
 - **After an error** the page always asks for the state, because the answer to its last action may have been lost.
 - A player can have four streams open. A fifth tab does without.
 
@@ -57,7 +59,7 @@ This part is only for online mode. `server/accounts.js` sends the player to GitH
 - The session cookie lasts 90 days. The database keeps only a hash of it.
 - `/login?room=<code>` remembers an invite, so the player lands back on it after logging in.
 - Player names are unique online. A new player starts with a free name close to their GitHub name, and the page asks them to choose one.
-- A logged-out request to `/api` gets `{signedOut: true}`. The page then plays inside the browser. A login that ends while a page is open has the same result.
+- When nobody is logged in, `/api` answers `state` with `{signedOut: true}`, and the page then plays inside the browser. `board` works for everyone. Any other request is refused. A login that ends while a page is open has the same result.
 - **Find a fight** pairs the player with whoever is already waiting, or makes them wait. Rooms are private: only someone with the code or the link gets in.
 - A fight that someone leaves before 3 rounds are played earns no points. `points` in the game says what the winner gets.
 

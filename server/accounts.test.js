@@ -49,6 +49,8 @@ test('a login that is denied, forged, reused or tampered with creates nothing', 
   const denied = ada.next(await ada.visit(await ada.toGithub() + '&deny=1'))
   assert.match(denied, /error=access_denied/)
   assert.equal(ada.next(await ada.visit(denied)), FAILED)
+  // An invite is still there for the next try.
+  assert.equal(ada.next(await ada.visit(ada.next(await ada.visit(await ada.toGithub('/login?room=ab12cd') + '&deny=1')))), '/?login=failed&room=AB12CD#arena')
   untouched()
   assert.equal(await callback(ada, back => back.searchParams.set('state', 'x'.repeat(43))), FAILED)
   assert.equal(await callback(ada, back => back.searchParams.delete('state')), FAILED)

@@ -69,6 +69,7 @@ const wins=me=>me.progress.cpuWins
 const foes=me=>cpuTeam(rivals,wins(me),team)
 const names=ids=>ids.map(id=>agent(id).name).join(', ').replace(/, ([^,]*)$/,' and $1')
 const fighting=g=>!!g&&g.p.length===2&&g.winner==null
+const duelling=g=>fighting(g)&&!g.solo
 const fresh=id=>({id,hp:RULES.hp,context:0,compacting:false,compacted:0})
 // Tapping an agent adds it, or takes it out. With three already in, the one chosen first makes room.
 function toggle(id){
@@ -103,6 +104,7 @@ function render(){
  $('#login').hidden=mode!=='visitor'
  $('#login').href=loginUrl()
  $('#user').textContent=me.name+' · '+me.score+(me.streak>1?' · 🔥'+me.streak:'')
+ document.title=(duelling(g)&&!g.mine?'Your turn · ':'')+'Battle Agents'
  $('#music').textContent='♫ Music '+(music.on?'on':'off')
  music.setBattle(fighting(g))
  $('#sound').innerHTML=icon('sound')+'Sound '+(sound?'on':'off')
@@ -163,13 +165,12 @@ function noticeEarned(me){
  const seen=seenNews()
  news.push(...achievements.filter(a=>me.earned[a.id]&&!seen.includes(a.id)&&!news.includes(a)))
 }
-// Dialogs that open by themselves come one at a time, and never over a fight. due: the ones about names and invites,
-// which also wait for a room or the tutorial to be over.
+// Dialogs that open by themselves come one at a time, and never over a fight. due: the ones about names and invites.
 const due=[]
 function showNext(){
  const g=state?.game
  if(live.busy||!shown||shown==='home'||fighting(g))return
- while(!g&&due.length&&!dialog.open)due.shift()()
+ while(due.length&&!dialog.open)due.shift()()
  if(!news.length||dialog.open)return
  const items=news.splice(0),won=items.filter(a=>a.agent)
  store.set('seenAchievements',JSON.stringify([...seenNews(),...items.map(a=>a.id)]))
@@ -277,18 +278,20 @@ function enter(v,act){
  for(const el of document.querySelectorAll('[data-say]'))el.textContent=say[el.dataset.say]
  if(!team.every(id=>has(v.me,id)))team=[...STARTERS]
  if(state){
+  if(state.me.tutored){hadTutorial=true;store.set('tutored','1')}
   due.length=0
   return act==='logout'?toast('You are logged out'):modal(...loginEndedDialog())
  }
- const asked=new URLSearchParams(location.search),code=asked.get('room'),visitor=v.mode==='visitor'
- if(visitor&&asked.get('login')==='failed')modal(...loginFailedDialog())
+ const asked=new URLSearchParams(location.search),code=asked.get('room')?.toUpperCase(),visitor=v.mode==='visitor'
+ const refused=visitor&&asked.get('login')==='failed'
+ if(refused)modal(...loginFailedDialog())
  if(v.me.named===false)due.push(()=>modal(...nameDialog(state.me,{first:true})))
  // Someone in a fight goes straight back to it, whatever the link says.
- if(!v.game&&/^[0-9a-f]{6}$/i.test(code)){
-  room=code.toUpperCase()
-  due.push(()=>room&&modal(...visitor?inviteDialog(room):joinDialog(room,names(team))))
+ if(!fighting(v.game)&&v.game?.code!==code&&/^[0-9A-F]{6}$/.test(code)){
+  room=code
+  if(!refused)due.push(()=>room&&modal(...visitor?inviteDialog(room):joinDialog(room,names(team))))
  }
- const to=room||asked.has('login')?'/#arena':v.game&&!location.hash?'#arena':''
+ const to=room||asked.has('login')||duelling(v.game)?'/#arena':v.game&&!location.hash?'#arena':''
  if(to)history.replaceState(null,'',to)
  // The first try may have failed, and then a page is open already.
  if(shown)route()
@@ -309,8 +312,13 @@ async function show(v,act){
   setTimeout(()=>vfx.playVictory(g.winner),80)
  }
  if(state&&g?.winner==null)turnSounds(g,old)
+ // The clock is running, whatever the player was looking at.
+ if(duelling(g)&&!duelling(old)){
+  room=null
+  dialog.close()
+  if(shown&&shown!=='arena')go('arena')
+ }
  noticeEarned(v.me)
- if(g)room=null
  state=v;render()
  }
  // Only what is done in a dialog closes one. The player may have opened another since.
@@ -326,15 +334,17 @@ function free(){
  if(!shown)route()
  showNext()
 }
+// Looking for news doesn't keep the player from choosing. What they choose is sent right after it.
+const occupied=()=>live.busy&&live.busy!=='state'
 function send(move){
- const g=state.game,pick=!live.busy&&fighting(g)&&fight.pick(move)
+ const g=state.game,pick=!occupied()&&fighting(g)&&fight.pick(move)
  if(pick)call('pick',{...pick,round:g.round,code:g.code})
 }
 // Buttons that commit to something. The rest just tap.
 const CONFIRMS=/^(solo|tutorial|rematch|quick|create|connect|save|joinroom|login|(quickjoin|move|agentin):.*)$/
 document.addEventListener('click',e=>{
  const el=e.target.closest('button,a[href^="#"]'),k=el?.dataset.do||(el?.href?'link':'')
- if(!state||!k||live.busy&&/^(move|agentin|change|keep)/.test(k))return
+ if(!state||!k||occupied()&&/^(move|agentin|change|keep)/.test(k))return
  const {me,mode,game:g}=state
  if(k==='music'){music.toggle();render()}
  else if(music.on&&!musicStarted)music.start()
@@ -366,7 +376,11 @@ document.addEventListener('click',e=>{
  if(k.startsWith('tab:')){choosing=k.slice(4);render()}
  if(k==='ladder'){rivals=null;render()}
  if(k.startsWith('card:')&&!g){toggle(k.slice(5));render()}
- if(k==='joinroom'&&room)isTeam(team)?call('join',{code:room,team}):toast('Pick three agents first')
+ if(k==='joinroom'&&room){
+  if(!isTeam(team))return toast('Pick three agents first')
+  if(g)leave(g)
+  call('join',{code:room,team})
+ }
  if(k.startsWith('quickjoin:'))call('join',{code:k.slice(10),team})
  if(k==='rules')modal('How fights work','<div class="guide"><div><b>Pick in secret</b><p>Both sides choose a move, then both are revealed together. Your agent stays in until you change it. Changing is free, and hidden until the reveal.</p></div>'
   +'<div><b>Attacks and shields</b><p>If both sides attack, both attacks land, and <span class="m1"><b class="m">Power</b></span> hits hardest. <span class="m2"><b class="m">Shield</b></span> stops Power and hits back, but <span class="m0"><b class="m">Quick</b></span> smashes it for '+Math.round((RULES.smash-1)*100)+'% more damage.</p></div>'
@@ -389,11 +403,13 @@ document.addEventListener('click',e=>{
  if(k==='rematch')call('rematch',soloPayload())
  if(k==='quick')call('quick',{team})
  if(k==='create')call('create',{team})
- if(k==='leave')call('leave',{code:g.code})
+ if(k==='leave')leave(g)
  if(k.startsWith('move:'))send(+k.slice(5))
  if(k.startsWith('agentin:')&&fight.select(+k.slice(8))||k==='change'&&fight.change()||k==='keep'&&fight.keep())redraw()
  if(k==='ok')dialog.close()
 })
+// waiting: what this page shows. Someone may have joined since.
+function leave(g){call('leave',{code:g.code,waiting:g.p.length===1})}
 async function openBoard(){
  modal(...boardDialog(say.points,!inPage&&state.me.bestStreak))
  const list=$('#board-list')
@@ -416,14 +432,14 @@ document.addEventListener('keydown',e=>{
  }
  if(shown!=='arena')return
  const g=state.game
- if(fighting(g)&&!live.busy&&!e.repeat){
+ if(fighting(g)&&!occupied()&&!e.repeat){
   const m='qwe'.indexOf(e.key.toLowerCase()),n='123'.indexOf(e.key)
   if(!tutorial.allows(m>=0?'move:'+m:n>=0?'agentin:'+n:e.key==='Escape'?'keep':'change'))return
   if(m>=0){if(fight.pick(m))play('confirm');send(m)}
   else if(n>=0){if(fight.select(n)){play('confirm');redraw()}}
   else if(e.key.toLowerCase()==='c'){if(fight.change()){play('tap');redraw()}}
   else if(e.key==='Escape'&&fight.keep()){play('back');redraw()}
- }else if(e.key==='Enter'&&document.activeElement?.tagName!=='BUTTON'){
+ }else if(e.key==='Enter'&&!/^(A|BUTTON)$/.test(document.activeElement?.tagName)){
   if(!g&&isTeam(team)&&(!rivals||isTeam(rivals)))solo()
   else if(g?.tutorial&&g.winner!=null)$('#controls button:not(:disabled)').click()
   else if(g?.solo&&g.winner!=null)call('rematch',soloPayload())
@@ -443,6 +459,8 @@ addEventListener('hashchange',route)
 call()
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)live.wake()})
 addEventListener('online',live.wake)
+addEventListener('pagehide',live.rest)
+addEventListener('pageshow',e=>{if(e.persisted)live.wake()})
 setInterval(()=>{
  const g=state?.game,el=$('#clock'),left=live.left==null?null:Math.ceil(live.left/1000)
  el.hidden=live.busy&&!el.textContent||left==null||left>20||!fighting(g)||!!g.mine

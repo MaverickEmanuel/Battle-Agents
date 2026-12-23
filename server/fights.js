@@ -166,6 +166,8 @@ export function createFights({store,listed,here,tell}){
    const g=active.get(id)
    if(!g)return
    check(!b.code||g.code===b.code,'Room changed')
+   // Someone joined just as this player pressed Cancel. That isn't giving up a fight.
+   if(b.waiting&&running(g))return
    leave(id,by)
   }
  }

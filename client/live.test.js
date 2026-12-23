@@ -7,7 +7,7 @@ import {online,pick,TEAM} from '../server/testkit.js'
 const lobby={streamed:true}
 const duel=(round,more)=>({streamed:true,game:{code:'A',round,p:[{},{}],winner:null,...more}})
 // A page with a pretend clock and streams that do as they are told. answer(body) is what the game says, and
-// takes(state) how long that takes to show.
+// takes(state) how long that takes to show. An open stream has a beat every 10 seconds until it is `dead`.
 async function open(t,{answer=()=>lobby,takes=()=>0}={}){
  t.mock.timers.enable({apis:['setTimeout','Date'],now:1e12})
  const asked=[],streams=[],errors=[],start=Date.now()
@@ -16,7 +16,7 @@ async function open(t,{answer=()=>lobby,takes=()=>0}={}){
   show:state=>{const ms=takes(state);return ms?new Promise(done=>setTimeout(done,ms)):undefined},
   failed:e=>errors.push(e.message),free(){},
   stream(){
-   const s={at:Date.now()-start,readyState:0,close(){s.readyState=2},
+   const s={at:Date.now()-start,readyState:0,close(){s.readyState=2},addEventListener(type,hear){s[type]=hear},
     open(){s.readyState=1;s.onopen();return settle()},
     lose(){s.readyState=0;s.onerror();return settle()},
     refuse(){s.readyState=2;s.onerror();return settle()}}
@@ -32,7 +32,11 @@ async function open(t,{answer=()=>lobby,takes=()=>0}={}){
   // What was asked since the last look: [act, seconds since the page opened].
   asks(){return asked.splice(0).map(x=>[x.act,x.at/1000])},
   seen(){return asked.splice(0).map(x=>x.seen)},
-  async pass(seconds){await settle();for(let i=0;i<seconds*10;i++){t.mock.timers.tick(100);await settle()}}
+  async pass(seconds){await settle();for(let i=0;i<seconds*10;i++){
+   t.mock.timers.tick(100);await settle()
+   const s=streams.at(-1)
+   if(s?.readyState===1&&!s.dead&&(Date.now()-start-s.at)%10000===0)s.beat()
+  }}
  }
 }
 
@@ -56,7 +60,7 @@ test('news that comes while a round is playing is looked at afterwards, once',as
  for(let i=0;i<3;i++)page.stream.onmessage()
  await page.pass(3)
  assert.deepEqual(page.asks(),[])
- assert.equal(page.live.busy,true)
+ assert.equal(page.live.busy,'pick')
  await page.pass(2)
  assert.deepEqual(page.asks(),[['state',5]])
 })
@@ -66,7 +70,16 @@ test('a pick made during a round is sent after it',async t=>{
  page.live.call('solo');page.live.call('pick',{move:2})
  page.asks()
  await page.pass(1.2)
- assert.deepEqual(page.asks(),[['pick',1.2]])
+ assert.deepEqual(page.asks(),[['pick',1]])
+})
+test('pressing twice does it once, and something else pressed meanwhile is done next',async t=>{
+ const page=await open(t,{answer:()=>({...lobby,n:1}),takes:()=>1000})
+ await page.pass(1)
+ await page.stream.open()
+ page.asks()
+ for(const act of ['name','leave','name','leave','join'])page.live.call(act)
+ await page.pass(5)
+ assert.deepEqual(page.asks(),[['name',2],['leave',3],['join',4]])
 })
 test('the game hears which round has been shown as soon as it has',async t=>{
  let game=duel(0),slow=0
@@ -192,6 +205,30 @@ test('coming back to the page asks at once, and opens a lost stream again',async
  await page.pass(60)
  assert.equal(page.streams.length,6)
 })
+test('a stream that has gone silent is replaced, although the browser calls it open',async t=>{
+ const page=await open(t)
+ await page.stream.open()
+ await page.pass(60)
+ page.asks()
+ page.stream.dead=true
+ await page.pass(24.9)
+ assert.deepEqual([page.streams.length,page.asks()],[1,[]])
+ await page.pass(.1)
+ assert.deepEqual([page.streams.length,page.streams[0].readyState],[2,2])
+ await page.stream.open()
+ assert.deepEqual(page.asks(),[['state',85]])
+})
+test('a page that is left has no stream and asks nothing, until it is back',async t=>{
+ const page=await open(t,{answer:()=>duel(0,{p:[{}]})})
+ await page.stream.open()
+ page.live.rest()
+ page.asks()
+ await page.pass(60)
+ assert.deepEqual([page.asks(),page.streams.map(s=>s.readyState)],[[],[2]])
+ page.live.wake()
+ await page.stream.open()
+ assert.deepEqual([page.asks().length,page.streams.length],[2,2])
+})
 test('logging out closes the stream for good',async t=>{
  let state=lobby
  const page=await open(t,{answer:()=>state})
@@ -206,7 +243,7 @@ test('logging out closes the stream for good',async t=>{
 
 // What a browser's EventSource does, as far as this goes.
 function eventSource(player,tab){
- const source={readyState:0}
+ const source={readyState:0,addEventListener(){},close(){source.res.destroy()}}
  player.visit('/events?tab='+tab).then(({status,res})=>{
   assert.equal(status,200)
   source.res=res
@@ -219,7 +256,7 @@ test('two pages finish a fight on what their streams tell them',async t=>{
  const game=await online(t),[ada,bob]=await Promise.all(['ada','bob'].map(game.player))
  // Shows each state for a while, and picks as soon as the page is free.
  const sit=(player,tab,move,slow)=>{
-  let live,game,source,asked=0,picked=-1
+  let live,game,asked=0,picked=-1
   const over=new Promise((done,fail)=>{
    live=createLive({
     ask:async({act,...body})=>{asked++;return {...await player(act,{...body,tab}),streamed:true}},
@@ -228,10 +265,10 @@ test('two pages finish a fight on what their streams tell them',async t=>{
      if(game?.winner!=null)return done({winner:game.winner,rounds:game.round})
      if(game?.p.length===2&&game.round>picked){picked=game.round;live.call('pick',pick(game,move))}
     },
-    failed:fail,stream:()=>source=eventSource(player,tab)
+    failed:fail,stream:()=>eventSource(player,tab)
    })
   })
-  return {live,over,get asked(){return asked},leave(){source.res.destroy()}}
+  return {live,over,get asked(){return asked},leave(){live.rest()}}
  }
  const a=sit(ada,'a',0,25),b=sit(bob,'b',2,5)
  await Promise.all([a.live.call('quick',{team:TEAM}),b.live.call()])

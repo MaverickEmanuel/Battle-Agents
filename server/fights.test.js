@@ -46,6 +46,15 @@ test('waiting rooms and solo fights survive a restart too', async t => {
   assert.equal((await guest('join', {code,team:TEAM})).game.p.length, 2)
 })
 
+test('cancelling just as someone joins does not give up the fight', async t => {
+  const {host,client} = start(t), guest = client(lan)
+  const {code} = (await host('create', {team:TEAM})).game
+  await guest('join', {code,team:TEAM})
+  assert.equal((await host('leave', {code,waiting:true})).game.winner, null)
+  assert.equal((await host('leave', {code})).game, undefined)
+  assert.equal((await guest('state')).game.ended, 'left')
+})
+
 test('a finished fight pays once, and is not brought back', async t => {
   const {host,guest,restart,saved} = await duel(t)
   await guest('leave')

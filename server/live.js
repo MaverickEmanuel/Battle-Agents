@@ -36,8 +36,8 @@ export function createLive(){
   end(id,session){
    for(const stream of [...players.get(id)??[]])if(stream.session===session)hangUp(id,stream)
   },
-  // Proxies close a connection that stays quiet for a minute.
-  beat(){for(const [,{res}] of all())res.write(':\n\n')},
+  // A page that hears nothing opens a new stream, and proxies close a connection that stays quiet for a minute.
+  beat(){for(const [,{res}] of all())res.write('event: beat\ndata: .\n\n')},
   close(){
    closed=true
    for(const [id,stream] of all())hangUp(id,stream)

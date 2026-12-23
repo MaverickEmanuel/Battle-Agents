@@ -71,7 +71,7 @@ export function createAccounts({store,url,github,log}){
     cookies.push(sessionCookie(token,SESSION/1000))
    }
    res.setHeader('Set-Cookie',cookies)
-   redirect(res,user?(room?'/?room='+room:'/')+'#arena':'/?login=failed#arena')
+   redirect(res,user?(room?'/?room='+room:'/')+'#arena':'/?login=failed'+(room?'&room='+room:'')+'#arena')
   },
   logout(req,res){
    store.dropSession(sessionOf(req))

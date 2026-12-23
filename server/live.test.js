@@ -55,7 +55,7 @@ test('running out of time is announced to both sides, and quiet pages get a sign
   t.mock.method(Date, 'now', () => 1e12 + 37000 + 37000)
   await guest('pick', {...pick(game,0),round:1,tab:'one'}, 400)
   assert.deepEqual(pages(mine,theirs), [1,1])
-  assert.equal(theirs.text().split('\n\n').filter(x => x === ':').length, 1)
+  assert.equal(theirs.text().split('\n\n').filter(x => x === 'event: beat\ndata: .').length, 3)
 })
 
 test('open rooms, names and counted work reach the pages that show them', async t => {
