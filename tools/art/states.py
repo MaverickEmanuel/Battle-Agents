@@ -2,8 +2,10 @@
 # Writes <id>.ko.png, <id>.compact.png and states.json to assets/sprites/<family>/. Frames are 120x64, like the attack
 # strips. A knockout plays once and ends on a pose that can be held or faded out. Compacting is a seamless loop: the agent just rests, almost still,
 # so it doesn't distract from the fight.
-# STATES[family][id][state] = name, line, pose function, frames [(ms, settings)].
-import json, math, os
+# STATES[family][id][state] = name, line, pose function, frames [(ms, settings)]. The three starters are here, with the shared
+# helpers. The other 15 are in states_clawd.py, states_codex.py and states_spark.py, each with its own STATES[id][state].
+# Name families to rebuild only those: python3 tools/art/states.py clawd
+import importlib, json, math, os, sys
 import draw
 from moves import Stage, strip
 from clawd_moves import MUG
@@ -180,8 +182,10 @@ STATES = dict(
         compact=('Stargazer’s Nap', 'Sits on the ground with his eyes shut and his hat hung on his telescope.', astronomer_compact,
             [(1300, D()), (300, D(hands=1)), (1400, D(hands=1, breath=1)), (600, D(breath=1))]))))
 
-def build():
+def build(only=()):
     for family, agents in STATES.items():
+        if only and family not in only: continue
+        agents = {**agents, **importlib.import_module('states_' + family).STATES}
         meta = {}
         for n, states in agents.items():
             meta[n] = {}
@@ -192,4 +196,4 @@ def build():
                 meta[n][state] = dict(name=name, line=line, ms=[ms for ms, _ in frames])
                 print(n, state, len(frames), 'frames', sum(meta[n][state]['ms']), 'ms')
         json.dump(meta, open(os.path.join(draw.OUT, family, 'states.json'), 'w'), indent=1, ensure_ascii=False)
-if __name__ == '__main__': build()
+if __name__ == '__main__': build(sys.argv[1:])
