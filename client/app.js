@@ -222,7 +222,7 @@ function renderProgress(){
   +TOOLS.map(t=>group(FAMILIES[t].name,items.filter(x=>x.a.family===t))).join('')
   +[['tokens','All tools'],['habits','Habits'],['battles','Battles']].map(([k,n])=>group(n,items.filter(x=>x.a.track===k))).join('')
   +(practiceMode?'':'<div class="note"><p><b>What is counted:</b> prompts, tokens (cache reads included) and the days you used each tool, from when this version first ran. Prompt text is never saved or sent.</p>'
-  +(state.local?'<p>Tracking runs with the game, and catches up on what you did while it was closed.</p>':'<p>To count your own tools, run this in your own Battle Agents folder while you play:</p><p><code>node server/track.js '+location.origin+' '+me.tracker+'</code></p><p>It sends the host prompt counts, token counts and the days you used each tool. Keep this pairing key private.</p>')+'</div>')
+  +(state.local?'<p>Tracking runs with the game, and catches up on what you did while it was closed.</p>':'<p>To count your own tools, run this in your own Battle Agents folder:</p><p><code>node server/track.js '+location.origin+' '+me.tracker+'</code></p><p>It sends the host prompt counts, token counts and the days you used each tool. After the first run, it also catches up on what you did while it was closed. Keep this pairing key private.</p>')+'</div>')
  const page=$('#progress')
  if(page.shown!==html){page.innerHTML=html;page.shown=html}
 }

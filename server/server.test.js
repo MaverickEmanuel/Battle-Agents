@@ -162,6 +162,36 @@ test('Wi-Fi room, guest tracking, alternating turns and persistent leaderboard',
   await guest('join',{code,a:'barista'},400)
 })
 
+test('a batch that is sent again counts once, and older trackers keep working', async t => {
+  const {host,client,saved} = await start(t)
+  const guest = client(lan), token = (await guest('state')).me.tracker
+  const [from,laptop,one,two] = ['a','b','c','d'].map(x => x.repeat(32))
+  const send = (data,status) => guest('track',{token,reports:[report('claude',5)],...data},status)
+  const prompts = async () => (await guest('state')).me.count
+  // Asking about a batch counts nothing, needs a valid key, and isn't something older servers accept.
+  assert.deepEqual(await send({from,batch:one,reports:undefined}),{earned:[]})
+  await guest('track',{token:'nope',from,batch:one},400)
+  assert.equal(await prompts(),0)
+  await send({from,batch:one})
+  await send({from:laptop,batch:two})
+  await send({from,batch:one})
+  assert.equal(await prompts(),2)
+  assert.deepEqual(Object.values(saved().users).find(u=>u.tracker===token).batches,{[from]:one,[laptop]:two})
+  await send({from,batch:two})
+  assert.equal(await prompts(),3)
+  // A rejected batch isn't remembered as counted.
+  await send({from,batch:one,reports:[report('claude',-1)]},400)
+  await send({from,batch:one})
+  assert.equal(await prompts(),4)
+  // Trackers from before batches had names.
+  await send({})
+  await send({})
+  assert.equal(await prompts(),6)
+  await send({from:'__proto__',batch:one})
+  assert.equal(await prompts(),7)
+  assert.equal((await host('state')).me.count,0)
+})
+
 test('room players see the same switch and only the active side can swap once',async t=>{
  const {host,client}=await start(t)
  const guest=client(lan)

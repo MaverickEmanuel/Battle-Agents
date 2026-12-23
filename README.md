@@ -129,7 +129,7 @@ Another 22 achievements cover total tokens, habits and battles. Wear any of them
 | **Claude Code** | `~/.claude/history.jsonl` (prompts) and `~/.claude/projects/**/*.jsonl` (tokens) |
 | **Antigravity** | `~/.gemini/antigravity-cli/brain/*/.system_generated/logs/transcript.jsonl` (command line) and the same path under `~/.gemini/antigravity/` (desktop app) |
 
-- **Counting starts at zero** the first time this version runs. After that, it catches up on what you did while the game was closed.
+- **Counting starts at zero** the first time this version runs. After that, it catches up on what you did while the game (or a guest's tracker) was closed.
 - **Tokens include cache reads**, so they add up faster than you might expect.
 - Slash commands and subagent prompts don't count as prompts.
 
@@ -278,7 +278,7 @@ Built entirely from scratch using **Node.js 22 built-ins**, **Vanilla ES Modules
    ```bash
    node server/track.js http://<host-ip>:4321 <your-pairing-key>
    ```
-   Use only one tracker per player. Guest profiles tie to their browser cookie, and rooms reset cleanly when the host stops.
+   The first run counts from that moment on. After that, the tracker catches up on what you did while it was closed, and nothing counts twice. It remembers its place in `~/.battle-agents` on your own computer (set `BATTLE_AGENTS_HOME` to move it), which holds counts and log positions but no prompt text or pairing key. Run one tracker per player on each computer; a second one won't start. Guest profiles tie to their browser cookie, and rooms reset cleanly when the host stops.
 
 </details>
 
@@ -302,7 +302,7 @@ Battle-Agents/
 │   ├── server.js          # HTTP server, rooms and API
 │   ├── save.js            # Loads, repairs and upgrades save.json
 │   ├── tracker.js, antigravity.js  # Counts prompts, tokens and days in the three tools
-│   └── guest.js, track.js # Tracker for Wi-Fi guests
+│   └── guest.js, track.js, position.js # Tracker for Wi-Fi guests, and where it remembers its place
 ├── shared/                # Pure logic imported by both browser and server
 │   ├── agents.js          # The 18 agents: families, elements, moves and stats
 │   ├── turns.js           # Turns, shields, Fork, switching and element strengths
