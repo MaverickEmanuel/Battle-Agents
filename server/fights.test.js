@@ -3,7 +3,6 @@ import assert from 'node:assert/strict'
 import { pick, start, TEAM } from './testkit.js'
 
 const lan = '192.168.1.45', HOUR = 36e5
-// Time stands still until tick() moves it, and the server's own timers move with it.
 function clock(t) {
   t.mock.timers.enable({ apis:['setInterval','Date'], now:1e12 })
   return ms => t.mock.timers.tick(ms)
@@ -69,7 +68,6 @@ test('a fight nobody watches still ends', async t => {
   await host('pick', pick(theirs,0))
   tick(35000)
   assert.deepEqual(points(saved), {Host:[0,0,0],Guest:[0,0,0]})
-  // The guest misses round 1, then both miss round 2, which is the guest's second in a row.
   tick(2000)
   tick(37000)
   assert.deepEqual(points(saved), {Host:[30,1,1],Guest:[0,0,0]})

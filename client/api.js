@@ -1,8 +1,6 @@
-// The only file that talks to the server.
 // Other computers open the page over plain http, where crypto.randomUUID() is missing.
 const tab=Math.random().toString(36).slice(2)
 export const stream=()=>new EventSource('/events?tab='+tab)
-// Fails with an Error whose message can be shown to the player.
 export async function post(body){
  let answer,v
  try{

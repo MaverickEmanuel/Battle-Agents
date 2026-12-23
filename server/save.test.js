@@ -28,7 +28,6 @@ test('an old save keeps the player and drops the old fighters',t=>{
   assert(!hasAgent(u,0)&&!hasAgent(u,7))
   assert.equal(db.users[B].name,'Friend')
   assert.equal(db.users[B].streak,0)
-  // The original is left as it was, byte for byte.
   assert.equal(readFileSync(s.file,'utf8'),JSON.stringify(old))
   assert.deepEqual(s.files(),['save.json'])
 })

@@ -15,7 +15,6 @@ const v2={version:2,host:A,trackedAt:1234,users:{
   [B]:{name:'Friend',score:30,wins:1,count:4,tracker:'2'.repeat(32)}
 }}
 const v1={host:A,users:{[A]:{name:'Maker',score:420,wins:31,count:512,tracker:KEY,streak:3,bestStreak:9,unlocked:[0,1,7]}}}
-// A folder with a made-up save.json in it, and the database that goes next to it.
 function box(t,json){
   const dir=mkdtempSync(join(tmpdir(),'ba-store-')),file=join(dir,'save.db'),old=join(dir,'save.json'),stores=[],said=[]
   const write=x=>writeFileSync(old,typeof x==='string'?x:JSON.stringify(x))
@@ -71,7 +70,6 @@ test('a damaged save.json stops the start, is left alone, and is copied once it 
 
 test('a crash in the middle of copying leaves nothing behind, and the next start copies it all',t=>{
   const s=box(t,v2)
-  // Stops the process dead at the last moment before the copy is final.
   const child=spawnSync(process.execPath,['--input-type=module','-e',`
     import {DatabaseSync} from 'node:sqlite'
     import {openStore} from ${JSON.stringify(new URL('./store.js',import.meta.url).href)}
@@ -141,7 +139,6 @@ test('the leaderboard has the best 50 with a win, and everyone with one has a pl
   for(let n=0;n<60;n++)db.addPlayer(key(n),{...newUser(key(n)),name:'P'+n,score:Math.floor(n/2)*10,wins:n?1:0})
   const board=db.board()
   assert.equal(board.length,50)
-  // The same score goes by who was there first.
   assert.deepEqual(board.slice(0,3).map(x=>[x.name,x.score]),[['P58',290],['P59',290],['P56',280]])
   assert.deepEqual([58,59,56,1,0].map(n=>db.rank(key(n))),[1,2,3,59,null])
   assert.deepEqual({...board[0]},{name:'P58',wins:1,score:290,title:''})

@@ -15,7 +15,6 @@ test('two accounts finish a fight by room code, told by their streams when to lo
     return reply
   }
   const {code} = (await see(ada, 'create', {team:TEAM,tab:'a'})).game
-  // A private room: listed nowhere, and not for people looking for just anyone.
   assert.deepEqual((await see(bob, 'state')).openRooms, [])
   assert.notEqual((await see(bob, 'quick', {team:TEAM,tab:'b'})).game.code, code)
   await see(bob, 'leave', {tab:'b'})
@@ -28,7 +27,6 @@ test('two accounts finish a fight by room code, told by their streams when to lo
     await bobs.told()
     const waiting = (await see(bob, 'state', {tab:'b'})).game
     assert.deepEqual([waiting.locked,waiting.mine,'picks' in waiting], [[false,true],null,false])
-    // All that changed is that a pick was made.
     assert.deepEqual({...waiting,locked:[false,false]}, theirs)
     theirs = (await see(bob, 'pick', {...pick(theirs,2),tab:'b'})).game
     await adas.told()

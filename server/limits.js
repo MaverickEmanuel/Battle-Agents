@@ -4,7 +4,6 @@ export function networkOf(address=''){
  const [left,right]=address.split('::').map(part=>part?part.split(':'):[])
  return [...left,...Array(right?8-left.length-right.length:0).fill('0'),...right??[]].slice(0,4).join(':')
 }
-// Token buckets: a key can do `burst` things at once, and earns `rate` more each second.
 export function createLimiter({burst,rate,most=20000}){
  const buckets=new Map()
  return function take(key){

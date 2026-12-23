@@ -3,7 +3,6 @@ import {achievements} from '../shared/achievements.js'
 import {btn,titleOf} from './ui.js'
 
 const ERROR='<p class=error role=alert></p>'
-// first: right after someone's first login.
 export function nameDialog(me,{first=false,online=false}={}){
  const titles=achievements.filter(a=>me.earned[a.id])
  return [first?'Choose your player name':'Player name',

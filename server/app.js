@@ -25,7 +25,6 @@ function asset(path){
  const f=join(root,path.startsWith('/shared/')?'':'client',path)
  return fs.existsSync(f)?{file:f,type}:null
 }
-// Kept in memory, so that many slow downloads share one copy.
 const files=new Map()
 function load(file){
  const {size,mtimeMs}=fs.statSync(file),tag='"'+size.toString(36)+'-'+Math.trunc(mtimeMs).toString(36)+'"'
@@ -43,9 +42,6 @@ async function readBody(req){
  return b
 }
 
-// save: the database file. url: the address other players use.
-// github: online play, where players are GitHub accounts. Without it this is a game on someone's own computer.
-// ipHeader: where a proxy in front of an online game puts the visitor's address.
 export function createApp({save,url,github,ipHeader,log=console}){
  const online=!!github,store=openStore(save,{local:!online,log:log.log})
  const accounts=online&&createAccounts({store,url,github,log})
@@ -67,7 +63,7 @@ export function createApp({save,url,github,ipHeader,log=console}){
  every(1000,fights.tick)
  every(60000,fights.sweep)
  every(60000,store.forgetSessions)
- every(10000,live.beat)
+ every(1000,live.beat)
 
  // Online only a session counts: behind a proxy, everyone's requests can come from this same computer.
  // Otherwise whoever plays on this computer is the host, and guests are known by their cookie.
@@ -83,7 +79,6 @@ export function createApp({save,url,github,ipHeader,log=console}){
   store.addPlayer(key)
   return key
  }
- // The 50 best. Among friends whoever asks is always on it.
  function leaderboard(key){
   const board=store.board(),rank=key&&store.rank(key)
   if(!online&&(!rank||rank>board.length)){
@@ -93,7 +88,6 @@ export function createApp({save,url,github,ipHeader,log=console}){
   return {board,rank}
  }
  function rename(key,b,by){
-  // Every page that shows this name asks for news, on its own player's allowance.
   limit(renaming,key)
   check(validName(b.name),'Use 2–16 letters, numbers, _ or -')
   check(!b.title||typeof b.title==='string'&&Object.hasOwn(store.player(key).earned,b.title),'Title not earned yet')
@@ -116,7 +110,6 @@ export function createApp({save,url,github,ipHeader,log=console}){
   fights.act(key,b)
   return {...(online&&{online}),url,me:store.player(key),local:key===store.host,...fights.view(key)}
  }
- // Without an account you can look at the leaderboard, and that is all.
  function visit(b){
   if(b.act==='board')return leaderboard(null)
   check(b.act==='state','Log in to do that',401)
@@ -127,7 +120,6 @@ export function createApp({save,url,github,ipHeader,log=console}){
   accounts.logout(req,res)
   return visit({act:'state'})
  }
- // Counts from a tracker on a guest's own computer.
  function track(b){
   const key=isId(b.token)&&store.byTracker(b.token)
   check(key&&key!==store.host,'Invalid tracker')
@@ -209,7 +201,6 @@ export function createApp({save,url,github,ipHeader,log=console}){
    json(res,500,{error:'Something went wrong. Try again.'})
   }
  }
- // What the host used on this computer. The time is saved with it, so the next start carries on from there.
  function credit(reports,at){
   store.transaction(()=>{
    store.update(store.host,u=>{

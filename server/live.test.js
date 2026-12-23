@@ -16,7 +16,6 @@ test('every step of a fight is announced to both sides, except to the page that 
   const {code} = (await host('create', {team:TEAM,tab:'one'})).game
   assert.deepEqual(all(), [0,1,1])
   let {game} = await guest('join', {code,team:TEAM,tab:'one'})
-  // The host's page has the same name as the guest's, and isn't the one that did it.
   assert.deepEqual(all(), [1,1,0])
   await host('pick', {...pick(game,1),tab:'two'})
   assert.deepEqual(all(), [1,0,1])
@@ -24,7 +23,6 @@ test('every step of a fight is announced to both sides, except to the page that 
   assert.deepEqual([game.round,...all()], [1,1,1,0])
   await host('leave', {tab:'one'})
   assert.deepEqual(all(), [0,1,1])
-  // It is over, so the guest going back to the lobby is no news to the host.
   await guest('leave', {tab:'none'})
   assert.deepEqual(all(), [0,0,1])
 })
@@ -51,11 +49,10 @@ test('running out of time is announced to both sides, and quiet pages get a sign
   pages(mine,theirs)
   t.mock.timers.tick(37000)
   assert.deepEqual(pages(mine,theirs), [1,1])
-  // Here a pick that comes too late is what finds out, before the timer does. Its page got an error, so it is told too.
   t.mock.method(Date, 'now', () => 1e12 + 37000 + 37000)
   await guest('pick', {...pick(game,0),round:1,tab:'one'}, 400)
   assert.deepEqual(pages(mine,theirs), [1,1])
-  assert.equal(theirs.text().split('\n\n').filter(x => x === 'event: beat\ndata: .').length, 3)
+  assert.equal(theirs.text().split('\n\n').filter(x => x === 'event: beat\ndata: .').length, 4)
 })
 
 test('open rooms, names and counted work reach the pages that show them', async t => {
@@ -117,12 +114,10 @@ test('Find a fight never picks someone whose page is gone, and tries again when 
   const second = (await guest('quick', {team:TEAM})).game
   assert.notEqual(second.code, first.code)
   assert.equal(second.p.length, 1)
-  // The host comes back and is paired with the guest, who started waiting in the meantime.
   await host.listen('one')
   const {game} = await host('state')
   assert.deepEqual([game.code,game.p.length], [second.code,2])
   assert.equal((await guest('state')).game.p.length, 2)
-  // The room they left behind is gone, so nobody else ends up in it.
   assert.equal((await client(other)('quick', {team:TEAM})).game.p.length, 1)
 })
 
@@ -141,7 +136,7 @@ test('news for a page that is just being closed is dropped', async t => {
     const page = await browser(url).listen('one')
     close()
     live.nudge(['ada'])
-    live.beat()
+    for (let i = 0; i < 10; i++) live.beat()
     await page.ended()
     assert.equal(page.text, 'retry: 2000\n\n')
     assert.equal(live.has('ada'), false)

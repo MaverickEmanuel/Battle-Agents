@@ -37,7 +37,6 @@ function send(address, {method = 'GET', headers = {}, body} = {}) {
   })
 }
 
-// Does what the page does: one request at a time, and another one when news came meanwhile.
 function createPlayer(n) {
   const headers = {'Content-Type': 'application/json', 'X-Player': '10.0.' + (n >> 8) + '.' + (n & 255)}
   const me = {view: null, news: false, busy: false, heard: null}
@@ -93,7 +92,6 @@ function untilView(player, ok) {
   })
 }
 
-// One side of one fight, at the pace of a person: watch the round, think, pick. last is the latest pick either side sent.
 async function fight(player, last) {
   while (playing && player.view.game?.winner === null) {
     const {code, round: n} = player.view.game
@@ -114,7 +112,6 @@ async function fight(player, last) {
   }
 }
 
-// Two people who keep playing each other.
 async function pair(a, b) {
   await sleep(Math.random() * pace)
   while (playing) {
@@ -142,7 +139,6 @@ const spread = list => { list.sort((a, b) => a - b); return {p50: pick(list, .5)
 const name = 'battle-load-' + values.port
 const github = http.createServer(createFakeGithub({clientId: 'fake-id', clientSecret: 'fake-secret', callback: url + '/login/callback'}).handler)
 await new Promise(done => github.listen(0, '127.0.0.1', done))
-// How the container reaches this computer.
 const hub = 'http://host.docker.internal:' + github.address().port
 docker('run', '-d', '--rm', '--name', name, '--memory', values.memory, '--cpu-period', '80000', '--cpu-quota', '80000', '--tmpfs', '/data', '-p', '127.0.0.1:' + values.port + ':8080',
   ...Object.entries({PUBLIC_URL: url, IP_HEADER: 'x-player', GITHUB_CLIENT_ID: 'fake-id', GITHUB_CLIENT_SECRET: 'fake-secret', GITHUB_URL: hub, GITHUB_API_URL: hub}).flatMap(([k, v]) => ['-e', k + '=' + v]), values.image)
@@ -150,7 +146,6 @@ try {
   for (let i = 0; i < 100 && !await send(url + '/health').catch(() => null); i++) await sleep(100)
   const players = Array.from({length: count}, (_, i) => createPlayer(i))
   for (let i = 0; i < count; i += 50) await Promise.all(players.slice(i, i + 50).map(async p => { await p.logIn(); await p.listen(); await p.ask('state') }))
-  // Everyone is in. From here the game gets only its share.
   docker('update', '--cpu-period', '80000', '--cpu-quota', String(Math.round(share * 80000)), name)
   const pairs = Promise.all(Array.from({length: count / 2}, (_, i) => pair(players[i * 2], players[i * 2 + 1])))
   await sleep(pace * 1.5)

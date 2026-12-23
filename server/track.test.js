@@ -346,7 +346,6 @@ test('an online game hears from a tracker at most once a minute, with everything
   host.next = ['refuse']
   t.mock.timers.tick(1000)
   await soon(() => g.said.some(s => s.includes('ECONNREFUSED')))
-  // Trying again waits as long.
   t.mock.timers.tick(59_000)
   g.prompt()
   await soon(() => g.saved().queue[0]?.prompts === 3)

@@ -17,7 +17,6 @@ CREATE TABLE fights(code TEXT PRIMARY KEY, state TEXT NOT NULL);
 CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 PRAGMA user_version=${SCHEMA};`
 
-// Refuses a file that isn't ours to write, before anything has opened it for writing.
 function inspect(file){
  const wrong=file+' is not a Battle Agents database. It has not been changed. SAVE names a database file, such as save.db, and a save.json beside it is imported.'
  if(file.endsWith('.json'))throw Error(wrong)
@@ -35,7 +34,6 @@ function inspect(file){
 const toUser=row=>row&&{...JSON.parse(row.data),name:row.name,title:row.title,tracker:row.tracker,score:row.score,wins:row.wins}
 const toRow=({name,title,tracker,score,wins,...data})=>[name,title,tracker,score,wins,JSON.stringify(data)]
 
-// local: someone plays on this computer. They are the host, and an old save.json beside the database is theirs.
 export function openStore(file,{local=false,log=console.log,patience=5000}={}){
  inspect(file)
  // Held for as long as the game runs, and let go by the system if it crashes. Two games on one database would both
@@ -86,8 +84,6 @@ export function openStore(file,{local=false,log=console.log,patience=5000}={}){
  function addPlayer(key,user=newUser(key),github=null){
   sql.add.run(key,github,Date.now(),...toRow(user))
  }
- // The one way to change a player: fn gets a fresh copy and what it does to it is saved. A copy kept from before
- // another update would undo that one.
  function update(key,fn){
   const user=player(key)
   fn(user)
@@ -131,18 +127,15 @@ export function openStore(file,{local=false,log=console.log,patience=5000}={}){
   player,addPlayer,update,transaction,meta,setMeta,
   byTracker:key=>sql.tracker.get(key)?.id,
   byGithub:number=>sql.github.get(number)?.id,
-  // Does another account have this name, in any mix of capitals?
   nameTaken:(name,key=null)=>!!sql.named.get(name,key),
   addSession(hash,key,expires){sql.addSession.run(hash,key,expires)},
   playerIn:hash=>sql.session.get(hash,Date.now())?.player,
   dropSession(hash){sql.dropSession.run(hash)},
   forgetSessions,
   board:()=>sql.board.all(),
-  // Someone's place on the leaderboard, or null before their first win.
   rank:key=>sql.rank.get(key)?.place??null,
   saveFight(fight){sql.saveFight.run(fight.code,JSON.stringify(fight))},
   dropFight(code){sql.dropFight.run(code)},
-  // Oldest first.
   fights:()=>sql.fights.all().map(x=>JSON.parse(x.state)),
   close
  }

@@ -81,7 +81,6 @@ test('an online game says what it is missing, and has no host once it runs', asy
 })
 
 test('the host\'s own work counts, also what was done while the game was closed', async t => {
-  // Every folder it looks in is a made-up one.
   const dir = folder(t), claude = join(dir, 'claude'), env = { SAVE:join(dir, 'save.db'), TEST_GAME:'', HOME:dir, CODEX_HOME:join(dir, 'codex'), CLAUDE_CONFIG_DIR:claude, ANTIGRAVITY_HOME:join(dir, 'ag') }
   let sent = 0
   const prompt = () => appendFileSync(join(claude, 'history.jsonl'), JSON.stringify({display:'secret',timestamp:Date.now(),sessionId:'s' + sent++}) + '\n')

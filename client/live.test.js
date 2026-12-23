@@ -6,8 +6,6 @@ import {online,pick,TEAM} from '../server/testkit.js'
 
 const lobby={streamed:true}
 const duel=(round,more)=>({streamed:true,game:{code:'A',round,p:[{},{}],winner:null,...more}})
-// A page with a pretend clock and streams that do as they are told. answer(body) is what the game says, and
-// takes(state) how long that takes to show. An open stream has a beat every 10 seconds until it is `dead`.
 async function open(t,{answer=()=>lobby,takes=()=>0}={}){
  t.mock.timers.enable({apis:['setTimeout','Date'],now:1e12})
  const asked=[],streams=[],errors=[],start=Date.now()
@@ -29,7 +27,6 @@ async function open(t,{answer=()=>lobby,takes=()=>0}={}){
  return {
   live,errors,streams,
   get stream(){return streams.at(-1)},
-  // What was asked since the last look: [act, seconds since the page opened].
   asks(){return asked.splice(0).map(x=>[x.act,x.at/1000])},
   seen(){return asked.splice(0).map(x=>x.seen)},
   async pass(seconds){await settle();for(let i=0;i<seconds*10;i++){
@@ -85,7 +82,6 @@ test('the game hears which round has been shown as soon as it has',async t=>{
  let game=duel(0),slow=0
  const page=await open(t,{answer:()=>game,takes:()=>slow})
  await page.stream.open()
- // The first round has nothing to play, and counts as well.
  assert.deepEqual(page.seen(),[undefined,'A:0','A:0'])
  game=duel(1);slow=4000
  page.live.call('pick')
@@ -134,7 +130,6 @@ test('a refused stream is opened again, less and less often',async t=>{
  page.asks()
  for(let i=0;i<150;i++){
   if(page.stream.readyState===0)await page.stream.refuse()
-  // It may be the login that ended, so the page looks straight away.
   if(!i)assert.deepEqual(page.asks(),[['state',0]])
   await page.pass(1)
  }
@@ -182,7 +177,6 @@ test('a page that has never had an answer keeps asking',async t=>{
  assert.deepEqual(page.asks(),[['state',0],['state',2],['state',4]])
  up=true
  await page.pass(60)
- // This answer has no stream: the rest is played inside the page.
  assert.deepEqual([page.asks(),page.streams.length],[[['state',6]],0])
  page.live.wake()
  await page.pass(10)
@@ -241,7 +235,6 @@ test('logging out closes the stream for good',async t=>{
  assert.deepEqual([page.asks(),page.streams.length],[[],1])
 })
 
-// What a browser's EventSource does, as far as this goes.
 function eventSource(player,tab){
  const source={readyState:0,addEventListener(){},close(){source.res.destroy()}}
  player.visit('/events?tab='+tab).then(({status,res})=>{
@@ -254,7 +247,6 @@ function eventSource(player,tab){
 }
 test('two pages finish a fight on what their streams tell them',async t=>{
  const game=await online(t),[ada,bob]=await Promise.all(['ada','bob'].map(game.player))
- // Shows each state for a while, and picks as soon as the page is free.
  const sit=(player,tab,move,slow)=>{
   let live,game,asked=0,picked=-1
   const over=new Promise((done,fail)=>{

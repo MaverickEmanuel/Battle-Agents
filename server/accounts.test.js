@@ -19,7 +19,6 @@ test('logging in makes an account once, and only a hash of the session is stored
   assert.equal(users.length, 1)
   assert.deepEqual(sessions.map(s => [s.hash,s.player]), [[createHash('sha256').update(value).digest('hex'),users[0].id]])
   assert(!JSON.stringify([users,sessions]).includes(value))
-  // The same person on another computer, by now with another login.
   await ada('name', {name:'Ada'})
   game.github.rename('Ada-Lovelace', 'countess')
   const phone = await game.player('countess')
@@ -49,7 +48,6 @@ test('a login that is denied, forged, reused or tampered with creates nothing', 
   const denied = ada.next(await ada.visit(await ada.toGithub() + '&deny=1'))
   assert.match(denied, /error=access_denied/)
   assert.equal(ada.next(await ada.visit(denied)), FAILED)
-  // An invite is still there for the next try.
   assert.equal(ada.next(await ada.visit(ada.next(await ada.visit(await ada.toGithub('/login?room=ab12cd') + '&deny=1')))), '/?login=failed&room=AB12CD#arena')
   untouched()
   assert.equal(await callback(ada, back => back.searchParams.set('state', 'x'.repeat(43))), FAILED)
@@ -57,13 +55,11 @@ test('a login that is denied, forged, reused or tampered with creates nothing', 
   assert.equal(await callback(ada, () => ada.jar.clear()), FAILED)
   assert.equal(await callback(ada, back => back.searchParams.set('code', 'nope')), FAILED)
   untouched()
-  // The right state with someone else's verifier.
   assert.equal(await callback(ada, () => {
     const login = ada.jar.get('login'), [state] = login.value.split('.')
     login.value = state + '.' + 'v'.repeat(43) + '.'
   }), FAILED)
   untouched()
-  // A code works once: here in one browser, and then again in another with a login of its own.
   const other = game.browser()
   let code
   assert.equal(await callback(other, back => { code = back.searchParams.get('code') }), '/#arena')
@@ -94,7 +90,6 @@ test('a session ends after 90 days, or when its player logs out', async t => {
   const old = ada.jar.get('session')
   assert.deepEqual(await ada('logout'), {online:true,signedOut:true,url:game.url})
   assert.equal(ada.jar.has('session'), false)
-  // Its open pages go with it. The phone is a login of its own.
   await page.ended()
   ada.jar.set('session', old)
   await ada('name', {name:'Ada2'}, 401)
@@ -120,7 +115,6 @@ test('names from GitHub are cut to fit, and no two accounts share one', async t 
   const ada = await game.player('ada'), bob = await game.player('bob')
   assert.deepEqual(await bob('name', {name:'ADA'}, 400), {error:'That name is taken'})
   assert.equal((await bob('state')).me.name, 'bob')
-  // Your own name in other capitals is still yours.
   assert.equal((await ada('name', {name:'ADA'})).me.name, 'ADA')
   assert.equal((await bob('name', {name:'Ada-2'})).me.named, true)
 })

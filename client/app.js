@@ -27,7 +27,6 @@ let musicStarted=false,state,sound=store.get('mute')!=='1',timer,lost=false
 let difficulty=store.get('leagueDiff')||'rival'
 // The teams for the next fight. rivals is null for the ladder. Saving a team between visits is issue #19.
 let team=[...STARTERS],rivals=null,choosing='mine',room=null
-// The words for this way to play. Known from the first answer on.
 let say=null
 if(!['spar','rival','boss'].includes(difficulty))difficulty='rival'
 const scene=$('#arena-view .scene'),field=$('#arena-view canvas')
@@ -92,7 +91,6 @@ function renderLobby(me){
 const resultText=(g,me)=>{
  if(g.tutorial)return g.winner===2?'Draw':g.winner?'Defeat':'Tutorial complete!'
  const why=g.ended==='left'?g.p[1].name+' left. ':g.ended==='time'?(g.winner===2?'Nobody picked. ':g.winner?'You ran out of time. ':g.p[1].name+' ran out of time. '):''
- // Fights inside this page come without points. An online one that someone left early is worth none.
  const points=g.points??10
  return why+(g.winner===2?'Draw':g.winner?'Defeat':'Victory! '+(points?'+'+points+(me.streak>1?' · 🔥'+me.streak:''):'Too short to count'))
 }
@@ -165,7 +163,6 @@ function noticeEarned(me){
  const seen=seenNews()
  news.push(...achievements.filter(a=>me.earned[a.id]&&!seen.includes(a.id)&&!news.includes(a)))
 }
-// Dialogs that open by themselves come one at a time, and never over a fight. due: the ones about names and invites.
 const due=[]
 function showNext(){
  const g=state?.game
@@ -232,8 +229,6 @@ function turnSounds(g,old){
  }
  if(!g.solo&&g.round!==old.round)play('turn')
 }
-// Everything that needs an answer goes through here: the server, or the same rules inside this page. The second is for the
-// offline build, and for people who have not logged in to an online game.
 let inPage=practiceMode?createPractice():null
 async function reply(body){
  if(!inPage){
@@ -272,7 +267,6 @@ async function sawTutorial(){
  return reply({act:'tutored'}).catch(()=>state)
 }
 const live=createLive({ask,show,failed,free,stream}),{call}=live
-// The first answer, or logged out since the last one.
 function enter(v,act){
  say=WORDS[v.mode]
  for(const el of document.querySelectorAll('[data-say]'))el.textContent=say[el.dataset.say]
@@ -286,14 +280,12 @@ function enter(v,act){
  const refused=visitor&&asked.get('login')==='failed'
  if(refused)modal(...loginFailedDialog())
  if(v.me.named===false)due.push(()=>modal(...nameDialog(state.me,{first:true})))
- // Someone in a fight goes straight back to it, whatever the link says.
  if(!fighting(v.game)&&v.game?.code!==code&&/^[0-9A-F]{6}$/.test(code)){
   room=code
   if(!refused)due.push(()=>room&&modal(...visitor?inviteDialog(room):joinDialog(room,names(team))))
  }
  const to=room||asked.has('login')||duelling(v.game)?'/#arena':v.game&&!location.hash?'#arena':''
  if(to)history.replaceState(null,'',to)
- // The first try may have failed, and then a page is open already.
  if(shown)route()
 }
 async function show(v,act){
@@ -312,7 +304,6 @@ async function show(v,act){
   setTimeout(()=>vfx.playVictory(g.winner),80)
  }
  if(state&&g?.winner==null)turnSounds(g,old)
- // The clock is running, whatever the player was looking at.
  if(duelling(g)&&!duelling(old)){
   room=null
   dialog.close()

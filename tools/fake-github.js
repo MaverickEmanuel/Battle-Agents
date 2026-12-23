@@ -19,7 +19,6 @@ ${form('<input name=as placeholder="Another login" required><button>Log in</butt
 ${form('<button name=deny value=1>Cancel</button>')}`
 }
 
-// callback: the address registered for the app. Pass the server's requests to handler.
 export function createFakeGithub({clientId, clientSecret, callback}) {
   const codes = new Map(), tokens = new Map(), ids = new Map()
   // People keep their number when they change their login.

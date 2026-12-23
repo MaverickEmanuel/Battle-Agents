@@ -18,7 +18,6 @@ export function folder(t) {
   t.after(() => rmSync(dir, { recursive:true, force:true }))
   return dir
 }
-// What is on disk, read the way another program would.
 export function onDisk(save) {
   const db = new DatabaseSync(save, { readOnly:true })
   const users = db.prepare('SELECT * FROM players').all().map(({data,...row}) => ({...row,...JSON.parse(data)}))
@@ -27,13 +26,11 @@ export function onDisk(save) {
   db.close()
   return { host, users, sessions }
 }
-// A game with a throwaway database, played through the real HTTP handler. No port is opened.
 export function start(t, options) {
   const save = join(folder(t), 'test.db')
   const open = () => createApp({ save, url:'http://game.test', ...options })
   let app = open()
   t.after(() => app.close())
-  // Players keep their cookies, as they do when the real server comes back.
   function restart() {
     app.close()
     app = open()
@@ -57,7 +54,6 @@ export function start(t, options) {
       assert.equal(res.statusCode, expected, body.error || act)
       return body
     }
-    // Opens an event stream, as one of the player's pages does.
     ask.listen = async tab => {
       const res = Object.assign(new EventEmitter(), {
         statusCode:200, text:'', setHeader() {}, write(x) { this.text+=x }, end() { this.emit('close') }
@@ -66,7 +62,6 @@ export function start(t, options) {
       let read = 0
       return {
         status:res.statusCode, close:() => res.emit('close'), text:() => res.text,
-        // How often the page was told something changed since it last looked.
         news() {
           const fresh = res.text.slice(read)
           read = res.text.length
@@ -85,7 +80,6 @@ export function start(t, options) {
   }
   return { get, host: client('127.0.0.1'), client, restart, saved: () => onDisk(save) }
 }
-// A browser as far as logging in and playing go: it keeps cookies, and follows no redirect by itself.
 export function browser(base) {
   const jar = new Map()
   async function visit(to, options = {}) {
@@ -113,9 +107,7 @@ export function browser(base) {
   }
   return Object.assign(ask, {
     jar, visit, next,
-    // Goes as far as GitHub's page, where the player still has to choose.
     toGithub: async (from = '/login') => next(await visit(from)),
-    // Resolves to where the player ends up.
     async login(as, from) {
       const back = next(await visit(await this.toGithub(from) + '&as=' + as))
       return next(await visit(back))
@@ -126,11 +118,8 @@ export function browser(base) {
       res.on('error', () => {})
       let read = 0
       return Object.assign(page, {
-        // The other end needs a moment to notice.
         async close() { res.destroy(); await wait(50) },
-        // Waits until the game has ended the stream.
         ended:() => until(() => res.closed, 'never ended'),
-        // Waits until the page has been told that something changed.
         async told() {
           await until(() => page.text.includes('data: changed\n\n', read), 'never told')
           read = page.text.length
@@ -149,7 +138,6 @@ export const listen = async (t, handler) => {
   await once(server, 'listening')
   return 'http://127.0.0.1:' + server.address().port
 }
-// Online play over real HTTP, with a stand-in for GitHub.
 export async function online(t, options = {}) {
   const save = join(folder(t), 'online.db'), said = [], log = { log() {}, error:(...x) => said.push(x.map(e => e?.stack ?? e).join(' ')) }
   let app, github
@@ -172,7 +160,6 @@ export async function online(t, options = {}) {
     }
   }
 }
-// The real program in its own process. Resolves once it says it is ready, or has stopped.
 export async function launch(t, env) {
   const child = spawn(process.execPath, [join(import.meta.dirname, 'server.js')], { env:{ PATH:process.env.PATH, TEST_GAME:'1', PORT:'0', ...env } })
   t.after(() => child.kill('SIGKILL'))

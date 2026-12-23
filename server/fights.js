@@ -12,7 +12,6 @@ const PICK=20000,SHOW=15000,LATE=1000
 const IDLE=3600000
 // Online, a fight someone leaves before this many rounds earns nothing. Otherwise two accounts could trade wins in seconds.
 const SHORT=3
-// An error with a status is the player's to read. Any other error is ours.
 export const check=(ok,msg,status=400)=>{if(!ok)throw Object.assign(Error(msg),{status})}
 const level=(d,other)=>typeof d==='string'&&isLevel(d)?d:other
 const waiting=g=>g.p.length===1
@@ -21,7 +20,6 @@ const running=g=>g?.p.length===2&&g.winner==null
 // listed: waiting rooms are on everyone's screen. here(id): does this player have a page open?
 // tell(ids,by): what these players see has changed, or what everyone sees if ids is null. by is the page that did it.
 export function createFights({store,listed,here,tell}){
- // Everything unfinished, by its code. And what each player is looking at, which can be a fight that is over.
  const fights=new Map(),active=new Map()
  const startClock=g=>Object.assign(g,{seen:[false,false],deadline:Date.now()+SHOW+PICK})
  // After a restart both pages need time to come back, so the round gets its full time again.
@@ -78,7 +76,6 @@ export function createFights({store,listed,here,tell}){
   }
   tell(g.keys)
  }
- // Whose pages show this player's name: also the other side's, or everyone's while their room is listed.
  function audience(id){
   const g=active.get(id)
   return !g?[id]:listed&&waiting(g)?null:g.keys
@@ -114,7 +111,6 @@ export function createFights({store,listed,here,tell}){
  }
  // Someone else who wants a fight now and has a page open. Private rooms are only for whoever has the code.
  const opponentFor=id=>[...fights.values()].find(g=>waiting(g)&&(g.quick||listed)&&g.keys[0]!==id&&here(g.keys[0]))
- // A page opened. If its player was waiting for a fight, someone may have started waiting while they were gone.
  function back(id){
   const mine=active.get(id)
   if(!mine?.quick||!waiting(mine))return
@@ -195,7 +191,6 @@ export function createFights({store,listed,here,tell}){
  }
  function sweep(){
   for(const [id,g] of active){
-   // A solo fight keeps nobody waiting: at home it stays, and online it may take a day.
    const longest=!g.solo?IDLE:listed?Infinity:24*IDLE
    if(Date.now()-g.touched>=longest)leave(id)
   }

@@ -6,7 +6,6 @@ const NEAR=2000,FAR=10000,LATE=2000,RETRY=2000,LONGEST=30000
 // although the browser may still call it open.
 const SILENCE=25000
 const OPEN=1,CLOSED=2
-// The round on the screen, in a fight against another player. Its clock starts once both pages have shown it.
 const roundOf=g=>g?.p.length===2&&g.winner==null&&!g.solo?g.code+':'+g.round:undefined
 
 // ask(body): resolves to the new state. show(state,act): resolves once that is on the screen, which takes seconds
@@ -15,11 +14,9 @@ const roundOf=g=>g?.p.length===2&&g.winner==null&&!g.solo?g.code+':'+g.round:und
 export function createLive({ask,show,failed,free,stream}){
  let state=null,busy=null,again=false,ok=true,heard=0,deadline=null,next
  let source=null,reopen,tries=0,silent,spoke=0
- // What the player did while another request was running. A second press of the same button is dropped.
  const queue=[]
  async function call(act='state',data={}){
   if(busy){
-   // Nobody else will ask for the state, so it can't be dropped.
    if(act==='state')again=true
    else if(act!==busy&&!queue.some(q=>q[0]===act))queue.push([act,data])
    return
@@ -85,7 +82,6 @@ export function createLive({ask,show,failed,free,stream}){
  }
  return {
   call,
-  // The page is being looked at again, or the network is back.
   wake(){
    if(ok&&!state?.streamed)return
    if(source&&(source.readyState===CLOSED||Date.now()-spoke>SILENCE))connect()
@@ -94,9 +90,7 @@ export function createLive({ask,show,failed,free,stream}){
   // The page is being left. The browser may keep it to come back to, and an open stream would tell the game that its
   // player is still here.
   rest,
-  // What is being asked or shown right now, or null.
   get busy(){return busy},
-  // Milliseconds left to pick, or null when there is no clock.
   get left(){return deadline==null?null:deadline-Date.now()}
  }
 }

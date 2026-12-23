@@ -14,7 +14,6 @@ function redirect(res,to){
  res.end()
 }
 
-// url: the public address. github: {clientId,clientSecret,url,apiUrl}.
 export function createAccounts({store,url,github,log}){
  const callback=url+'/login/callback',secure=url.startsWith('https:')?'; Secure':''
  const sessionCookie=(token,age)=>'session='+token+'; HttpOnly; SameSite=Strict; Path=/; Max-Age='+age+secure
@@ -55,7 +54,6 @@ export function createAccounts({store,url,github,log}){
  return {
   sessionOf,
   playerOf:req=>store.playerIn(sessionOf(req))??null,
-  // room: a room code from an invite link, to come back to afterwards.
   login(res,room){
    const state=secret(),verifier=secret()
    res.setHeader('Set-Cookie',loginCookie([state,verifier,isRoom(room)?room.toUpperCase():''].join('.'),LOGIN))

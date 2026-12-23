@@ -9,7 +9,6 @@ process.chdir(resolve(import.meta.dirname,'..'))
 const lan=Object.entries(os.networkInterfaces()).sort(([a],[b])=>Number(b.startsWith('en'))-Number(a.startsWith('en'))).flatMap(([,list])=>list).find(n=>n.family==='IPv4'&&!n.internal)?.address||'localhost'
 const wanted=Number(env.PORT||4321)
 const refuse=message=>{console.error(message);process.exit(1)}
-// Online play is on when the game knows its public address.
 function online(){
  if(!env.PUBLIC_URL)return null
  const missing=['GITHUB_CLIENT_ID','GITHUB_CLIENT_SECRET'].filter(k=>!env[k])
@@ -22,7 +21,6 @@ let app
 const patience={
  // A proxy keeps connections open to use them again. Node's 5 seconds can end one just as a new request comes in.
  keepAliveTimeout:120000,
- // Nobody holds a place by sending slowly. Node ignores this for unfinished bodies if it is set after the server is made.
  requestTimeout:15000,headersTimeout:15000,connectionsCheckingInterval:5000
 }
 const server=http.createServer(patience,(req,res)=>app.handler(req,res)).on('error',err=>{
@@ -37,14 +35,12 @@ const server=http.createServer(patience,(req,res)=>app.handler(req,res)).on('err
  if(!env.TEST_GAME)watchUsage(app.credit,{since:app.trackedSince()})
  console.log('Host http://127.0.0.1:'+port+'   Friends '+url)
 })
-// Nobody holds a place by not reading what they asked for. Event streams say something every 25 seconds.
+// Nobody holds a place by not reading what they asked for. Event streams have their beat, well within this.
 server.timeout=60000
-// Pages come back by themselves once the game is up again.
 function stop(){
  const quit=()=>{app?.close();process.exit(0)}
  app?.hangUp()
  server.close(quit)
- // Whoever is still connected by then doesn't hold it up.
  setTimeout(quit,3000)
 }
 for(const signal of ['SIGINT','SIGTERM'])process.once(signal,stop)

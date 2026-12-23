@@ -5,7 +5,6 @@ import { createLimiter, networkOf } from './limits.js'
 import { online, start, TEAM } from './testkit.js'
 
 const github = { clientId:'id', clientSecret:'secret', url:'http://github.test', apiUrl:'http://github.test' }
-// How many times something works before it is refused.
 async function until(status, go) {
   for (let n = 0; n < 2000; n++) if ((await go()).status === status) return n
   return Infinity
@@ -20,7 +19,6 @@ test('a bucket empties, fills up again, and is forgotten when there are too many
   assert.deepEqual(often('a', 2), [true,false])
   now += 60000
   assert.deepEqual(often('a', 3), [true,true,false])
-  // A clock set back doesn't lock anyone out for as long.
   now -= 36e5
   assert.equal(take('a'), false)
   now += 1000
@@ -36,7 +34,6 @@ test('a player who hammers the game is slowed down, and nobody else is', async t
   const clock = t.mock.method(Date, 'now', () => now)
   const state = who => who.visit('/api', { method:'POST', headers:{'content-type':'application/json'}, body:'{"act":"state"}' })
   const calls = await until(429, () => state(ada))
-  // Several rounds of a fight, at 7 requests each, fit in one burst.
   assert(calls >= 60 && calls < 1000, calls)
   assert.deepEqual(JSON.parse(await (await state(ada)).body()), {error:'Too many requests. Wait a moment and try again.'})
   assert.equal((await ada.visit('/events?tab=a')).status, 429)
