@@ -1,0 +1,9 @@
+*
+!package.json
+!server
+!shared
+!client
+!assets/sprites
+**/*.test.js
+**/.DS_Store
+server/testkit.js

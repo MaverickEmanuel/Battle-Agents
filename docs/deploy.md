@@ -1,0 +1,78 @@
+# Put the online game on Fly.io
+
+These steps take the game from this repo to a public address. You need a [Fly.io](https://fly.io) organization with a card on it, and a GitHub account that can register an OAuth app.
+
+The game keeps all its data in one SQLite file on one disk. Run exactly one machine. A second machine would get its own disk, and players would see two different games.
+
+## Set it up the first time
+
+1. Install the Fly command line tool and log in.
+
+   ```bash
+   brew install flyctl
+   fly auth login
+   ```
+
+2. Choose an app name. It becomes the address, `https://<name>.fly.dev`. Create the app in your organization.
+
+   ```bash
+   fly apps create <name> --org <organization>
+   ```
+
+3. In `fly.toml`, set `app` to that name and `PUBLIC_URL` to that address.
+
+4. On GitHub, open **Settings**, **Developer settings**, **OAuth Apps** and click **New OAuth App**. To let more than one person manage it, register it under a GitHub organization instead. Fill in these values.
+
+   | Field | Value |
+   |---|---|
+   | Homepage URL | `https://<name>.fly.dev` |
+   | Authorization callback URL | `https://<name>.fly.dev/login/callback` |
+
+5. Click **Generate a new client secret**. Give both values to Fly. This command reads them from the keyboard, so the secret stays out of your shell history. Paste the two lines, then press Control-D.
+
+   ```bash
+   fly secrets import --stage
+   GITHUB_CLIENT_ID=<client id>
+   GITHUB_CLIENT_SECRET=<client secret>
+   ```
+
+6. Deploy. `--ha=false` stops Fly from adding a second machine.
+
+   ```bash
+   fly deploy --ha=false
+   ```
+
+7. Check the result.
+
+   ```bash
+   fly status                               # one machine, one passing check
+   curl https://<name>.fly.dev/health       # battle-agents-v2
+   ```
+
+   Open the address, log in with GitHub, and finish a fight from two different networks.
+
+## Deploy a new version
+
+Merge to `main`, then run `fly deploy` from an up-to-date `main`. The game is away for a few seconds. Open pages reconnect, and unfinished fights continue where they were.
+
+## Use your own domain
+
+1. Run `fly certs add <domain>` and add the DNS records it prints.
+2. Set `PUBLIC_URL` in `fly.toml` to the new address and deploy.
+3. Change both URLs in the GitHub OAuth app. Until you do, nobody can log in.
+
+## Go back to an earlier day
+
+Fly copies the disk every day and keeps each copy for 14 days. A restore loses everything after the copy.
+
+```bash
+fly volumes list
+fly volumes snapshots list <volume id>
+fly volumes create data --snapshot-id <snapshot id> --region iad
+```
+
+Then stop the old machine and deploy with the new volume attached. Practice this once before you invite players.
+
+## Run the online game on your own computer
+
+`npm run online` starts the game in online mode with a stand-in for GitHub, so you can log in as anyone without an OAuth app. Never point a public address at it.
