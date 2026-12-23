@@ -18,7 +18,8 @@
 <main class=wrap>
 <div id=arena-view hidden><div id=spot></div>
 <div class="row title"><h1>Battle Arena</h1><button class=plain data-do="music" id="music">Music off</button><button class=plain data-do="sound" id="sound">Sound on</button><label class="volume">Volume <input id="volume" type="range" min="0" max="100" value="20"><span id="level">20%</span></label></div>
-<section><div class=scene><canvas></canvas><div id=stage></div><div id=reveal hidden></div><div id=stand hidden>Last stand!</div><div id=picker hidden></div></div><div id=coach role=status aria-live=polite></div><div id=turn role=status aria-live=polite hidden></div><div id=clock role=timer hidden></div><div id=teams class=teams></div><div id=controls></div></section>
+<section><div class=scene><canvas></canvas><div id=stage></div><div id=reveal hidden></div><div id=stand hidden>Last stand!</div><div id=picker hidden></div></div><div id=coach role=status aria-live=polite></div><div id=turn role=status aria-live=polite hidden></div><div id=clock role=timer hidden></div><div id=teams class=teams></div><div id=controls></div>
+<div id=arena-opts class=arena-opts hidden><label>CPU level <select id=diff-sel><option value=spar>Spar</option><option value=rival>Rival</option><option value=boss>Boss</option></select></label><span id=streak class=streak-pill hidden></span><span class=hint>Keys: Q W E for moves, C to change, 1-3 for agents</span></div></section>
 <div id=history></div>
 <div id=lobby>
 <div class="row title"><h2>Choose your team</h2><span id=count></span><button class=plain data-do="view:agents">See all agents ▸</button></div>

@@ -56,8 +56,20 @@ function toast(msg,{stay=false}={}){
  if(!stay)timer=setTimeout(()=>el.hidden=true,3200)
 }
 function modal(title,html){
+ if(!dialog.open)opener=placeOf(document.activeElement)
  $('#content').innerHTML='<h3>'+title+'</h3>'+html
  if(!dialog.open)dialog.showModal()
+}
+// Redrawing replaces buttons, and takes the keyboard's place with them. This gives it back, or moves it to the agents if
+// one has to be chosen. kept: the place when a round began, as its buttons are off while it plays. opener: the button that
+// opened the dialog.
+let kept=null,opener=null
+const placeOf=el=>el?.dataset?.do?'[data-do="'+el.dataset.do+'"]':el?.id?'#'+el.id:null
+function refocus(place){
+ const at=document.activeElement
+ if(!place||dialog.open||at!==document.body&&!at.disabled&&at.offsetParent)return
+ const same=[...document.querySelectorAll(place)].findLast(el=>!el.disabled&&el.offsetParent)
+ ;(same||$('#picker button:not(:disabled)')||$('.suggested'))?.focus({preventScroll:true})
 }
 const wins=me=>me.progress.cpuWins
 const foes=me=>cpuTeam(rivals,wins(me),team)
@@ -88,10 +100,8 @@ const resultText=(g,me)=>{
  return why+(g.winner===2?'Draw':g.winner?'Defeat':'Victory! +'+(g.solo?10:30)+(me.streak>1?' · 🔥'+me.streak:''))
 }
 const need=(list,who)=>list.length===TEAM?'':'Pick '+(TEAM-list.length)+' more'+who
-// The button the keyboard was on when a round began. Its buttons are off while the round plays, which drops the focus.
-let kept=null
 function render(){
- const {me,game:g}=state,at=document.activeElement,held=at===document.body?kept:at?.dataset?.do
+ const {me,game:g}=state,at=document.activeElement,place=at===document.body?kept:placeOf(at)
  kept=null
  $('#user').textContent=me.name+' · '+me.score+(me.streak>1?' · 🔥'+me.streak:'')
  $('#music').textContent='♫ Music '+(music.on?'on':'off')
@@ -126,26 +136,16 @@ function render(){
   else buttons=fight.controls()+leave
  }
  $('#controls').innerHTML=buttons
- $('#arena-opts')?.remove()
- if(!g){
-  const opts=document.createElement('div');opts.id='arena-opts';opts.className='arena-opts'
-  opts.innerHTML='<label>CPU level <select id="diff-sel"><option value="spar">Spar</option><option value="rival">Rival</option><option value="boss">Boss</option></select></label>'
-   +(me.streak?'<span class="streak-pill">🔥 Streak '+me.streak+(me.bestStreak>me.streak?' · Best '+me.bestStreak:'')+'</span>':'')
-   +'<span class="hint">Keys: Q W E for moves, C to change, 1-3 for agents</span>'
-  $('section').append(opts)
-  $('#diff-sel').value=difficulty
-  $('#diff-sel').onchange=e=>{difficulty=e.target.value;store.set('leagueDiff',difficulty);render()}
-  renderLobby(me)
- }
+ $('#arena-opts').hidden=!!g
+ $('#diff-sel').value=difficulty
+ $('#streak').hidden=!me.streak
+ $('#streak').textContent='🔥 Streak '+me.streak+(me.bestStreak>me.streak?' · Best '+me.bestStreak:'')
+ if(!g)renderLobby(me)
  $('#history').innerHTML=two?fight.history():''
  tutorial.show($('#coach'),$('#arena-view'),fight)
- // Redrawing replaces the buttons, so put the keyboard back where it was, or on the agents if one has to be chosen.
- if(held&&!dialog.open){
-  const same=document.querySelector('[data-do="'+held+'"]:not(:disabled)')
-  ;(same?.offsetParent?same:$('#picker button:not(:disabled)')||$('.suggested'))?.focus({preventScroll:true})
- }
  renderProgress()
  dex.render(state)
+ refocus(place)
 }
 const solo=()=>needsTutorial(state.me)?call('tutorial'):call('solo',soloPayload())
 const soloPayload=()=>({team,difficulty,cpu:rivals||undefined})
@@ -260,7 +260,7 @@ async function show(v,act){
  if(g&&old?.code===g.code&&g.log.length>old.log.length){
   // Rounds missed while the page slept are skipped, apart from the last.
   $('#clock').hidden=true
-  kept=document.activeElement?.dataset?.do
+  kept=placeOf(document.activeElement)
   tutorial.hush()
   await fight.round(g.log.at(-1))
  }
@@ -398,7 +398,8 @@ document.addEventListener('keydown',e=>{
 })
 $('#close').onclick=()=>{play('back');dialog.close()}
 dialog.addEventListener('cancel',()=>play('back'))
-dialog.addEventListener('close',showNews)
+dialog.addEventListener('close',()=>{refocus(opener);showNews()})
+$('#diff-sel').onchange=e=>{difficulty=e.target.value;store.set('leagueDiff',difficulty);render()}
 addEventListener('hashchange',route)
 call()
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)live.wake()})
