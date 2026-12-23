@@ -203,6 +203,7 @@ export function createFight(root,{arena,vfx,play,sounds}){
   // The pick for a move button, or null if it can't be made now.
   pick:move=>mayPick()&&!picking&&chosen!=null&&options(view.p[0]).some(o=>o.agent===chosen&&o.move===move)?{agent:chosen,move}:null,
   get picking(){return picking},
+  get chosen(){return chosen},
   // Back in the lobby: forget the last fight.
   clear(){view=null;code=null;chosen=null;picking=null;$('#picker').hidden=$('#reveal').hidden=$('#stand').hidden=true}
  }

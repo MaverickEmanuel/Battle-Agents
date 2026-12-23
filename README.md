@@ -219,6 +219,7 @@ Each side brings **three agents**. Knock out all three to win.
 - **💥 Last stand:** If both attacks land and one knocks an agent out, it still gets its own attack in. If both last agents fall together, the one that had more HP wins.
 - **⏱️ Wi-Fi picks have 20 seconds:** The first miss plays a random move. A second in a row forfeits.
 - **🤖 Three CPU levels:** `Boss` plays a mix that is hard to exploit and learns your habits, `Rival` does the same but picks at random a quarter of the time, and `Spar` picks at random half the time. The ladder brings three elements at a time, or you can choose the CPU's team.
+- **🎓 Tutorial:** Your first solo fight teaches all this against `Beta`, an opponent that leaks its plans. It takes about seven rounds, never counts towards anything, and can be skipped. Replay it with **Tutorial fight** on the Arena page.
 - **⌨️ Keyboard:** `Q`, `W` and `E` use your moves, `C` opens the Change screen, and `1` to `3` choose an agent. `Enter` starts a fight or a rematch. On the Agents page, `1` to `3` play attacks and the arrow keys change agent.
 
 Each agent has one of six elements: ☕ Caffeinated, 🎧 Focus, 🐛 Debug, 🚀 Ship, 🔬 Research or 🧹 Refactor. They set its sounds and colours, and count towards the element achievements. They don't change damage.
@@ -272,7 +273,9 @@ Battle-Agents/
 │   ├── app.js             # State, the Arena and Progress pages, dialogs and hotkeys
 │   ├── landing.js, agents-page.js, ui.js  # The other two pages, and shared HTML helpers
 │   ├── fight.js           # The fight screen: choosing, the reveal and playing each round
-│   ├── practice.js        # Offline solo engine used by the standalone build
+│   ├── practice.js        # Solo engine that runs in the browser: the standalone build and the tutorial
+│   ├── tutorial.js, tutorial-script.js  # The tutorial fight, and its opponent's moves and tips
+│   ├── store.js           # Browser storage that still works where it is blocked
 │   ├── art/               # sheets.js (loads the sprites), arena.js (the two fighters), minis.js (cards), field.js (valley), demo.js (single moves)
 │   ├── audio/             # cues.js (plays everything), effects.js, music.js and *-audio.js (the sounds), synth.js, attack-sounds.js (timing)
 │   ├── fx/                # attacks.js (plays the 54 attacks), vfx.js (ambience, damage numbers, fireworks)

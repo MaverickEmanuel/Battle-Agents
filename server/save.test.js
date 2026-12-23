@@ -86,3 +86,13 @@ test('unreadable and newer saves are refused and left alone',t=>{
     assert.deepEqual(s.files(),['save.json'])
   }
 })
+
+test('having seen the tutorial is remembered, and saves from before it start as not seen',t=>{
+  const s=box(t,{version:2,host:A,users:{[A]:{name:'Maker',score:5,wins:2,tracker:KEY},[B]:{name:'Friend',tutored:true},[C]:{name:'Odd',tutored:'yes'}}})
+  const db=s.load()
+  assert.deepEqual([A,B,C].map(k=>db.users[k].tutored),[false,true,false])
+  assert.deepEqual([db.users[A].score,db.users[A].wins],[5,2])
+  db.users[A].tutored=true
+  writeSave(s.file,db)
+  assert.equal(s.load().users[A].tutored,true)
+})

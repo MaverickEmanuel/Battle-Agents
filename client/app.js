@@ -16,6 +16,8 @@ import {createVfx} from './fx/vfx.js'
 import {cpuTeam} from '../shared/cpu.js'
 import {damageOf,fillOf,isTeam,RULES,TEAM} from '../shared/fight.js'
 import {createFight,teamCard} from './fight.js'
+import {store} from './store.js'
+import {createTutorial} from './tutorial.js'
 const $=s=>document.querySelector(s), dialog=$('dialog')
 const icons={
 board:'M3 2h18v8h-3v3h-4v4h4v4H6v-4h4v-4H6v-3H3zM5 4v4h2V4zm12 0v4h2V4z',
@@ -26,8 +28,8 @@ sound:'M1 9h5l7-6v18l-7-6H1zm15-2h3v10h-3zm5-3h2v16h-2z',
 track:'M2 3h20v18H2zm3 3v2l4 4-4 4v2h2l6-6-6-6zm8 10v2h6v-2z'}
 const icon=k=>icons[k]?'<svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="'+icons[k]+'"/></svg>':''
 const btn=(act,label,cls='')=>'<button class="'+cls+'" data-do="'+act+'">'+icon(act)+label+'</button>'
-let musicStarted=false,state,busy=false,sound=localStorage.getItem('mute')!=='1',timer,offline=false
-let difficulty=localStorage.getItem('leagueDiff')||'rival'
+let musicStarted=false,state,busy=false,sound=store.get('mute')!=='1',timer,offline=false
+let difficulty=store.get('leagueDiff')||'rival'
 // The teams for the next fight. rivals is null for the ladder. Saving a team between visits is issue #19.
 let team=[...STARTERS],rivals=null,choosing='mine',room=null
 if(!['spar','rival','boss'].includes(difficulty))difficulty='rival'
@@ -42,6 +44,7 @@ const titleOf=t=>{const a=achievements.find(x=>x.id===t);return a?' <i class="ea
 function play(...args){if(sound)effect(...args)}
 const soundsFor=(ev,answerType)=>attackSounds(ev,answerType,{effect:play,cue(...args){if(sound)cue(...args)}})
 const fight=createFight($('#arena-view'),{arena,vfx,play,sounds:soundsFor})
+const tutorial=createTutorial()
 const landing=createLanding($('#home'))
 const dex=createAgentsPage($('#agents-view'),{has,sounds:soundsFor})
 if(practiceMode)$('.hero-note').textContent='Solo practice · All 18 agents unlocked'
@@ -77,6 +80,7 @@ function renderLobby(me){
  }).join('')+(pool.length<agents.length?'<button data-do="view:agents" class="card more"><b>'+(agents.length-pool.length)+' more</b><small>See every agent and how to unlock it</small></button>':'')
 }
 const resultText=(g,me)=>{
+ if(g.tutorial)return g.winner===2?'Draw':g.winner?'Defeat':'Tutorial complete!'
  const why=g.ended==='left'?g.p[1].name+' left. ':g.ended==='time'?(g.winner===2?'Nobody picked. ':g.winner?'You ran out of time. ':g.p[1].name+' ran out of time. '):''
  return why+(g.winner===2?'Draw':g.winner?'Defeat':'Victory! +'+(g.solo?10:30)+(me.streak>1?' · 🔥'+me.streak:''))
 }
@@ -112,8 +116,9 @@ function render(){
  let buttons=start('solo','Solo Battle','gold',short||cpuShort)+(room?btn('joinroom','Join room '+room,'gold'):'')+start('create','Create Room','',short)+btn('join','Join Room'+(openCount?' ('+openCount+')':''))
  if(practiceMode)buttons=start('solo','Solo Battle','gold',short||cpuShort)+btn('details','Wi-Fi setup')
  if(g){
-  const leave=btn('leave',done?'Back to arena':two?'Forfeit':'Cancel',done?'gold':'exit')
-  if(done)buttons=(g.solo?btn('rematch',rivals?'Rematch':g.winner===0?'Next challengers':'Try again','gold'):'')+leave
+  const leave=btn('leave',done?'Back to arena':g.tutorial?'Skip tutorial':two?'Forfeit':'Cancel',done?'gold':'exit')
+  if(done&&g.tutorial)buttons=(g.winner?btn('tutorial','Try again','gold'):start('solo','Solo Battle','gold',short||cpuShort))+leave
+  else if(done)buttons=(g.solo?btn('rematch',rivals?'Rematch':g.winner===0?'Next challengers':'Try again','gold'):'')+leave
   else if(!two)buttons='<span class=invite>Same Wi-Fi · Room <b>'+g.code+'</b><br><code>'+invite(g)+'</code></span>'+btn('copy','Copy invite','gold')+leave
   else buttons=fight.controls()+leave
  }
@@ -126,24 +131,26 @@ function render(){
    +'<span class="hint">Keys: Q W E for moves, C to change, 1-3 for agents</span>'
   $('section').append(opts)
   $('#diff-sel').value=difficulty
-  $('#diff-sel').onchange=e=>{difficulty=e.target.value;localStorage.setItem('leagueDiff',difficulty);render()}
+  $('#diff-sel').onchange=e=>{difficulty=e.target.value;store.set('leagueDiff',difficulty);render()}
   renderLobby(me)
  }
  $('#history').innerHTML=two?fight.history():''
+ tutorial.show($('#coach'),$('#arena-view'),fight)
  // Redrawing replaces the buttons, so put the keyboard back where it was, or on the agents if one has to be chosen.
  if(held&&!dialog.open){
   const same=document.querySelector('[data-do="'+held+'"]:not(:disabled)')
-  ;(same?.offsetParent?same:$('#picker button:not(:disabled)'))?.focus({preventScroll:true})
+  ;(same?.offsetParent?same:$('#picker button:not(:disabled)')||$('.suggested'))?.focus({preventScroll:true})
  }
  renderProgress()
  dex.render(state)
 }
+const solo=()=>needsTutorial(state.me)?call('tutorial'):call('solo',soloPayload())
 const soloPayload=()=>({team,difficulty,cpu:rivals||undefined})
 // Tells the player about new achievements once, including any earned while the page was closed.
 const news=[]
 function seenNews(){
  let seen
- try{seen=JSON.parse(localStorage.getItem('seenAchievements'))}catch{/* unreadable: treat as none */}
+ try{seen=JSON.parse(store.get('seenAchievements'))}catch{/* unreadable: treat as none */}
  return Array.isArray(seen)?seen:[]
 }
 function noticeEarned(me){
@@ -154,7 +161,7 @@ function showNews(){
  const g=state?.game
  if(!news.length||dialog.open||busy||!shown||shown==='home'||fighting(g))return
  const items=news.splice(0),won=items.filter(a=>a.agent)
- localStorage.setItem('seenAchievements',JSON.stringify([...seenNews(),...items.map(a=>a.id)]))
+ store.set('seenAchievements',JSON.stringify([...seenNews(),...items.map(a=>a.id)]))
  play(won.length?'unlock':'badge');vfx.playUnlock()
  modal(won.length?(won.length>1?won.length+' new agents!':'New agent!'):'Achievement earned!',
   won.map(a=>'<div class="unlocked">'+mini(a.agent)+'<b>'+agent(a.agent).name+'</b>'+tag(a.agent)+'<small>'+a.name+'</small></div>').join('')
@@ -216,10 +223,35 @@ function turnSounds(g,old){
 }
 // Everything that needs an answer goes through here: the server, or the same rules inside this page.
 const local=practiceMode?createPractice():null
-async function ask(body){
+async function reply(body){
  if(local)return local(body)
  const r=await fetch('/api',{signal:AbortSignal.timeout(5000),method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
  return r.json()
+}
+// The tutorial fight never leaves this page. It ends when it is won, lost, skipped or left for another fight.
+let hadTutorial=practiceMode&&store.get('tutored')==='1'
+const needsTutorial=me=>!hadTutorial&&!me.tutored
+async function ask(body){
+ const {act}=body
+ if(act==='tutorial')return {...state,game:tutorial.start()}
+ if(tutorial.game&&act==='pick'){
+  const game=tutorial.pick(body)
+  return game.winner==null?{...state,game}:{...await sawTutorial(),game}
+ }
+ if(tutorial.game&&act==='leave'){tutorial.stop();return {...await sawTutorial(),game:undefined}}
+ // An invite link comes before a tutorial left half done.
+ if(!state)new URLSearchParams(location.search).has('room')?tutorial.stop():tutorial.resume()
+ let v=await reply(body)
+ // The first try to tell the server may have failed.
+ if(hadTutorial&&!practiceMode&&!v.error&&!v.me.tutored)v=await reply({act:'tutored'})
+ // Any other fight, here or in another tab, ends the tutorial.
+ if(v.game)tutorial.stop()
+ return tutorial.game?{...v,game:tutorial.game}:v
+}
+async function sawTutorial(){
+ hadTutorial=true
+ if(practiceMode){store.set('tutored','1');return state}
+ return reply({act:'tutored'}).then(v=>v.error?state:v,()=>state)
 }
 // How long this player has left to pick, in Wi-Fi fights. Set from each reply, and counted down in between.
 let deadline=null
@@ -239,6 +271,7 @@ async function call(act='state',data={}){
   // Rounds missed while the page slept are skipped, apart from the last.
   $('#clock').hidden=true
   kept=document.activeElement?.dataset?.do
+  tutorial.hush()
   await fight.round(g.log.at(-1))
   played=true
  }
@@ -271,7 +304,7 @@ function send(move){
  if(pick)call('pick',{...pick,round:g.round,code:g.code})
 }
 // Buttons that commit to something. The rest just tap.
-const CONFIRMS=/^(solo|rematch|create|connect|save|joinroom|(quickjoin|move|agentin):.*)$/
+const CONFIRMS=/^(solo|tutorial|rematch|create|connect|save|joinroom|(quickjoin|move|agentin):.*)$/
 document.addEventListener('click',e=>{
  const el=e.target.closest('button,a[href^="#"]'),k=el?.dataset.do||(el?.href?'link':'')
  if(!state||!k||busy&&/^(move|agentin|change|keep)/.test(k))return
@@ -279,7 +312,7 @@ document.addEventListener('click',e=>{
  if(k==='music'){music.toggle();render()}
  else if(music.on&&!musicStarted)music.start()
  musicStarted=true
- if(k==='sound'){sound=!sound;localStorage.setItem('mute',sound?'0':'1');quiet();render()}
+ if(k==='sound'){sound=!sound;store.set('mute',sound?'0':'1');quiet();render()}
  play(k==='leave'?'back':CONFIRMS.test(k)?'confirm':'tap')
  if(k==='copy'){
  const fallback=()=>modal('Share on Wi-Fi','<p>Send this link to your opponent.</p><input readonly value="'+invite(g)+'">')
@@ -322,7 +355,8 @@ document.addEventListener('click',e=>{
   modal('Join a room','<p>You will bring '+(team.length?names(team):'nobody yet')+'.</p>'+openHtml+'<input maxlength=6 placeholder="Room code" aria-label="Room code">'+btn('connect','Join fight',open.length?'':'gold')+'<p class=error></p>')
  }
  if(k==='connect')call('join',{code:$('#content input').value.trim().toUpperCase(),team})
- if(k==='solo')call('solo',soloPayload())
+ if(k==='solo')solo()
+ if(k==='tutorial')call('tutorial')
  if(k==='rematch')call('rematch',soloPayload())
  if(k==='create')call('create',{team})
  if(k==='leave')call('leave',{code:g.code})
@@ -349,12 +383,14 @@ document.addEventListener('keydown',e=>{
  const g=state.game
  if(fighting(g)&&!busy&&!e.repeat){
   const m='qwe'.indexOf(e.key.toLowerCase()),n='123'.indexOf(e.key)
+  if(!tutorial.allows(m>=0?'move:'+m:n>=0?'agentin:'+n:e.key==='Escape'?'keep':'change'))return
   if(m>=0){if(fight.pick(m))play('confirm');send(m)}
   else if(n>=0){if(fight.select(n)){play('confirm');redraw()}}
   else if(e.key.toLowerCase()==='c'){if(fight.change()){play('tap');redraw()}}
   else if(e.key==='Escape'&&fight.keep()){play('back');redraw()}
  }else if(e.key==='Enter'&&document.activeElement?.tagName!=='BUTTON'){
-  if(!g&&isTeam(team)&&(!rivals||isTeam(rivals)))call('solo',soloPayload())
+  if(!g&&isTeam(team)&&(!rivals||isTeam(rivals)))solo()
+  else if(g?.tutorial&&g.winner!=null)$('#controls button:not(:disabled)').click()
   else if(g?.solo&&g.winner!=null)call('rematch',soloPayload())
  }
 })

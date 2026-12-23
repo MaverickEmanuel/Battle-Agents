@@ -40,12 +40,23 @@ Browsers have no open connection to the server, so they poll: about every 300 ms
 | :--- | :--- |
 | `client/app.js` | State, server calls, the lobby and Progress page, dialogs and hotkeys |
 | `client/fight.js` | The fight screen: team bars, choosing, the reveal and playing each round |
+| `client/tutorial.js` | Runs the tutorial fight and shows its tips. `client/tutorial-script.js` has the opponent's moves and all the text |
 | `client/landing.js` | The landing page's battle loop and family panels |
 | `client/agents-page.js` | The Agents page: stage, details, filters |
 | `client/art/demo.js` | Sets up single moves outside a duel, for those two pages and the Attack Lab |
 | `client/ui.js` | HTML helpers shared by pages |
 
 Buttons use `data-do="action"` or `data-do="action:value"`, and one click listener in `app.js` handles them all.
+
+## The tutorial fight
+
+A player's first solo fight is a tutorial, run by `client/practice.js` inside the page with its own opponent, Beta. `ask()` in `app.js` sends its picks there instead of to the server, so it can't touch score, streaks or achievements. When it is finished or skipped, the browser sends `tutored`, which sets that flag on the player in `save.json`. The offline build keeps the flag in `localStorage`.
+
+- **Beta** follows a script for 5 rounds, then plays into the habits it saw in past rounds. It commits first, like every CPU. It starts with less HP, and leaves after `LIMIT` rounds, so careless play still wins. `tutorial.test.js` checks how often.
+- **Tips** come from `tipFor()`, which looks at the fight on screen and returns the text and the `data-do` of the button to highlight. Tips go in `#coach`, a speech bubble over the arena. In the guided rounds the tip has `only` set: `tutorial.js` switches off every other choice, `allows()` does the same for the keyboard, and `#spot` dims the rest of the page around the button. Skipping always works. Numbers in the text come from `RULES`.
+- **Refresh:** Beta always does the same in the same position, so `sessionStorage` keeps only the player's picks, and they are played again.
+
+After changing a rule or an agent's damage, run the tests: they check that the guided rounds still teach every idea.
 
 ## The tuning lab
 
@@ -65,7 +76,7 @@ These log formats are undocumented and can change without notice. If a count sto
 
 `save.json` is `{version, host, trackedAt, users}`. `users` maps a private 32-character key to a player; `host` is the key of whoever plays on the server's own computer.
 
-A player has a name, title, score, streaks, a `tracker` pairing key, `progress` (raw counts) and `earned` (achievement id to time). Unlocked agents are never stored. `owned()` works them out from `earned`.
+A player has a name, title, score, streaks, `tutored` (has had the tutorial), a `tracker` pairing key, `progress` (raw counts) and `earned` (achievement id to time). Unlocked agents are never stored. `owned()` works them out from `earned`.
 
 `server/save.js` repairs damaged fields when loading and refuses files it can't read. If you change the format, raise `VERSION`, upgrade old files, copy the original aside first and add a test.
 

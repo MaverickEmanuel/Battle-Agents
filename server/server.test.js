@@ -211,3 +211,15 @@ test('serves the game and the fighters\' art, and nothing else',async t=>{
  assert.equal((await get('/health')).text,'battle-agents-v2')
  for(const path of ['/save.json','/assets/roster.png','/sprites/roster.png','/sprites/../roster.png','/sprites/clawd/../../roster.png','/sprites/clawd/%2e%2e/idle.json','/sprites/clawd/','/sprites/clawd/none.png','/sprites/kindle.png','/package.json','/server/server.js','/shared/fight.test.js','/tools/lib.js'])assert.equal((await get(path)).status,400,path)
 })
+
+test('the tutorial only records that this player has had it', async t => {
+  const {host,client,saved} = await start(t)
+  const guest = client('192.168.1.20')
+  const before = (await host('state')).me
+  assert.equal(before.tutored,false)
+  const after = await host('tutored')
+  assert.deepEqual(after.me,{...before,tutored:true})
+  assert.equal(after.game,undefined)
+  assert.equal((await guest('state')).me.tutored,false)
+  assert.equal(Object.values(saved().users).filter(u=>u.tutored).length,1)
+})
