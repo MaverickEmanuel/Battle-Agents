@@ -121,6 +121,7 @@ A fight has a `kind`. `server/fights.js` runs all three, and `settle()` in `shar
 | `client/store.js` | What this browser remembers, such as the team and the volume |
 | `client/art/arenas.js` | The six arenas: the valley of `field.js` in the colours of each league |
 | `client/art/backdrop.js` | The honeycomb behind every page |
+| `client/art/home-*.js` | The landing page's scene. `home-hero.js` runs the banner: the valley (`home-valley.js`), the title (`home-title.js`), the crowd and a fight that never ends. `home-earth.js` draws the ground below it around the page's boxes, with the rock, caves and treasure of `home-rock.js`. `home-paint.js` has the pixel tools they share |
 | `client/art/demo.js` | Sets up single moves outside a duel, for the landing page, the Agents page and the Attack Lab |
 
 Buttons use `data-do="action"` or `data-do="action:value"`, and one click listener in `app.js` handles them all.
