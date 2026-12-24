@@ -1,7 +1,7 @@
-// Small animated fighters for cards, lists and dialogs. One loop redraws whichever are on the page.
+// The small animated fighters of mini() in ui.js. One loop redraws whichever are on the page.
+export {mini} from '../ui.js'
 import {drawable,idleFrame,idleStrip,still} from './sheets.js'
 const calm=matchMedia('(prefers-reduced-motion: reduce)')
-export const mini=(id,{asleep=false}={})=>'<canvas class="mini" width="40" height="40" data-agent="'+id+'"'+(asleep?' data-still':'')+' aria-hidden="true"></canvas>'
 requestAnimationFrame(function tick(now){
  for(const c of document.querySelectorAll('canvas.mini')){
   const id=c.dataset.agent,moving=!calm.matches&&!('still' in c.dataset),img=moving?idleStrip(id):still(id)
