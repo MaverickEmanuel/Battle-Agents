@@ -35,7 +35,7 @@ test('a country that was changed says when it can change again',()=>{
 test('someone who isn’t on the list is told so, and can still practice',()=>{
  const [title,html]=loginClosedDialog()
  assert.deepEqual([title,buttons(html)],['Not open to everyone yet',['try','ok']])
- assert.match(text(html),/your GitHub name isn’t on the list\. No account was made\./)
+ assert.match(text(html),/your GitHub account isn’t on the list\. No account was made\./)
 })
 test('an invite leads to the room, or to logging in first',()=>{
  const actions=([title,html])=>[title,buttons(html)[0]]

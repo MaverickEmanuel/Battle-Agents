@@ -20,7 +20,7 @@ export function accountDialog(me,{first=false,online=false,now=Date.now()}={}){
 export const joinDialog=(room,team)=>['Join room '+room,'<p>You bring '+team+'. In a room, everyone fights at level 1.</p>'+ERROR+btn('joinroom','Join fight','gold')+btn('ok','Change my team first')]
 export const inviteDialog=room=>['Join room '+room,'<p>You are invited to a fight. Log in with GitHub first, and you come straight back to it.</p>'+btn('login','Log in to join','gold')+btn('ok','Not now')]
 export const loginFailedDialog=()=>['Login didn’t work','<p>GitHub didn’t confirm who you are, so you are not logged in. You can still practice.</p>'+btn('login','Try again','gold')+btn('ok','Not now')]
-export const loginClosedDialog=()=>['Not open to everyone yet','<p>SwarmBrawl isn’t open to everyone yet, and your GitHub name isn’t on the list. No account was made.</p><p>You can still practice against the computer without an account.</p>'+btn('try','Try a fight','gold')+btn('ok','Close')]
+export const loginClosedDialog=()=>['Not open to everyone yet','<p>SwarmBrawl isn’t open to everyone yet, and your GitHub account isn’t on the list. No account was made.</p><p>You can still practice against the computer without an account.</p>'+btn('try','Try a fight','gold')+btn('ok','Close')]
 export const loginEndedDialog=()=>['You are logged out','<p>Your login has ended. Log in again to go on with your account.</p>'+btn('login','Log in with GitHub','gold')+btn('ok','Not now')]
 export const shareDialog=(title,link)=>[title,'<p>Send this link to your opponent.</p><input readonly aria-label="Invite link" value="'+esc(link)+'">']
 

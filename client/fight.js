@@ -28,7 +28,7 @@ function moveButton(a,m,{off,alone}){
  const fill=fillOf(m),full=a&&a.context+fill>=BLOCKS&&!alone,hit=a?damageOf(a.id,m,a.level):0
  const cost=full?'<span class="cost full">Compacts</span>':'<span class="cost" role="img" aria-label="Fills '+fill+' context">'+'<i></i>'.repeat(fill)+'</span>'
  const note=m===QUICK?'Smashes Shield'+(a?' for '+smashOf(a.id,a.level):''):m===POWER?'Hits hardest, stopped by Shield':'Stops Power'+(a?', hits back '+hit:'')+', loses to Quick'
- return '<button class="pick'+(m===POWER?' gold':'')+'" data-do="move:'+m+'"'+(off?' disabled':'')+'><span class="line"><kbd>'+'QWE'[m]+'</kbd> '+(a?agent(a.id).moves[m].name:MOVES[m])+(a&&m!==SHIELD?' '+hit:'')+cost+'</span><small><b>'+MOVES[m]+'.</b> '+note+'</small></button>'
+ return '<button class="pick'+(m===POWER?' gold':'')+'" data-do="move:'+m+'"'+(off?' disabled':'')+'><span class="line"><kbd>'+'QWE'[m]+'</kbd> '+(a?agent(a.id).moves[m].name:MOVES[m])+(a&&m!==SHIELD?' '+hit:'')+cost+'</span><small>'+(a?'<b>'+MOVES[m]+'.</b> ':'')+note+'</small></button>'
 }
 export function describe({picks,events}){
  const [a,b]=picks.map(k=>k.move),late=picks[0].auto?'You ran out of time, so a random move was played. ':''
