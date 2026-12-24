@@ -19,7 +19,7 @@ test('a long leaderboard shows the top and the player with their neighbours',()=
 })
 test('the leaderboard shows leagues, countries and titles',()=>{
  const html=boardHtml({board:[row(1,{name:'Ada_L',title:'lan-champion',country:'IT',trophies:2600}),row(2,{you:true})],rank:2,total:2},{me,country:'',player:true})
- assert.equal(text(html),'Rank Player Trophies Country Wins 1 Ada_L LAN Champion 2,600 Italy 5 2 P2 You 998 5')
+ assert.equal(text(html),'Rank Player Trophies Country Wins 1 Ada_L Head to Head 2,600 Italy 5 2 P2 You 998 5')
  assert.match(html,/data-league="champion"|shield/)
 })
 test('someone below the list, or without a ranked win, is shown under it',()=>{
