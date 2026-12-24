@@ -63,7 +63,7 @@ codex plugin remove swarmbrawl@swarmbrawl
 agy plugin uninstall swarmbrawl
 ```
 
-Then delete the folder `~/.swarmbrawl`.
+Then delete the folder `~/.swarmbrawl`. If you connect this computer again later, first ask the game for a new key on the Progress page. Without that, conversations you go on with don't count for a week.
 
 ## Without the plugin
 

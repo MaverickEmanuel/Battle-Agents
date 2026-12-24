@@ -14,7 +14,8 @@ function redirect(res,to){
  res.end()
 }
 
-// Who may log in, from a list such as "ada, Grace" or "*" for everyone. Returns a function that says so for a GitHub name.
+// Who may log in, from a list such as "ada, Grace" or "*" for everyone. Returns a function that says so for a GitHub name,
+// and for '*' says whether everyone may.
 export function accessList(text=''){
  const names=text.split(',').map(x=>x.trim().toLowerCase()).filter(Boolean),wrong=names.find(x=>x!=='*'&&!/^[a-z0-9-]{1,39}$/.test(x))
  if(!names.length)throw Error('PLAYERS must say who can log in: GitHub names separated by commas, or * for everyone.')
@@ -53,6 +54,14 @@ export function createAccounts({store,url,github,allows,log}){
   for(let n=2;store.nameTaken(name);n++)name=base.slice(0,16-String(n).length)+n
   return name
  }
+ // Anyone can take a GitHub name that someone else gave up. On a list, a name belongs to whoever used it here first.
+ function welcome({id,login}){
+  if(allows('*'))return true
+  if(!allows(login))return false
+  const taken=store.loginTaken(login,id)
+  if(taken)log.error('GitHub login refused: '+login+' is on the list, but is another GitHub account than before')
+  return !taken
+ }
  function playerFor(user){
   const known=store.byGithub(user.id)
   if(known){
@@ -74,7 +83,7 @@ export function createAccounts({store,url,github,allows,log}){
   async finish(req,res,query){
    const [state,verifier,room]=cookie(req,'login').split('.'),code=query.get('code')
    const user=state&&verifier&&code&&same(query.get('state')??'',state)?await identify(code,verifier):null
-   const cookies=[loginCookie('',0)],refused=user&&!allows(user.login)
+   const cookies=[loginCookie('',0)],refused=user&&!welcome(user)
    if(user&&!refused){
     const token=secret()
     store.addSession(sha(token),playerFor(user),Date.now()+SESSION)

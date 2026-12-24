@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { readFileSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
@@ -234,6 +235,13 @@ test('connecting explains what is wrong, and keeps the connection that worked', 
   }
   assert.equal(readFileSync(file, 'utf8'), before)
   assert.equal(before, JSON.stringify([{ game: g.url, key: KEY }]))
+})
+
+test('without a home folder it says so, and leaves nothing where it was started', async t => {
+  const here = folder(t), args = [join(import.meta.dirname, 'connect.js'), 'http://127.0.0.1:9', KEY]
+  const { status, stderr } = spawnSync(process.execPath, args, { cwd: here, env: { PATH: process.env.PATH, HOME: '' }, encoding: 'utf8' })
+  assert.deepEqual([status, readdirSync(here)], [1, []])
+  assert.match(stderr, /no home folder/)
 })
 
 test('keeps the key to its owner, and writes and sends no names, paths or text', async t => {

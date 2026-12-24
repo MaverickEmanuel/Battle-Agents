@@ -41,7 +41,7 @@ test('the first start copies everything from save.json, and later ones never do 
   assert.deepEqual(u.progress.tools.claude,{tokens:0,prompts:500,days:['2026-12-01'],recent:{}})
   assert.deepEqual([u.progress.cpuWins,u.progress.lanWins],[30,1])
   assert.equal(db.player(B).name,'Friend')
-  assert.equal(db.byTracker('2'.repeat(32)),B)
+  assert.equal(db.byTracker('2'.repeat(32)).id,B)
   assert.equal(readFileSync(s.old,'utf8'),before)
   assert.equal(s.said.length,1)
   db.update(A,x=>{x.coins+=10})
@@ -90,10 +90,18 @@ test('a crash in the middle of copying leaves nothing behind, and the next start
 
 test('two players who somehow share a connection key both get in, and the first one keeps it',t=>{
   const s=box(t,{...v2,users:{[A]:{name:'One',tracker:KEY},[B]:{name:'Two',tracker:KEY}}}),db=s.open()
-  assert.equal(db.byTracker(KEY),A)
+  assert.equal(db.byTracker(KEY).id,A)
   assert.equal(db.player(B).name,'Two')
   assert.match(db.player(B).tracker,/^[a-f0-9]{32}$/)
   assert.notEqual(db.player(B).tracker,KEY)
+})
+
+test('one player can only claim so many logs, and keeps the ones they have',t=>{
+  const s=box(t,v2),db=s.open(),log=i=>i.toString(16).padStart(16,'0')
+  db.transaction(()=>{for(let i=0;i<KEEP.logs;i++)assert.equal(db.ownsLog(A,log(i),'pc'),true)})
+  assert.deepEqual([db.ownsLog(A,log(KEEP.logs),'pc'),db.ownsLog(A,log(0),'pc'),db.ownsLog(B,log(KEEP.logs),'pc')],[false,true,true])
+  db.dropLogs(A)
+  assert.equal(db.ownsLog(A,log(KEEP.logs),'pc'),true)
 })
 
 test('without a save.json there is a new host, who is still the host next time',t=>{

@@ -9,7 +9,11 @@ import { join } from 'node:path'
 const LOCK_FRESH_MS = 60_000
 export const newId = () => randomBytes(16).toString('hex')
 export const isId = x => typeof x === 'string' && /^[a-f0-9]{32}$/.test(x)
-export const home = () => process.env.SWARMBRAWL_HOME || join(homedir(), '.swarmbrawl')
+export function home() {
+  const own = process.env.SWARMBRAWL_HOME || homedir() && join(homedir(), '.swarmbrawl')
+  if (!own) throw new Error('This computer says you have no home folder. Set HOME, then try again.')
+  return own
+}
 
 export function writeJson(file, data) {
   mkdirSync(join(file, '..'), { recursive: true, mode: 0o700 })
@@ -24,10 +28,10 @@ const isObject = x => !!x && typeof x === 'object' && !Array.isArray(x)
 const isReport = r => typeof r?.tool === 'string' && /^\d{4}-\d\d-\d\d$/.test(r.day) && typeof r.night === 'boolean' &&
   count(r.prompts) && count(r.tokens) && /^[a-f0-9]{16}$/.test(r.log)
 
-// from, at, files: see usage.js. queue: reports the game hasn't confirmed. batch: set while the first `size` of them
+// at, files: see usage.js. queue: reports the game hasn't confirmed. batch: set while the first `size` of them
 // may have reached it. greeted: the game has heard from this computer.
-const isState = s => s?.version === 1 && time(s.from) && time(s.at) &&
-  isObject(s.files) && Object.values(s.files).every(file => count(file?.at)) &&
+const isState = s => s?.version === 1 && time(s.at) &&
+  isObject(s.files) && Object.values(s.files).every(file => count(file?.at) && time(file.from)) &&
   Array.isArray(s.queue) && s.queue.every(isReport) &&
   (s.batch === null || isId(s.batch?.id) && count(s.batch.size) && s.batch.size > 0 && s.batch.size <= s.queue.length)
 
@@ -79,7 +83,7 @@ export function openPosition(key) {
   const text = read(file)
   try { state = JSON.parse(text) } catch { /* handled as damaged */ }
   const fresh = !isState(state)
-  if (fresh) state = { version: 1, from: Date.now(), at: Date.now(), files: {}, queue: [], batch: null, greeted: false }
+  if (fresh) state = { version: 1, at: Date.now(), files: {}, queue: [], batch: null, greeted: false }
   const held = () => read(lock) === me
   return {
     state, fresh, damaged: fresh && !!text, computer: computerId(),

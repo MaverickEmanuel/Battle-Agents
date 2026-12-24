@@ -78,7 +78,7 @@ Install the plugin on each computer with the same account. The daily maximum is 
 
 ### Only people on a list can log in while we test (2026-12-24)
 
-The server reads GitHub names from the `PLAYERS` setting and turns everyone else away. A public game without that setting refuses to start, so a forgotten setting can't open the game to strangers.
+The server reads GitHub names from the `PLAYERS` setting and turns everyone else away. Their keys stop counting too. A name belongs to the first GitHub account that logs in with it, because GitHub lets anyone take a name that someone else gave up. A public game without that setting refuses to start, so a forgotten setting can't open the game to strangers.
 
 ### Country is optional and players choose it themselves (2026-12-24)
 
@@ -90,4 +90,4 @@ Players are developers, so they have an account. We ask GitHub for no permission
 
 ### One server and one SQLite file on Fly.io (2026-12-23)
 
-Live fights need one place that knows both picks. One small machine is enough for the first few hundred players and costs a few dollars a month at most. While we test, it sleeps when nobody has the page open.
+Live fights need one place that knows both picks. One small machine is enough for the first few hundred players and costs a few dollars a month at most. While we test, it sleeps when nobody has the page open and nobody is coding. Each reply in a coding tool wakes it for a few minutes. Even if it never sleeps, it costs about $4.40 a month.

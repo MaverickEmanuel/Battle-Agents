@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { DatabaseSync } from 'node:sqlite'
 import { DAY } from '../shared/days.js'
 import { hpOf } from '../shared/fight.js'
 import { cpuFor, worth } from '../shared/league.js'
@@ -8,8 +9,8 @@ import { clock, pick, start, TEAM } from './testkit.js'
 
 const SECOND = 1000, NOTHING = {win:0,lose:0}, PAID = {'first-ranked':1,'lan-champion':1}
 // Players with a page open, by name. Each gets the trophies, levels and so on it is given.
-async function players(t, all) {
-  const tick = clock(t), game = start(t), people = {}
+async function players(t, all, options) {
+  const tick = clock(t), game = start(t, options), people = {}
   for (const [i,[name,data]] of Object.entries(all).entries()) {
     const ask = i ? game.client('192.168.1.' + (i + 10)) : game.host
     await ask('name', {name})
@@ -155,15 +156,44 @@ test('someone whose page is gone is not put into a fight, and stops waiting', as
   Ada.page.close()
   assert.equal((await Bob.seek()).p.length, 1)
   await Bob('leave')
-  tick(MATCH.away * SECOND - SECOND)
-  assert.deepEqual([(await Ada('state')).game.solo,(await Ada('state')).game.p.length], [false,1])
-  tick(SECOND)
+  tick(MATCH.away * SECOND)
   assert.equal((await Ada('state')).game, undefined)
   await Ada.seek()
   tick(5 * SECOND)
   await Ada.listen('one')
   tick(5 * SECOND)
   assert.equal((await Ada('state')).game.solo, true)
+})
+
+test('a page that can only ask is there for as long as it asks', async t => {
+  const {Ada,Bob,tick} = await players(t, {Ada:{},Bob:{}})
+  Ada.page.close()
+  await Ada.seek()
+  for (let s = 0; s < MATCH.wait; s += 2) {
+    assert.equal((await Ada('state')).game.p.length, 1)
+    tick(2 * SECOND)
+  }
+  assert.equal((await Ada('state')).game.solo, true)
+  await Ada('leave')
+  await Ada.seek()
+  tick(6 * SECOND)
+  assert.equal((await Bob.seek()).p.length, 1)
+})
+
+test('a result that can\'t be saved is tried again, and holds up nobody else', async t => {
+  const {Ada,Bob,Cleo,tick,save} = await players(t, {Ada:{},Bob:{},Cleo:{trophies:2000}}, {log:{error() {}}}), db = new DatabaseSync(save)
+  await Ada.seek()
+  await Bob.seek()
+  await Cleo.seek()
+  db.exec("CREATE TRIGGER broken BEFORE INSERT ON results BEGIN SELECT raise(ABORT,'broken');END")
+  await Bob('leave', {}, 500)
+  tick(MATCH.wait * SECOND)
+  assert.equal((await Cleo('state')).game.solo, true)
+  assert.equal((await Ada('state')).me.trophies, 0)
+  db.exec('DROP TRIGGER broken')
+  db.close()
+  tick(SECOND)
+  assert.deepEqual([(await Ada('state')).me.trophies,(await Ada('state')).game.result.trophies], [worth(0,0).win,worth(0,0).win])
 })
 
 test('a restart ends a search, but not a fight', async t => {

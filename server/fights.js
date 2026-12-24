@@ -7,12 +7,14 @@ import {DAY} from '../shared/days.js'
 import {cpuFor,worth} from '../shared/league.js'
 import {levelOf} from '../shared/player.js'
 import {settle} from '../shared/rewards.js'
-import {MATCH} from '../shared/settings.js'
+import {COINS,MATCH} from '../shared/settings.js'
 import {hasAgent} from '../shared/unlocks.js'
 
 // Picks against another player have a time limit. It starts once both pages have shown the last round, or after SHOW
 // at the latest. LATE allows for a pick already on its way.
 const PICK=20000,SHOW=15000,LATE=1000
+// A page without an event stream asks every 2 seconds while it waits. One that asked this recently is still there.
+const ASKS=5000
 // A room or a finished fight that nobody comes back to for this long is left on their behalf. Against the computer there is
 // no clock, so there it is a day.
 const IDLE=3600000
@@ -22,6 +24,12 @@ const waiting=g=>g.p.length===1
 const running=g=>g?.p.length===2&&g.winner==null
 const idsOf=p=>p.team.map(a=>a.id)
 const levelsOf=(u,team)=>team.map(a=>levelOf(u,a))
+// Does all of them, also when one fails, and then reports the last failure.
+function each(list,fn){
+ let failed
+ for(const x of list)try{fn(x)}catch(e){failed=e}
+ if(failed)throw failed
+}
 // A search widens with every second.
 const reach=({since},now)=>Math.min(MATCH.widest,MATCH.window+MATCH.widen*(now-since)/1000)
 
@@ -60,7 +68,8 @@ export function createFights({store,listed,here,tell}){
     })
     return result
    })
-   store.addResult({at:now,keys:g.keys,winner:w,kind:g.kind,rounds:g.round,ended:g.ended,trophies:results.map(r=>r?.trophies??0)})
+   // Someone who starts a fight for nothing and leaves it, over and over, leaves no trace.
+   if(g.kind==='ranked'||!g.ended||g.round>=COINS.fullFight)store.addResult({at:now,keys:g.keys,winner:w,kind:g.kind,rounds:g.round,ended:g.ended,trophies:results.map(r=>r?.trophies??0)})
    store.dropFight(g.code)
    return results
   })
@@ -124,19 +133,20 @@ export function createFights({store,listed,here,tell}){
   const stake=computerLeft(id)?worth(u.trophies,u.trophies,{cpu:true}):{win:0,lose:0}
   begin({code,kind:'ranked',keys:[id,null],teams:[team,cpuTeam(null,u.progress.cpuWins,team)],levels:[levelsOf(u,team),team.map(()=>level)],difficulty,worth:[stake,null]})
  }
+ const present=({keys:[id],search})=>here(id)||Date.now()-search.asked<ASKS
  // Who else is looking, near enough for one of the two, with a page open, and not met too often today. The closest first,
  // then whoever has waited longest.
  function opponentFor(g){
   const now=Date.now(),gap=o=>Math.abs(o.search.trophies-g.search.trophies)
   return [...fights.values()]
-   .filter(o=>o.search&&o!==g&&here(o.keys[0])&&gap(o)<=Math.max(reach(o.search,now),reach(g.search,now)))
+   .filter(o=>o.search&&o!==g&&present(o)&&gap(o)<=Math.max(reach(o.search,now),reach(g.search,now)))
    .sort((a,b)=>gap(a)-gap(b)||a.search.since-b.search.since)
    .find(o=>metToday(g.keys[0],o.keys[0])<MATCH.sameFoeADay)
  }
  // Someone whose page is gone can't be put into a fight. A reload gets a few seconds.
  function look(g){
   const now=Date.now(),{search,keys:[id]}=g
-  if(!here(id)){
+  if(!present(g)){
    if(now-search.there>=MATCH.away*1000)leave(id)
    return
   }
@@ -190,7 +200,7 @@ export function createFights({store,listed,here,tell}){
    const g=active.get(id)
    if(g?.kind==='ranked'&&g.winner==null)return
    checkFree(id)
-   const now=Date.now(),mine={...newMatch([bring(id,b.team)]),code:newCode(),kind:'ranked',keys:[id],solo:false,search:{trophies:store.player(id).trophies,since:now,there:now}}
+   const now=Date.now(),mine={...newMatch([bring(id,b.team)]),code:newCode(),kind:'ranked',keys:[id],solo:false,search:{trophies:store.player(id).trophies,since:now,there:now,asked:here(id)?0:now}}
    const other=opponentFor(mine)
    if(other)return meet(other,mine,by)
    fights.set(mine.code,mine)
@@ -216,6 +226,7 @@ export function createFights({store,listed,here,tell}){
  function act(id,b){
   const g=active.get(id),by={id,tab:b.tab}
   if(g)g.touched=Date.now()
+  if(g?.search&&!here(id))g.search.asked=Date.now()
   if(running(g)&&!g.solo){
    const i=g.keys.indexOf(id)
    if(b.seen===g.code+':'+g.round&&!g.seen[i]){
@@ -229,16 +240,15 @@ export function createFights({store,listed,here,tell}){
  }
  // The clock also runs when nobody asks. Checking a fight again changes nothing.
  // A fight with a winner is only still here if saving the result failed.
- function tick(){
-  for(const g of fights.values()){
-   if(g.search)look(g)
-   else if(running(g)&&!g.solo)expire(g)
-   else if(g.winner!=null){finish(g,g.winner);tell(g.keys)}
-  }
- }
- function sweep(){
-  for(const [id,g] of active)if(!g.search&&Date.now()-g.touched>=(g.solo?DAY:IDLE))leave(id)
- }
+ const tick=()=>each(fights.values(),g=>{
+  if(g.search)look(g)
+  else if(running(g)&&!g.solo)expire(g)
+  else if(g.winner!=null){finish(g,g.winner);tell(g.keys)}
+ })
+ // A page that waits in a room asks for nothing, so its silence doesn't mean it is gone.
+ const sweep=()=>each(active,([id,g])=>{
+  if(!g.search&&Date.now()-g.touched>=(g.solo?DAY:IDLE)&&!(waiting(g)&&here(id)))leave(id)
+ })
  // Everything one player may see of a fight. Never the other side's pick, and never anyone's key.
  function gameFor(g,i){
   const {code,kind,solo,difficulty,ended,search}=g,view=viewFor(g,i)

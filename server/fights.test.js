@@ -104,7 +104,16 @@ test('a room nobody comes back to for an hour is left for them, and a fight with
   await host('join', {code,team:TEAM}, 400)
   tick(24 * HOUR + 60000)
   assert.equal((await guest('state')).game, undefined)
-  assert.deepEqual([won(saved),(await guest('history')).history.map(x => [x.kind,x.ended,x.won])], [{Host:0,Guest:0},[['practice','left',false]]])
+  assert.deepEqual([won(saved),(await guest('history')).history], [{Host:0,Guest:0},[]])
+})
+
+test('a room stays open for as long as its page does', async t => {
+  const tick = clock(t), {host} = start(t), page = await host.listen('one'), {code} = (await host('create', {team:TEAM})).game
+  tick(5 * HOUR)
+  assert.equal((await host('state')).game.code, code)
+  page.close()
+  tick(HOUR + 60000)
+  assert.equal((await host('state')).game, undefined)
 })
 
 test('a room that is joined just before its hour is up becomes a fight like any other', async t => {
