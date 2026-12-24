@@ -1,16 +1,19 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>SwarmBrawl</title><link rel=stylesheet href="/style.css">
 <header><div class="wrap row"><a class="brand" href="#" aria-label="SwarmBrawl home"><strong><svg width="42" height="36" viewBox="0 0 14 12" fill="#ffda54"><path d="M2 1h2v2H2zm8 0h2v2h-2zM2 5h2V3h6v2h2v2h2v4h-2V9h-2v2H4V9H2v2H0V7h2z"/><path fill="#1e243a" d="M4 6h2v2H4zm4 0h2v2H8z"/></svg><span>Swarm<em>Brawl</em></span></strong></a><nav><a href="#arena">Arena</a><a href="#agents">Agents</a><a href="#leagues">Leagues</a><a href="#progress">Progress</a></nav><div id=purse class=purse hidden></div><a id=login href="/login" hidden>Log in<span> with GitHub</span></a></div></header>
 <div id=home hidden>
-<div class=hero><div class=hero-text><h1>Swarm<em>Brawl</em></h1><p>Your coding agents earn the fighters. You win the league.</p><div class=hero-go></div><p class=hero-note></p></div><div class=scene><canvas></canvas></div></div>
-<div class="wrap pitch">
-<h2 class=how>How to play</h2>
-<ol class=steps></ol>
-<div class="row pitch-title"><h2>Six leagues to climb</h2><a href="#leagues">See the leagues and the leaderboard ▸</a></div>
-<ol class=small-road></ol>
-<div class="row pitch-title"><h2>18 agents, three families</h2><a href="#agents">See every agent and what it needs ▸</a></div>
-<div class=families></div>
-<div class=note><p><b>Your prompts stay private.</b> A small plugin counts on your own computer. It sends how much you used which tool on which day, and codes that stop anything from counting twice. Never a prompt, a file or your code. <a href="#connect">See all that is sent ▸</a></p></div>
-<div class=pitch-end></div>
+<section class=hero aria-label=SwarmBrawl>
+<div class=hero-text><h1><span class=sr>SwarmBrawl</span><canvas class=title-art aria-hidden=true></canvas></h1><p class=tagline>Your coding agents earn the fighters. You win the league.</p><div class=hero-go></div><p class=hero-note></p></div>
+<div class=crowd aria-hidden=true></div>
+<div class="scene duel" aria-hidden=true></div>
+<canvas class=air aria-hidden=true></canvas>
+</section>
+<div class=earth>
+<div class=depths aria-hidden=true></div>
+<section class="wrap how-part"><h2 class="how bare">How to play</h2><ol class=steps></ol></section>
+<section class=wrap><div class="heading bare"><h2>Six leagues to climb</h2><a href="#leagues">See the leagues and the leaderboard ▸</a></div><ol class=stairs></ol></section>
+<section class=wrap><div class="heading bare"><h2>18 agents, three families</h2><a href="#agents">See every agent and what it needs ▸</a></div><div class=homes></div></section>
+<section class="wrap safe"><div class=note><p><b>Your prompts stay private.</b> A small plugin counts on your own computer. It sends how much you used which tool on which day, and codes that stop anything from counting twice. Never a prompt, a file or your code. <a href="#connect">See all that is sent ▸</a></p></div></section>
+<section class=vault><h2>Your first team is waiting</h2><p class=first-team></p><div class=vault-go></div><div class=starters aria-hidden=true></div><p class=source><a href="https://github.com/MaverickEmanuel/Battle-Agents">Source on GitHub</a></p></section>
 </div>
 </div>
 <main class=wrap>
