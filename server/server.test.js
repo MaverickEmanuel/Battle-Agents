@@ -17,7 +17,7 @@ test('the first start picks up save.json, and the player on this computer is its
   const game = await launch(t, { SAVE:save })
   assert.equal(await (await fetch(game.url + '/health')).text(), 'battle-agents-v2')
   const {me,local} = await ask(game, {act:'state'})
-  assert.deepEqual([me.name,me.score,local], ['Maker',420,true])
+  assert.deepEqual([me.name,me.coins,local], ['Maker',420,true])
   assert.equal(readFileSync(join(dir, 'save.json'), 'utf8'), old)
 })
 

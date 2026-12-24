@@ -6,6 +6,7 @@ import {join} from 'node:path'
 import {loadSave} from './save.js'
 import {hasAgent,owned} from '../shared/unlocks.js'
 import {STARTERS} from '../shared/agents.js'
+import {COINS} from '../shared/settings.js'
 
 const A='a'.repeat(32),B='b'.repeat(32),C='c'.repeat(32),KEY='1'.repeat(32)
 const old={host:A,users:{
@@ -22,7 +23,7 @@ function box(t,content){
 test('an old save keeps the player and drops the old fighters',t=>{
   const s=box(t,old),db=s.load(),u=db.users[A]
   assert.equal(db.host,A)
-  assert.deepEqual([u.name,u.score,u.wins,u.count,u.streak,u.bestStreak,u.tracker],['Maker',420,31,512,3,9,KEY])
+  assert.deepEqual([u.name,u.coins,u.trophies,u.wins,u.progress.cpuWins,u.streak,u.bestStreak,u.tracker],['Maker',420,0,0,31,3,9,KEY])
   assert.deepEqual([u.unlocked,'recentCatches' in u],[{},false])
   assert.deepEqual(owned(u).sort(),[...STARTERS].sort())
   assert(!hasAgent(u,0)&&!hasAgent(u,7))
@@ -44,7 +45,7 @@ test('an empty save and a partly filled one both give a playable game',t=>{
   assert.match(box(t,{}).load().host,/^[a-f0-9]{32}$/)
   const db=box(t,{host:A,users:{[A]:{name:'x y',score:'9',wins:-4,streak:2.5,count:7,tracker:'nope'},[B]:null,[C]:{name:'Only'},junk:{name:'Bad'}}}).load()
   const u=db.users[A]
-  assert.deepEqual([u.name,u.score,u.wins,u.streak,u.count],['Scoutaaaa',0,0,0,7])
+  assert.deepEqual([u.name,u.coins,u.wins,u.streak],['Scoutaaaa',0,0,0])
   assert.match(u.tracker,/^[a-f0-9]{32}$/)
   assert.deepEqual(Object.keys(db.users),[A,C])
   assert.equal(db.users[C].name,'Only')
@@ -52,25 +53,20 @@ test('an empty save and a partly filled one both give a playable game',t=>{
 
 test('a damaged version 2 profile is repaired without losing the rest',t=>{
   const s=box(t,{version:2,host:A,trackedAt:'soon',users:{[A]:{name:'Maker',score:5,tracker:KEY,title:'centurion',earned:{'claude-25m':7,'made-up':1,'codex-25m':'x'},
-    progress:{tools:{claude:{tokens:9,days:['2026-12-01','2026-12-01','junk',4]},codex:7},gauntlet:null,cleared:{rival:['Ship','Fire']},cpuWins:2}}}})
+    progress:{tools:{claude:{tokens:9,prompts:4,days:['2026-12-01','2026-12-01','junk',4]},codex:7},gauntlet:null,cleared:{rival:['Ship','Fire']},cpuWins:2}}}})
   const db=s.load(),u=db.users[A]
   assert.equal(db.trackedAt,undefined)
   assert.deepEqual(u.earned,{'claude-25m':7})
   assert.equal(u.title,'')
-  assert.deepEqual(u.progress.tools.claude,{tokens:9,prompts:0,days:['2026-12-01'],recent:{}})
+  assert.deepEqual(u.progress.tools.claude,{tokens:0,prompts:4,days:['2026-12-01'],recent:{}})
   assert.deepEqual(u.progress.tools.codex,{tokens:0,prompts:0,days:[],recent:{}})
   assert.deepEqual(u.progress.cleared,{spar:[],rival:['Ship'],boss:[]})
   assert.deepEqual(s.files(),['save.json'])
 })
 
-test('saves from before tracker batches still load, and bad entries are dropped',t=>{
-  const user={name:'Maker',score:5,tracker:KEY},load=batches=>box(t,{version:2,host:A,users:{[A]:{...user,batches}}}).load().users[A]
-  assert.deepEqual(load(undefined).batches,{})
-  assert.deepEqual([load(undefined).score,load(undefined).tracker],[5,KEY])
-  for(const junk of [null,7,'x',[A],{[A]:7,nope:B}])assert.deepEqual(load(junk).batches,{})
-  assert.deepEqual(load({[A]:B,[C]:'short'}).batches,{[A]:B})
-  const many=Object.fromEntries(Array.from({length:30},(_,i)=>[String(i).padStart(32,'a'),B]))
-  assert.deepEqual(Object.keys(load(many).batches),Object.keys(many).slice(-20))
+test('an old score becomes coins, up to a limit',t=>{
+  const coins=score=>box(t,{version:2,host:A,users:{[A]:{name:'Maker',score,tracker:KEY}}}).load().users[A].coins
+  assert.deepEqual([0,730,COINS.oldScore,99999].map(coins),[0,730,1000,1000])
 })
 
 test('unreadable and newer saves are refused and left alone',t=>{
@@ -86,5 +82,5 @@ test('having seen the tutorial is remembered, and saves from before it start as 
   const s=box(t,{version:2,host:A,users:{[A]:{name:'Maker',score:5,wins:2,tracker:KEY},[B]:{name:'Friend',tutored:true},[C]:{name:'Odd',tutored:'yes'}}})
   const db=s.load()
   assert.deepEqual([A,B,C].map(k=>db.users[k].tutored),[false,true,false])
-  assert.deepEqual([db.users[A].score,db.users[A].wins],[5,2])
+  assert.deepEqual([db.users[A].coins,db.users[A].progress.cpuWins],[5,2])
 })

@@ -48,7 +48,7 @@ export function createAccounts({store,url,github,log}){
   const known=store.byGithub(user.id)
   if(known)return known
   const key=id()
-  store.addPlayer(key,{...newUser(key),name:freeName(user.login),named:false},user.id)
+  store.addPlayer(key,{...newUser(key),name:freeName(user.login),named:false},user)
   return key
  }
  return {

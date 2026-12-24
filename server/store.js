@@ -1,19 +1,32 @@
-// Everything that is kept: players, sessions, unfinished fights and a few settings. The only file that touches SQLite.
+// Everything that is kept: players, sessions, unfinished fights, results, which computer counts a log, and a few settings.
+// The only file that touches SQLite.
 import {closeSync,existsSync,openSync,readSync,statSync} from 'node:fs'
 import {dirname,join} from 'node:path'
 import {DatabaseSync} from 'node:sqlite'
+import {DAY} from '../shared/days.js'
+import {newTools} from '../shared/player.js'
+import {KEEP,USAGE} from '../shared/settings.js'
 import {id,loadSave,newUser} from './save.js'
 
-const SCHEMA=1
+const SCHEMA=2
 const TABLES=`
 CREATE TABLE players(
- id TEXT PRIMARY KEY, github INTEGER UNIQUE, name TEXT NOT NULL, title TEXT NOT NULL, tracker TEXT UNIQUE NOT NULL,
- score INTEGER NOT NULL, wins INTEGER NOT NULL, data TEXT NOT NULL, created INTEGER NOT NULL);
+ id TEXT PRIMARY KEY, github INTEGER UNIQUE, login TEXT, name TEXT NOT NULL, title TEXT NOT NULL, country TEXT NOT NULL,
+ tracker TEXT UNIQUE NOT NULL, trophies INTEGER NOT NULL, wins INTEGER NOT NULL, created INTEGER NOT NULL, data TEXT NOT NULL);
 CREATE UNIQUE INDEX account_names ON players(name COLLATE NOCASE) WHERE github IS NOT NULL;
-CREATE INDEX leaderboard ON players(score DESC) WHERE wins>0;
+CREATE INDEX leaderboard ON players(trophies DESC) WHERE wins>0;
+CREATE INDEX country_board ON players(country,trophies DESC) WHERE wins>0;
 CREATE TABLE sessions(hash TEXT PRIMARY KEY, player TEXT NOT NULL REFERENCES players(id), expires INTEGER NOT NULL);
 CREATE INDEX session_expiry ON sessions(expires);
 CREATE TABLE fights(code TEXT PRIMARY KEY, state TEXT NOT NULL);
+CREATE TABLE results(
+ at INTEGER NOT NULL, a TEXT NOT NULL, b TEXT, winner INTEGER NOT NULL, kind TEXT NOT NULL, rounds INTEGER NOT NULL, ended TEXT,
+ trophies_a INTEGER NOT NULL, trophies_b INTEGER NOT NULL);
+CREATE INDEX results_a ON results(a,at);
+CREATE INDEX results_b ON results(b,at);
+CREATE INDEX result_age ON results(at);
+CREATE TABLE logs(player TEXT NOT NULL, log TEXT NOT NULL, sender TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(player,log)) WITHOUT ROWID;
+CREATE INDEX log_age ON logs(at);
 CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 PRAGMA user_version=${SCHEMA};`
 
@@ -29,10 +42,20 @@ function inspect(file){
  const db=new DatabaseSync(file,{readOnly:true})
  const {user_version}=db.prepare('PRAGMA user_version').get()
  db.close()
+ if(user_version&&user_version<SCHEMA)throw Error(file+' is from an early test version of SwarmBrawl. It has not been changed. Move it away and start again.')
  if(user_version>SCHEMA)throw Error(file+' is from a newer version of SwarmBrawl. It has not been changed.')
 }
-const toUser=row=>row&&{...JSON.parse(row.data),name:row.name,title:row.title,tracker:row.tracker,score:row.score,wins:row.wins}
-const toRow=({name,title,tracker,score,wins,...data})=>[name,title,tracker,score,wins,JSON.stringify(data)]
+function toUser(row){
+ if(!row)return
+ const {data,...columns}=row,user={...JSON.parse(data),...columns}
+ // A coding tool that was added after this player was last saved starts at nothing.
+ user.progress.tools={...newTools(),...user.progress.tools}
+ return user
+}
+function toRow({name,title,country,tracker,trophies,wins,...data}){
+ delete data.created
+ return [name,title,country,tracker,trophies,wins,JSON.stringify(data)]
+}
 
 export function openStore(file,{local=false,log=console.log,patience=5000}={}){
  inspect(file)
@@ -59,19 +82,40 @@ export function openStore(file,{local=false,log=console.log,patience=5000}={}){
   }
  }
  if(!db.prepare('PRAGMA user_version').get().user_version)transaction(()=>db.exec(TABLES))
+ // The same question about everyone, or about one country. Whoever has won a ranked fight is on the board.
+ function onBoard(write){
+  const all=db.prepare(write('wins>0')),one=db.prepare(write('wins>0 AND country=?'))
+  return (country,...rest)=>country?one.all(country,...rest):all.all(...rest)
+ }
  const sql={
-  player:db.prepare('SELECT name,title,tracker,score,wins,data FROM players WHERE id=?'),
-  add:db.prepare('INSERT INTO players(id,github,created,name,title,tracker,score,wins,data) VALUES(?,?,?,?,?,?,?,?,?)'),
-  update:db.prepare('UPDATE players SET name=?,title=?,tracker=?,score=?,wins=?,data=? WHERE id=?'),
+  player:db.prepare('SELECT name,title,country,tracker,trophies,wins,created,data FROM players WHERE id=?'),
+  add:db.prepare('INSERT INTO players(id,github,login,created,name,title,country,tracker,trophies,wins,data) VALUES(?,?,?,?,?,?,?,?,?,?,?)'),
+  update:db.prepare('UPDATE players SET name=?,title=?,country=?,tracker=?,trophies=?,wins=?,data=? WHERE id=?'),
+  login:db.prepare('UPDATE players SET login=? WHERE id=?'),
   github:db.prepare('SELECT id FROM players WHERE github=?'),
   named:db.prepare('SELECT 1 FROM players WHERE github IS NOT NULL AND name=? COLLATE NOCASE AND id IS NOT ?'),
   addSession:db.prepare('INSERT INTO sessions VALUES(?,?,?)'),
   session:db.prepare('SELECT player FROM sessions WHERE hash=? AND expires>?'),
   dropSession:db.prepare('DELETE FROM sessions WHERE hash=?'),
   forgetSessions:db.prepare('DELETE FROM sessions WHERE expires<=?'),
+  loggedIn:db.prepare('SELECT DISTINCT player,login FROM sessions JOIN players ON players.id=player'),
+  endSessions:db.prepare('DELETE FROM sessions WHERE player=?'),
   tracker:db.prepare('SELECT id FROM players WHERE tracker=?'),
-  board:db.prepare('SELECT name,wins,score,title FROM players WHERE wins>0 ORDER BY score DESC,rowid LIMIT 50'),
-  rank:db.prepare('SELECT 1+(SELECT count(*) FROM players WHERE wins>0 AND (score>me.score OR score=me.score AND rowid<me.rowid)) place FROM players me WHERE id=? AND wins>0'),
+  board:onBoard(where=>'SELECT id,name,title,country,trophies,wins FROM players WHERE '+where+' ORDER BY trophies DESC,rowid LIMIT ?'),
+  ahead:onBoard(where=>'SELECT count(*) n FROM players WHERE '+where+' AND trophies>?'),
+  total:onBoard(where=>'SELECT count(*) n FROM players WHERE '+where),
+  addResult:db.prepare('INSERT INTO results(at,a,b,winner,kind,rounds,ended,trophies_a,trophies_b) VALUES(?,?,?,?,?,?,?,?,?)'),
+  history:db.prepare(`SELECT at,kind,side,winner,r.trophies,rounds,ended,foe,f.name,f.title,f.country,f.trophies foeTrophies FROM (
+   SELECT * FROM (SELECT rowid n,at,kind,0 side,winner,trophies_a trophies,rounds,ended,b foe FROM results WHERE a=?1 ORDER BY at DESC,rowid DESC LIMIT ?2)
+   UNION ALL SELECT * FROM (SELECT rowid n,at,kind,1 side,winner,trophies_b trophies,rounds,ended,a foe FROM results WHERE b=?1 ORDER BY at DESC,rowid DESC LIMIT ?2)
+  ) r LEFT JOIN players f ON f.id=foe ORDER BY at DESC,n DESC LIMIT ?2`),
+  met:db.prepare(`SELECT (SELECT count(*) FROM results WHERE a=?1 AND at>=?3 AND b=?2 AND kind='ranked')
+   +(SELECT count(*) FROM results WHERE a=?2 AND at>=?3 AND b=?1 AND kind='ranked') n`),
+  metComputer:db.prepare("SELECT count(*) n FROM results WHERE a=? AND at>=? AND b IS NULL AND kind='ranked'"),
+  forgetResults:db.prepare('DELETE FROM results WHERE at<?'),
+  claimLog:db.prepare('INSERT INTO logs VALUES(?,?,?,?) ON CONFLICT(player,log) DO UPDATE SET at=excluded.at WHERE sender=excluded.sender RETURNING 1 mine'),
+  dropLogs:db.prepare('DELETE FROM logs WHERE player=?'),
+  forgetLogs:db.prepare('DELETE FROM logs WHERE at<?'),
   saveFight:db.prepare('INSERT INTO fights VALUES(?,?) ON CONFLICT(code) DO UPDATE SET state=excluded.state'),
   dropFight:db.prepare('DELETE FROM fights WHERE code=?'),
   fights:db.prepare('SELECT state FROM fights ORDER BY rowid'),
@@ -81,8 +125,8 @@ export function openStore(file,{local=false,log=console.log,patience=5000}={}){
  const meta=key=>sql.meta.get(key)?.value
  const setMeta=(key,value)=>{sql.setMeta.run(key,String(value))}
  const player=key=>toUser(sql.player.get(key))
- function addPlayer(key,user=newUser(key),github=null){
-  sql.add.run(key,github,Date.now(),...toRow(user))
+ function addPlayer(key,user=newUser(key),{id:github=null,login=null}={}){
+  sql.add.run(key,github,login,Date.now(),...toRow(user))
  }
  function update(key,fn){
   const user=player(key)
@@ -114,8 +158,29 @@ export function openStore(file,{local=false,log=console.log,patience=5000}={}){
   db.close()
   lock.close()
  }
- const forgetSessions=()=>{sql.forgetSessions.run(Date.now())}
- forgetSessions()
+ function forget(){
+  const now=Date.now()
+  sql.forgetSessions.run(now)
+  sql.forgetResults.run(now-KEEP.results*DAY)
+  // From then on another computer may count that log.
+  sql.forgetLogs.run(now-USAGE.logFree*DAY)
+ }
+ // Equal trophies share a rank.
+ function board(country,key){
+  const list=sql.board(country,KEEP.board),me=key&&player(key)
+  let rank=0
+  return {
+   board:list.map(({id,...row},i)=>{
+    if(row.trophies!==list[i-1]?.trophies)rank=i+1
+    return {...row,rank,...(id===key&&{you:true})}
+   }),
+   rank:me?.wins&&(!country||country===me.country)?1+sql.ahead(country,me.trophies)[0].n:null,
+   total:sql.total(country)[0].n
+  }
+ }
+ const history=key=>sql.history.all(key,KEEP.history).map(({side,winner,foe,name,title,country,foeTrophies,...row})=>(
+  {...row,won:winner===2?null:winner===side,foe:foe&&{name,title,country,trophies:foeTrophies}}))
+ forget()
  if(local&&!meta('host')){
   let from
   try{from=transaction(firstStart)}catch(e){close();throw e}
@@ -131,9 +196,17 @@ export function openStore(file,{local=false,log=console.log,patience=5000}={}){
   addSession(hash,key,expires){sql.addSession.run(hash,key,expires)},
   playerIn:hash=>sql.session.get(hash,Date.now())?.player,
   dropSession(hash){sql.dropSession.run(hash)},
-  forgetSessions,
-  board:()=>sql.board.all(),
-  rank:key=>sql.rank.get(key)?.place??null,
+  setLogin(key,login){sql.login.run(login,key)},
+  // Ends the sessions of every player whose login doesn't pass.
+  keepSessions(ok){for(const {player,login} of sql.loggedIn.all())if(!ok(login))sql.endSessions.run(player)},
+  forget,board,history,
+  // keys and trophies are for both sides, and winner is a side, or 2 for a draw.
+  addResult({at,keys:[a,b],winner,kind,rounds,ended=null,trophies}){sql.addResult.run(at,a,b,winner,kind,rounds,ended,...trophies)},
+  // Ranked fights since then between two players, or between one and the computer.
+  met:(a,b,since)=>(b?sql.met.get(a,b,since):sql.metComputer.get(a,since)).n,
+  // Whether it is this computer that counts a log: the first one to report it does.
+  ownsLog:(key,log,sender)=>!!sql.claimLog.get(key,log,sender,Date.now()),
+  dropLogs(key){sql.dropLogs.run(key)},
   saveFight(fight){sql.saveFight.run(fight.code,JSON.stringify(fight))},
   dropFight(code){sql.dropFight.run(code)},
   fights:()=>sql.fights.all().map(x=>JSON.parse(x.state)),

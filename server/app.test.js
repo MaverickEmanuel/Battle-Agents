@@ -25,7 +25,7 @@ test('solo: the CPU commits first and in secret, and a win counts once', async t
   }
   // Which side wins depends on the CPU's picks, so check both ways of counting.
   const {me} = await host('state'), won = game.winner === 0
-  assert.deepEqual([me.score,me.streak,me.progress.cpuWins], won ? [10,1,1] : [0,0,0])
+  assert.deepEqual([me.streak,me.progress.cpuWins], won ? [1,1] : [0,0])
   if (won) assert.deepEqual(me.progress.cleared.spar,['Debug','Focus','Ship'])
   await host('pick',pick(game,1),400)
   const next = (await host('rematch',{team:TEAM})).game
@@ -84,11 +84,10 @@ test('Wi-Fi: guest tracking, secret picks and a leaderboard that is saved', asyn
   // Quick always beats shield, so the host wins.
   assert.equal(theirs.winner,1)
   await guest('leave')
-  const {me:winner} = await host('leave'), {board,rank} = await host('board')
-  assert.deepEqual([board[0].name,board[0].score],['Host',30])
-  assert.equal(rank,null)
+  const {me:winner} = await host('leave'), board = await host('board')
+  assert.deepEqual(board,{board:[],rank:null,total:0})
   assert(winner.earned['lan-champion'])
-  assert.equal(saved().users.find(u => u.name === 'Host').score,30)
+  assert.equal(saved().users.find(u => u.name === 'Host').progress.lanWins,1)
   await guest('join',{code,team:TEAM},400)
 })
 
@@ -106,7 +105,7 @@ test('a batch that is sent again counts once, and older trackers keep working', 
   await send({from:laptop,batch:two})
   await send({from,batch:one})
   assert.equal(await prompts(),2)
-  assert.deepEqual(saved().users.find(u=>u.tracker===token).batches,{[from]:one,[laptop]:two})
+  assert.deepEqual(Object.entries(saved().users.find(u=>u.tracker===token).computers).map(([k,c])=>[k,c.batch]),[[from,one],[laptop,two]])
   await send({from,batch:two})
   assert.equal(await prompts(),3)
   // A rejected batch isn't remembered as counted.

@@ -11,8 +11,6 @@ import {hasAgent} from '../shared/unlocks.js'
 const PICK=20000,SHOW=15000,LATE=1000
 // A fight or room that nobody comes back to for this long is left on their behalf.
 const IDLE=3600000
-// Online, a fight someone leaves before this many rounds earns nothing. Otherwise two accounts could trade wins in seconds.
-const SHORT=3
 export const check=(ok,msg,status=400)=>{if(!ok)throw Object.assign(Error(msg),{status})}
 const level=(d,other)=>typeof d==='string'&&isLevel(d)?d:other
 const waiting=g=>g.p.length===1
@@ -39,17 +37,13 @@ export function createFights({store,listed,here,tell}){
   g.touched=Date.now()
   store.saveFight(g)
  }
- const pointsFor=g=>g.solo?10:!listed&&g.ended&&g.log.length<SHORT?0:30
  function finish(g,w){
   g.winner=w
   const now=Date.now()
   g.results=store.transaction(()=>{
    const results=g.keys.map((k,s)=>{
     let result=null
-    if(k)store.update(k,u=>{
-     if(s===w)u.score+=pointsFor(g)
-     result=settle(u,{kind:g.kind,difficulty:g.difficulty,cpu:g.solo,won:w===2?null:s===w,rounds:g.round,ended:g.ended,foes:g.p[1-s].team.map(a=>a.id),knockouts:knockoutsBy(g,s)},now)
-    })
+    if(k)store.update(k,u=>{result=settle(u,{kind:g.kind,difficulty:g.difficulty,cpu:g.solo,won:w===2?null:s===w,rounds:g.round,ended:g.ended,foes:g.p[1-s].team.map(a=>a.id),knockouts:knockoutsBy(g,s)},now)})
     return result
    })
    store.dropFight(g.code)
@@ -201,7 +195,7 @@ export function createFights({store,listed,here,tell}){
  // Everything one player may see of a fight. Never the other side's pick, and never anyone's key.
  function gameFor(g,i){
   const view=viewFor(g,i)
-  return {...view,code:g.code,kind:g.kind,solo:g.solo,difficulty:g.difficulty,ended:g.ended,result:g.results?.[i],points:pointsFor(g),
+  return {...view,code:g.code,kind:g.kind,solo:g.solo,difficulty:g.difficulty,ended:g.ended,result:g.results?.[i],
    p:view.p.map((p,s)=>{const k=g.keys[i?1-s:s],{name,title}=k?store.player(k):{name:'CPU',title:''};return {...p,name,title}})}
  }
  function view(id){

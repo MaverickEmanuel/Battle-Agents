@@ -1,8 +1,10 @@
 // The game over HTTP: pages and art, who is asking, and what they get back. It opens no port: server.js does that.
 import fs from 'node:fs'
 import {extname,join,resolve} from 'node:path'
+import {COUNTRIES} from '../shared/countries.js'
 import {validReport} from '../shared/harnesses.js'
 import {recordReport} from '../shared/rewards.js'
+import {KEEP} from '../shared/settings.js'
 import {createAccounts} from './accounts.js'
 import {check,createFights} from './fights.js'
 import {createLimiter,networkOf} from './limits.js'
@@ -61,7 +63,7 @@ export function createApp({save,url,github,ipHeader,log=console}){
  const addressOf=req=>networkOf(ipHeader&&req.headers[ipHeader.toLowerCase()]||req.socket.remoteAddress)
  every(1000,fights.tick)
  every(60000,fights.sweep)
- every(60000,store.forgetSessions)
+ every(60000,store.forget)
  every(1000,live.beat)
 
  // Online only a session counts: behind a proxy, everyone's requests can come from this same computer.
@@ -78,13 +80,9 @@ export function createApp({save,url,github,ipHeader,log=console}){
   store.addPlayer(key)
   return key
  }
- function leaderboard(key){
-  const board=store.board(),rank=key&&store.rank(key)
-  if(!online&&(!rank||rank>board.length)){
-   const {name,wins,score,title}=store.player(key)
-   board.push({name,wins,score,title})
-  }
-  return {board,rank}
+ function leaderboard({country=''},key){
+  check(country===''||COUNTRIES.includes(country),'Unknown country')
+  return store.board(country,key)
  }
  function rename(key,b,by){
   limit(renaming,key)
@@ -99,7 +97,7 @@ export function createApp({save,url,github,ipHeader,log=console}){
  }
  function play(key,b){
   const by={id:key,tab:b.tab}
-  if(b.act==='board')return leaderboard(key)
+  if(b.act==='board')return leaderboard(b,key)
   if(b.act==='name')rename(key,b,by)
   // The tutorial fight runs in the browser. All the server keeps is that this player has had it.
   if(b.act==='tutored'){
@@ -110,7 +108,7 @@ export function createApp({save,url,github,ipHeader,log=console}){
   return {...(online&&{online}),url,me:store.player(key),local:key===store.host,...fights.view(key)}
  }
  function visit(b){
-  if(b.act==='board')return leaderboard(null)
+  if(b.act==='board')return leaderboard(b)
   check(b.act==='state','Log in to do that',401)
   return {online,signedOut:true,url}
  }
@@ -125,12 +123,12 @@ export function createApp({save,url,github,ipHeader,log=console}){
   // Newer trackers name themselves and each batch. A batch we already counted is only confirmed, and
   // one without reports is the tracker asking whether we can tell.
   const named=isId(b.from)&&isId(b.batch)
-  if(named&&(!b.reports||store.player(key).batches[b.from]===b.batch))return {earned:[]}
+  if(named&&(!b.reports||store.player(key).computers[b.from]?.batch===b.batch))return {earned:[]}
   check(Array.isArray(b.reports)&&b.reports.length&&b.reports.length<=20&&b.reports.every(validReport),'Update SwarmBrawl on this computer, then start the tracker again')
   let earned
   store.update(key,u=>{
    earned=b.reports.flatMap(r=>recordReport(u,r,Date.now())?.badges??[])
-   if(named)u.batches=Object.fromEntries([...Object.entries(u.batches).filter(([k])=>k!==b.from),[b.from,b.batch]].slice(-20))
+   if(named)u.computers=Object.fromEntries([...Object.entries(u.computers).filter(([k])=>k!==b.from),[b.from,{os:'',at:Date.now(),batch:b.batch}]].slice(-KEEP.computers))
   })
   live.nudge([key])
   return {earned}
