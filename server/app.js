@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import {extname,join,resolve} from 'node:path'
 import {COUNTRIES} from '../shared/countries.js'
 import {validReport} from '../shared/harnesses.js'
-import {recordReport} from '../shared/rewards.js'
+import {isOpen,recordReport} from '../shared/rewards.js'
 import {KEEP} from '../shared/settings.js'
 import {createAccounts} from './accounts.js'
 import {check,createFights} from './fights.js'
@@ -11,6 +11,9 @@ import {createLimiter,networkOf} from './limits.js'
 import {createLive} from './live.js'
 import {id,isId,validName} from './save.js'
 import {openStore} from './store.js'
+// What the plugin can send for the operating system.
+const SYSTEMS=['darwin','linux','win32']
+const OUTDATED='Update SwarmBrawl on this computer. The Connect page of the game shows how.'
 const root=resolve(import.meta.dirname,'..')
 const types={'.js':'text/javascript','.css':'text/css','.ttf':'font/ttf','.html':'text/html; charset=utf-8'}
 // The fighters' art is the one thing served from assets/, and only these three folders of it.
@@ -100,6 +103,7 @@ export function createApp({save,url,github,ipHeader,log=console}){
   if(b.act==='board')return leaderboard(b,key)
   if(b.act==='history')return {history:store.history(key)}
   if(b.act==='name')rename(key,b,by)
+  if(b.act==='newkey')newKey(key,by)
   // The tutorial fight runs in the browser. All the server keeps is that this player has had it.
   if(b.act==='tutored'){
    store.update(key,u=>{u.tutored=true})
@@ -118,21 +122,33 @@ export function createApp({save,url,github,ipHeader,log=console}){
   accounts.logout(req,res)
   return visit({act:'state'})
  }
- function track(b){
-  const key=isId(b.token)&&store.byTracker(b.token)
-  check(key&&key!==store.host,'Invalid tracker')
-  // Newer trackers name themselves and each batch. A batch we already counted is only confirmed, and
-  // one without reports is the tracker asking whether we can tell.
-  const named=isId(b.from)&&isId(b.batch)
-  if(named&&(!b.reports||store.player(key).computers[b.from]?.batch===b.batch))return {earned:[]}
-  check(Array.isArray(b.reports)&&b.reports.length&&b.reports.length<=20&&b.reports.every(validReport),'Update SwarmBrawl on this computer, then start the tracker again')
-  let earned
-  store.update(key,u=>{
-   earned=b.reports.flatMap(r=>recordReport(u,r,Date.now())?.badges??[])
-   if(named)u.computers=Object.fromEntries([...Object.entries(u.computers).filter(([k])=>k!==b.from),[b.from,{os:'',at:Date.now(),batch:b.batch}]].slice(-KEEP.computers))
+ // Whatever still has the old key can't report any more. The logs are free for whichever computer connects next.
+ function newKey(key,by){
+  limit(renaming,key)
+  store.transaction(()=>{
+   store.update(key,u=>{u.tracker=id();u.computers={}})
+   store.dropLogs(key)
   })
+  live.nudge([key],by)
+ }
+ // What the plugin on one of a player's computers says. from: that computer. batch: the name of these reports, so when the
+ // answer got lost they can be sent again and still count once. Without reports it asks whether a batch was counted.
+ function track({token,from,os,hello,batch,reports}){
+  const key=isId(token)&&store.byTracker(token)
+  check(key,'This connection key is not valid any more. Copy the command from the Connect page again.')
+  check(key!==store.host,'The game counts its own computer by itself.')
+  check(isId(from)&&typeof os==='string'&&(hello||isId(batch)),OUTDATED)
+  const {name,created,computers:{[from]:before}}=store.player(key),counted=before?.batch===batch
+  if(!hello&&(counted||!reports))return {ok:true,name,counted}
+  check(hello||Array.isArray(reports)&&reports.length&&reports.length<=20&&reports.every(r=>validReport(r)&&r.log),OUTDATED)
+  store.transaction(()=>store.update(key,u=>{
+   const now=Date.now(),since=online?created:0
+   if(!hello)for(const r of reports)if(isOpen(r.day,now,since)&&store.ownsLog(key,r.log,from))recordReport(u,r,now,since)
+   const others=Object.entries(u.computers).filter(([k])=>k!==from).sort(([,a],[,b])=>b.at-a.at)
+   u.computers=Object.fromEntries([[from,{os:SYSTEMS.includes(os)?os:'',at:now,batch:hello?before?.batch:batch}],...others].slice(0,KEEP.computers))
+  }))
   live.nudge([key])
-  return {earned}
+  return {ok:true,name}
  }
  async function api(req,res){
   check(req.headers['content-type']==='application/json','Invalid request')

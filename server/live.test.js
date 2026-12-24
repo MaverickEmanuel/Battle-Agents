@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createLive } from './live.js'
-import { browser, listen, pick, report, start, TEAM } from './testkit.js'
+import { browser, listen, pick, report, sent, start, TEAM } from './testkit.js'
 
 const lan = '192.168.1.45', other = '192.168.1.46'
 const pages = (...list) => list.map(page => page.news())
@@ -64,7 +64,7 @@ test('open rooms, names and counted work reach the pages that show them', async 
   await guest('name', {name:'Renamed',tab:'one'})
   assert.deepEqual(pages(mine,theirs), [1,0])
   assert.deepEqual((await host('state')).openRooms, [{code:game.code,host:'Renamed',title:''}])
-  await guest('track', {token:me.tracker,reports:[report('claude',5)]})
+  await guest('track', sent(me.tracker, [report('claude',5)]))
   assert.deepEqual(pages(mine,theirs), [0,1])
   await guest('leave', {tab:'one'})
   assert.deepEqual(pages(mine,theirs), [1,0])

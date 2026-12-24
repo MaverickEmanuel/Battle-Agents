@@ -191,4 +191,7 @@ export const pick = (g, move) => {
   const team = g.p[0].team, up = g.up[0], can = a => a.hp > 0 && !a.compacting
   return { code:g.code, round:g.round, agent:up != null && can(team[up]) ? up : team.findIndex(can), move }
 }
-export const report = (tool, tokens, prompts = 1) => ({tool,day:new Date().toISOString().slice(0,10),night:false,prompts,tokens})
+export const report = (tool, tokens, prompts = 1, log = '0123456789abcdef') => ({tool,day:new Date().toISOString().slice(0,10),night:false,prompts,tokens,log})
+// What the plugin on one computer sends: a new batch each time, unless told otherwise.
+let batches = 0
+export const sent = (token, reports, more) => ({token,from:'f'.repeat(32),os:'darwin',batch:(++batches).toString(16).padStart(32,'0'),reports,...more})

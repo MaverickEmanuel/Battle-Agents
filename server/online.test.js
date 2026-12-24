@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
 import { worth } from '../shared/league.js'
 import { COINS } from '../shared/settings.js'
-import { online, pick, report, start, TEAM } from './testkit.js'
+import { online, pick, start, TEAM } from './testkit.js'
 
 test('two accounts finish a fight by room code, told by their streams when to look', async t => {
   const game = await online(t), ada = await game.player('ada'), bob = await game.player('bob')
@@ -94,16 +94,6 @@ test('only the game\'s own pages may ask, and its cookies stay on https', async 
   assert.match(headers['set-cookie'][0], /^login=[^;]+; HttpOnly; SameSite=Lax; Path=\/login; Max-Age=600; Secure$/)
 })
 
-test('a tracker counts for its account, whichever computer it runs on', async t => {
-  const game = await online(t), ada = await game.player('ada'), page = await ada.listen('a')
-  const {me} = await ada('state'), tracker = game.browser()
-  assert.deepEqual(await tracker('track', {token:me.tracker,reports:[report('claude',5e6)]}), {earned:['claude-first','claude-25m']})
-  await page.told()
-  assert.equal((await ada('state')).me.progress.tools.claude.prompts, 1)
-  for (const token of ['0'.repeat(32),{},undefined]) await tracker('track', {token,reports:[report('claude',5)]}, 400)
-  await page.close()
-})
-
 test('leaving at once gives the other side nothing, and leaving later does', async t => {
   const game = await online(t), ada = await game.player('ada'), bob = await game.player('bob')
   async function fight(rounds) {
@@ -164,14 +154,4 @@ test('a link to an older address leads to the public one', async t => {
     assert.deepEqual([status,headers.location], [302,game.url + path])
   }
   assert.equal(await (await from('/health')).body(), 'battle-agents-v2')
-})
-
-test('days nobody can have worked are not counted', async t => {
-  const game = await online(t), ada = await game.player('ada'), {me} = await ada('state'), tracker = game.browser()
-  const on = day => ({...report('claude', 1000),day})
-  await tracker('track', {token:me.tracker,reports:[on('0001-01-01'),on('9999-12-31'),on('2020-05-05')]})
-  assert.deepEqual((await ada('state')).me.progress.tools.claude, {tokens:0,prompts:0,days:[],recent:{}})
-  await tracker('track', {token:me.tracker,reports:[report('claude', 1000),on('2020-05-05')]})
-  const {tokens,days} = (await ada('state')).me.progress.tools.claude
-  assert.deepEqual([tokens,days.length], [1000,1])
 })

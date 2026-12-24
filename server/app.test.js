@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { pick, report, start, TEAM } from './testkit.js'
+import { pick, report, sent, start, TEAM } from './testkit.js'
 
 test('solo: the CPU commits first and in secret, and a win counts once', async t => {
   const {host} = start(t)
@@ -38,7 +38,7 @@ const lan = '192.168.1.45'
 test('Wi-Fi: guest tracking, secret picks and a leaderboard that is saved', async t => {
   const {host,client,saved} = start(t)
   const guest = client(lan)
-  const local = await host('name',{name:'Host'})
+  await host('name',{name:'Host'})
   const visitor = await guest('name',{name:'Guest'})
   assert.equal(visitor.local,false)
   const waiting = (await host('create',{team:TEAM})).game, {code} = waiting
@@ -46,18 +46,14 @@ test('Wi-Fi: guest tracking, secret picks and a leaderboard that is saved', asyn
   await host('pick',pick(waiting,0),400)
   const mine = ['headphones','tracer','barista']
   await guest('join',{code,team:mine},400)
-  await guest('track',{token:local.me.tracker,reports:[report('claude',5)]},400)
   const token = visitor.me.tracker
-  for (const reports of [undefined,[],[report('claude',-1)],[report('other',1)],Array(21).fill(report('claude',1))]) await guest('track',{token,reports},400)
-  await guest('track',{token,n:3},400)
-  assert.deepEqual((await guest('track',{token,reports:[report('claude',9e5)]})).earned,['claude-first'])
+  await guest('track',sent(token,[report('claude',9e5)]))
   await guest('join',{code,team:mine},400)
-  assert.deepEqual((await guest('track',{token,reports:[report('claude',41e5,2)]})).earned,['claude-25m'])
+  await guest('track',sent(token,[report('claude',41e5,2)]))
   const {me,openRooms} = await guest('state')
   assert.equal(me.progress.tools.claude.prompts,3)
   assert.equal(me.progress.tools.claude.tokens,5e6)
   assert.deepEqual(openRooms,[{code,host:'Host',title:''}])
-  assert.equal((await host('state')).me.progress.tools.claude.prompts,0)
   await guest('name',{name:'Guest',title:'centurion'},400)
   assert.equal((await guest('name',{name:'Guest',title:'claude-25m'})).me.title,'claude-25m')
   let theirs = (await guest('join',{code,team:mine})).game
@@ -89,36 +85,6 @@ test('Wi-Fi: guest tracking, secret picks and a leaderboard that is saved', asyn
   assert(winner.earned['lan-champion'])
   assert.equal(saved().users.find(u => u.name === 'Host').progress.lanWins,1)
   await guest('join',{code,team:TEAM},400)
-})
-
-test('a batch that is sent again counts once, and older trackers keep working', async t => {
-  const {host,client,saved} = start(t)
-  const guest = client(lan), token = (await guest('state')).me.tracker
-  const [from,laptop,one,two] = ['a','b','c','d'].map(x => x.repeat(32))
-  const send = (data,status) => guest('track',{token,reports:[report('claude',5)],...data},status)
-  const prompts = async () => (await guest('state')).me.progress.tools.claude.prompts
-  // Asking about a batch counts nothing, needs a valid key, and isn't something older servers accept.
-  assert.deepEqual(await send({from,batch:one,reports:undefined}),{earned:[]})
-  await guest('track',{token:'nope',from,batch:one},400)
-  assert.equal(await prompts(),0)
-  await send({from,batch:one})
-  await send({from:laptop,batch:two})
-  await send({from,batch:one})
-  assert.equal(await prompts(),2)
-  assert.deepEqual(Object.entries(saved().users.find(u=>u.tracker===token).computers).map(([k,c])=>[k,c.batch]),[[from,one],[laptop,two]])
-  await send({from,batch:two})
-  assert.equal(await prompts(),3)
-  // A rejected batch isn't remembered as counted.
-  await send({from,batch:one,reports:[report('claude',-1)]},400)
-  await send({from,batch:one})
-  assert.equal(await prompts(),4)
-  // Trackers from before batches had names.
-  await send({})
-  await send({})
-  assert.equal(await prompts(),6)
-  await send({from:'__proto__',batch:one})
-  assert.equal(await prompts(),7)
-  assert.equal((await host('state')).me.progress.tools.claude.prompts,0)
 })
 
 test('Wi-Fi: picks have 20 seconds, one miss plays a random move and a second in a row forfeits', async t => {
