@@ -30,6 +30,7 @@
     "build:art": "node tools/build-art-review.js",
     "build:sound": "node tools/build-sound-lab.js",
     "build:team": "node tools/build-team-fights.js",
+    "docs": "node tools/write-docs.js",
     "lint": "eslint .",
     "test": "node --test"
   },
