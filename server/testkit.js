@@ -14,7 +14,7 @@ import { createFakeGithub } from '../tools/fake-github.js'
 import { createApp } from './app.js'
 
 export function folder(t) {
-  const dir = mkdtempSync(join(tmpdir(), 'battle-agents-server-'))
+  const dir = mkdtempSync(join(tmpdir(), 'swarmbrawl-server-'))
   t.after(() => rmSync(dir, { recursive:true, force:true }))
   return dir
 }

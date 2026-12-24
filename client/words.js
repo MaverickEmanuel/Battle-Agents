@@ -16,7 +16,7 @@ export const WORDS={
   rival:'the CPU, or a friend on the same Wi-Fi',note:'',points:'Solo +10 · Wi-Fi +30 · This host',room:'Same Wi-Fi · Room',share:'Share on Wi-Fi',
   lost:s=>'Reconnecting… Check that the game is still running on '+(s.local?'this':'the host’s')+' computer.',
   progress:(s,origin)=>'<div class="note">'+counted('this version first ran')+(s.local?'<p>Tracking runs with the game, and catches up on what you did while it was closed.</p>'
-   :'<p>To count your own tools, run this in your own Battle Agents folder:</p>'+command(s,origin)+'<p>It sends the host '+SENT)+'</div>'
+   :'<p>To count your own tools, run this in your own SwarmBrawl folder:</p>'+command(s,origin)+'<p>It sends the host '+SENT)+'</div>'
  },
  visitor:{
   ...hosted,

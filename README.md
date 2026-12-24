@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/hero-banner.png" alt="Battle Agents: Prompt. Unlock. Duel." width="100%" />
+<img src="assets/hero-banner.png" alt="SwarmBrawl: Prompt. Unlock. Duel." width="100%" />
 
 <br />
 
@@ -31,7 +31,7 @@
 
 ---
 
-**Battle Agents** is a zero-dependency retro pixel-art battler built for developers who live in AI coding agents. Its 18 fighters come in three families: **Claude**, **Codex** and **Antigravity**. While the local server runs, the work you do in Claude Code, Codex and Antigravity unlocks that tool's fighters. Then lead a team of three against a three-level CPU, friends on your Wi-Fi, or anyone in an online game.
+**SwarmBrawl** is a zero-dependency retro pixel-art battler built for developers who live in AI coding agents. Its 18 fighters come in three families: **Claude**, **Codex** and **Antigravity**. While the local server runs, the work you do in Claude Code, Codex and Antigravity unlocks that tool's fighters. Then lead a team of three against a three-level CPU, friends on your Wi-Fi, or anyone in an online game.
 
 ## 🎬 In Action
 
@@ -46,7 +46,7 @@
 <table>
   <tr>
     <td width="50%" align="center">
-      <img src="assets/screenshot-lobby.png" alt="Battle Agents lobby with the arena and the agents you own" width="100%" />
+      <img src="assets/screenshot-lobby.png" alt="SwarmBrawl lobby with the arena and the agents you own" width="100%" />
       <br />
       <sub><strong>Battle Arena &amp; Roster</strong> — Choose your team of three and who to fight.</sub>
     </td>
@@ -99,7 +99,7 @@ Then open **`http://127.0.0.1:4321`** in your browser:
 git clone https://github.com/MaverickEmanuel/Battle-Agents.git
 cd Battle-Agents
 npm install && npm run build
-open dist/battle-agents.html   # or double-click it
+open dist/swarmbrawl.html   # or double-click it
 ```
 
 The build needs npm packages, but it produces one self-contained file that runs in Chrome, Safari, or Firefox with no server.
@@ -147,7 +147,7 @@ Another 22 achievements cover total tokens, habits and battles. Wear any of them
 
 > [!NOTE]
 > **Privacy**
-> Battle Agents reads those files on your computer and keeps only prompt counts, token counts and the days you used each tool. **Prompt text is never saved or sent.** If you play on someone else's game, over Wi-Fi or online, your tracker sends that game the same counts, plus your private pairing key. Keep `save.db` and an older `save.json` private (both are gitignored), and share a local game only on Wi-Fi you trust.
+> SwarmBrawl reads those files on your computer and keeps only prompt counts, token counts and the days you used each tool. **Prompt text is never saved or sent.** If you play on someone else's game, over Wi-Fi or online, your tracker sends that game the same counts, plus your private pairing key. Keep `save.db` and an older `save.json` private (both are gitignored), and share a local game only on Wi-Fi you trust.
 
 ---
 
@@ -248,7 +248,7 @@ Built entirely from scratch using **Node.js 22 built-ins**, **Vanilla ES Modules
 
 | Output (in `dist/`) | What It Does | Build Command |
 | :--- | :--- | :--- |
-| **`battle-agents.html`** | Self-contained offline solo practice with all 18 agents unlocked | `npm run build:game` |
+| **`swarmbrawl.html`** | Self-contained offline solo practice with all 18 agents unlocked | `npm run build:game` |
 | **`attack-lab.html`** | Plays all **54 attacks** from either side, alone or into a shield, with a timeline and slow motion | `npm run build:game` |
 | **`art-review.html`** | Every agent in the arena, side by side | `npm run build:art` |
 | **`team-fights.html`** | The tuning lab: team fights with every number in the rules open to change | `npm run build:team` |
@@ -322,7 +322,7 @@ Battle-Agents/
 
 ## 🤖 Behind the Scenes
 
-Battle Agents has a fun meta origin: not only does your AI coding unlock fighters inside the game, **the first version was itself co-built by a multi-agent swarm** of **Codex** and **Gemini (Antigravity)** specialist agents coordinating through a shared workspace contract — splitting pixel VFX choreography, procedural chiptune audio, tactical CPU AI, and cross-tool prompt tracking without clobbering each other's modules.
+SwarmBrawl has a fun meta origin: not only does your AI coding unlock fighters inside the game, **the first version was itself co-built by a multi-agent swarm** of **Codex** and **Gemini (Antigravity)** specialist agents coordinating through a shared workspace contract — splitting pixel VFX choreography, procedural chiptune audio, tactical CPU AI, and cross-tool prompt tracking without clobbering each other's modules.
 
 The 18 agents and their attacks came later, and replaced the original eight. [`docs/art-style.md`](docs/art-style.md) explains how they are drawn.
 
@@ -354,7 +354,7 @@ Want to help? [`CONTRIBUTING.md`](CONTRIBUTING.md) covers setup, safe testing an
 
 <br />
 
-<img src="assets/roster.png" alt="Battle Agents Full Pixel Roster" width="76%" />
+<img src="assets/roster.png" alt="SwarmBrawl Full Pixel Roster" width="76%" />
 
 <br /><br />
 

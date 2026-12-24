@@ -1,5 +1,5 @@
 // How many people can play at once? This plays real online fights against the game in a container that gets as much
-// processor time as a small Fly machine. Needs Docker, and the image: docker build -t battle-agents:test .
+// processor time as a small Fly machine. Needs Docker, and the image: docker build -t swarmbrawl:test .
 //   node tools/load.js --players 250 --share 0.1
 // share is the part of one processor core the game may use. Fly promises 0.0625 for each shared processor, 5 ms in
 // every 80, and fly.toml asks for two. A Mac also slows down while a container gets little time: a round costs 1.1 ms
@@ -17,7 +17,7 @@ const {values} = parseArgs({options: {
   round: {type: 'string', default: '10'},
   seconds: {type: 'string', default: '30'},
   memory: {type: 'string', default: '512m'},
-  image: {type: 'string', default: 'battle-agents:test'},
+  image: {type: 'string', default: 'swarmbrawl:test'},
   port: {type: 'string', default: '4460'},
   json: {type: 'boolean', default: false},
 }})

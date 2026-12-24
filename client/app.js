@@ -102,7 +102,7 @@ function render(){
  $('#login').hidden=mode!=='visitor'
  $('#login').href=loginUrl()
  $('#user').textContent=me.name+' · '+me.score+(me.streak>1?' · 🔥'+me.streak:'')
- document.title=(duelling(g)&&!g.mine?'Your turn · ':'')+'Battle Agents'
+ document.title=(duelling(g)&&!g.mine?'Your turn · ':'')+'SwarmBrawl'
  $('#music').textContent='♫ Music '+(music.on?'on':'off')
  music.setBattle(fighting(g))
  $('#sound').innerHTML=icon('sound')+'Sound '+(sound?'on':'off')
@@ -382,7 +382,7 @@ document.addEventListener('click',e=>{
  if(k==='profile')modal(...nameDialog(me,{online:mode==='online'}))
  if(k==='logout')call('logout')
  if(k==='save')call('name',{name:$('#content input').value.trim(),title:$('#title-sel')?.value||''})
- if(practiceMode&&k==='details')return modal('Solo practice','<p>All 18 agents are available here. For Wi-Fi duels, achievements and saved scores, open Play.command in the Battle Agents folder.</p>')
+ if(practiceMode&&k==='details')return modal('Solo practice','<p>All 18 agents are available here. For Wi-Fi duels, achievements and saved scores, open Play.command in the SwarmBrawl folder.</p>')
  if(k==='join'){
   const open=state.openRooms||[]
   const openHtml=open.length?'<div class="open-rooms"><p><b>Open Wi-Fi rooms</b></p>'+open.map(r=>btn('quickjoin:'+r.code,r.host+titleOf(r.title),'gold')).join('')+'</div>':''

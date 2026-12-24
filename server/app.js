@@ -127,7 +127,7 @@ export function createApp({save,url,github,ipHeader,log=console}){
   // one without reports is the tracker asking whether we can tell.
   const named=isId(b.from)&&isId(b.batch)
   if(named&&(!b.reports||store.player(key).batches[b.from]===b.batch))return {earned:[]}
-  check(Array.isArray(b.reports)&&b.reports.length&&b.reports.length<=20&&b.reports.every(validReport),'Update Battle Agents on this computer, then start the tracker again')
+  check(Array.isArray(b.reports)&&b.reports.length&&b.reports.length<=20&&b.reports.every(validReport),'Update SwarmBrawl on this computer, then start the tracker again')
   let earned
   store.update(key,u=>{
    b.reports.filter(r=>isRecent(r.day)).forEach(r=>recordReport(u,r))

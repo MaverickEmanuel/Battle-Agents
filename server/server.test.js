@@ -41,7 +41,7 @@ test('a save it cannot read stops the start with a plain message', async t => {
   assert.equal(onDisk(save).users.length, 0)
   const wrong = await launch(t, { SAVE:join(dir, 'other.json') })
   assert.deepEqual(await wrong.exit, [1,null])
-  assert.match(wrong.said, /other\.json is not a Battle Agents database/)
+  assert.match(wrong.said, /other\.json is not a SwarmBrawl database/)
   assert(!existsSync(join(dir, 'other.json')))
 })
 

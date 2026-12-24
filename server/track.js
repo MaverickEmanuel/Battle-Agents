@@ -9,9 +9,9 @@ const BATCH = 20
 // The connection was never made, so the server can't have counted anything.
 const NEVER_ARRIVED = new Set(['ECONNREFUSED', 'EHOSTUNREACH', 'EHOSTDOWN', 'ENETUNREACH', 'ENOTFOUND', 'EAI_AGAIN', 'UND_ERR_CONNECT_TIMEOUT'])
 // What servers from before batches had names say when asked about one.
-const CANNOT_TELL = /^Update Battle Agents/
+const CANNOT_TELL = /^Update SwarmBrawl/
 
-const USAGE = `Battle Agents Guest Tracker
+const USAGE = `SwarmBrawl Guest Tracker
 
 Usage:
   node track.js <serverUrl> <token>
@@ -20,7 +20,7 @@ Example:
   node track.js http://192.168.1.42:4321 0123456789abcdef0123456789abcdef
 
 Watches your local Codex, Claude Code and Antigravity logs and credits your LAN
-Battle Agents profile with prompt counts, token counts and active days for each
+SwarmBrawl profile with prompt counts, token counts and active days for each
 tool. Prompt text never leaves this computer. Press Ctrl+C to stop.
 
 The first run counts from now on. Later runs catch up on what you did in between.
@@ -120,7 +120,7 @@ export function startTracker(serverUrl, token, {
         await post()
       } catch (err) {
         if (stopped || !CANNOT_TELL.test(err.detail)) throw err
-        log.error(`[track] The host has an older Battle Agents that can't tell if it counted the last reports, so they aren't sent twice: +${takeBatch()}`)
+        log.error(`[track] The host has an older SwarmBrawl that can't tell if it counted the last reports, so they aren't sent twice: +${takeBatch()}`)
         return
       }
     } else {

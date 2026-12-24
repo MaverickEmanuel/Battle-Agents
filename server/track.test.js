@@ -56,7 +56,7 @@ function fakeHost({ old = false } = {}) {
       host.bodies.push(b)
       if (host.reject) return reply(400, { error: host.reject })
       if (!host.old && b.from && (!b.reports || host.batches[b.from] === b.batch)) return reply(200, { earned: [] })
-      if (!b.reports?.length || b.reports.length > 20) return reply(400, { error: 'Update Battle Agents on this computer, then start the tracker again' })
+      if (!b.reports?.length || b.reports.length > 20) return reply(400, { error: 'Update SwarmBrawl on this computer, then start the tracker again' })
       for (const r of b.reports) {
         host.prompts += r.prompts
         host.tokens += r.tokens
@@ -240,7 +240,7 @@ test('with an older host, reports arrive as before and an unclear one is never s
   await until(() => host.prompts === 4)
   await wait(30)
   assert.equal(host.prompts, 4)
-  assert(g.said.some(s => s.includes('older Battle Agents')))
+  assert(g.said.some(s => s.includes('older SwarmBrawl')))
 })
 
 test('a rejected report waits, across restarts, until the host takes it', async t => {

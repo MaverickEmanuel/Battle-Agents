@@ -113,18 +113,18 @@ test('online there is no host, and save.json is not read',t=>{
 
 test('files that are not ours, or from a newer version, are refused and left alone',t=>{
   const s=box(t,v2)
-  assert.throws(()=>openStore(s.old,{local:true}),/save\.json is not a Battle Agents database\. It has not been changed/)
+  assert.throws(()=>openStore(s.old,{local:true}),/save\.json is not a SwarmBrawl database\. It has not been changed/)
   assert.equal(readFileSync(s.old,'utf8'),JSON.stringify(v2))
-  assert.throws(()=>openStore(join(s.dir,'new.json'),{local:true}),/not a Battle Agents database/)
+  assert.throws(()=>openStore(join(s.dir,'new.json'),{local:true}),/not a SwarmBrawl database/)
   writeFileSync(s.file,'{"version":2}')
-  assert.throws(()=>s.open(),/not a Battle Agents database/)
+  assert.throws(()=>s.open(),/not a SwarmBrawl database/)
   assert.equal(readFileSync(s.file,'utf8'),'{"version":2}')
   rmSync(s.file)
   const newer=new DatabaseSync(s.file)
   newer.exec('CREATE TABLE later(x);PRAGMA user_version=2')
   newer.close()
   const before=readFileSync(s.file)
-  assert.throws(()=>s.open(),/newer version of Battle Agents\. It has not been changed/)
+  assert.throws(()=>s.open(),/newer version of SwarmBrawl\. It has not been changed/)
   assert(readFileSync(s.file).equals(before))
 })
 

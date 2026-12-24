@@ -31,7 +31,7 @@ export function createAccounts({store,url,github,log}){
    })
    if(access_token){
     step='user'
-    const user=await ask(github.apiUrl+'/user',{headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+access_token,'User-Agent':'battle-agents'}})
+    const user=await ask(github.apiUrl+'/user',{headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+access_token,'User-Agent':'swarmbrawl'}})
     if(Number.isSafeInteger(user.id)&&typeof user.login==='string')return user
    }
    log.error('GitHub login failed at '+step+': '+(/^\w+$/.test(error??'')?error:'unexpected answer'))

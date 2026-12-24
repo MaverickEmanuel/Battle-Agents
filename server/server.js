@@ -24,14 +24,14 @@ const patience={
  requestTimeout:15000,headersTimeout:15000,connectionsCheckingInterval:5000
 }
 const server=http.createServer(patience,(req,res)=>app.handler(req,res)).on('error',err=>{
- console.error('Battle Agents could not start on port '+wanted+' ('+err.code+').')
+ console.error('SwarmBrawl could not start on port '+wanted+' ('+err.code+').')
  process.exitCode=1
 }).listen(wanted,'0.0.0.0',()=>{
  // The database waits for the port. A second start while an older game still runs must not copy its save.json: what
  // that game saves afterwards would be left behind.
  const {port}=server.address(),url='http://'+lan+':'+port
  try{app=createApp({save:env.SAVE||'save.db',url,...hosted})}catch(e){refuse(e.message)}
- if(hosted)return console.log('Battle Agents is online at '+hosted.url+', on port '+port)
+ if(hosted)return console.log('SwarmBrawl is online at '+hosted.url+', on port '+port)
  if(!env.TEST_GAME)watchUsage(app.credit,{since:app.trackedSince()})
  console.log('Host http://127.0.0.1:'+port+'   Friends '+url)
 })

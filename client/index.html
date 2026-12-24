@@ -1,7 +1,7 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Battle Agents</title><link rel=stylesheet href="/style.css">
-<header><div class="wrap row"><a class="brand" href="#" aria-label="Battle Agents home"><strong><svg width="42" height="36" viewBox="0 0 14 12" fill="#ffda54"><path d="M2 1h2v2H2zm8 0h2v2h-2zM2 5h2V3h6v2h2v2h2v4h-2V9h-2v2H4V9H2v2H0V7h2z"/><path fill="#1e243a" d="M4 6h2v2H4zm4 0h2v2H8z"/></svg>Battle <em>Agents</em></strong></a><nav><button data-do="view:arena" aria-pressed="true">Arena</button><button data-do="view:agents" aria-pressed="false">Agents</button><button data-do="view:progress" aria-pressed="false">Progress</button></nav><button data-do="board" id="board">Leaderboard</button><button id="user" data-do="profile" hidden>Player</button><a id=login href="/login" hidden>Log in<span> with GitHub</span></a></div></header>
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>SwarmBrawl</title><link rel=stylesheet href="/style.css">
+<header><div class="wrap row"><a class="brand" href="#" aria-label="SwarmBrawl home"><strong><svg width="42" height="36" viewBox="0 0 14 12" fill="#ffda54"><path d="M2 1h2v2H2zm8 0h2v2h-2zM2 5h2V3h6v2h2v2h2v4h-2V9h-2v2H4V9H2v2H0V7h2z"/><path fill="#1e243a" d="M4 6h2v2H4zm4 0h2v2H8z"/></svg>Swarm<em>Brawl</em></strong></a><nav><button data-do="view:arena" aria-pressed="true">Arena</button><button data-do="view:agents" aria-pressed="false">Agents</button><button data-do="view:progress" aria-pressed="false">Progress</button></nav><button data-do="board" id="board">Leaderboard</button><button id="user" data-do="profile" hidden>Player</button><a id=login href="/login" hidden>Log in<span> with GitHub</span></a></div></header>
 <div id=home hidden>
-<div class=hero><div class=hero-text><h1>Battle <em>Agents</em></h1><p>Use your AI coding agents. Unlock their fighters. Duel.</p><a id=play class=play href="#arena">Play</a><p class=hero-note data-say=note></p></div><div class=scene><canvas></canvas></div></div>
+<div class=hero><div class=hero-text><h1>Swarm<em>Brawl</em></h1><p>Use your AI coding agents. Unlock their fighters. Duel.</p><a id=play class=play href="#arena">Play</a><p class=hero-note data-say=note></p></div><div class=scene><canvas></canvas></div></div>
 <div class="wrap pitch">
 <h2>How it works</h2>
 <ol class=steps>
@@ -42,10 +42,10 @@
 const arena=document.querySelector('#arena-view')
 if(location.protocol==='file:'){
  arena.hidden=false
- document.querySelector('#controls').textContent='Run npm start (or npm run dev), or open the standalone build: npm run build, then dist/battle-agents.html.'
+ document.querySelector('#controls').textContent='Run npm start (or npm run dev), or open the standalone build: npm run build, then dist/swarmbrawl.html.'
 }else{
  const el=document.querySelector('#controls')
- el.textContent='Starting Battle Agents…'
+ el.textContent='Starting SwarmBrawl…'
  const failed=()=>{if(!el.querySelector('button')){if(document.querySelector('#home').hidden)arena.hidden=false;el.textContent='The game doesn’t answer. Check your connection and reload the page. If it runs on this computer, press Control-C in its Terminal window and start it again.'}}
  setTimeout(failed,6000)
  document.querySelector('script[type=module]').addEventListener('error',failed)

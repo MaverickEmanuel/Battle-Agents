@@ -55,7 +55,7 @@ export function loadSave(file){
  let raw
  try{raw=JSON.parse(readFileSync(file,'utf8'))}catch{raw=null}
  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error(file+' is damaged and could not be read. It has not been changed. Restore a backup, or move it away to start fresh.')
- if(raw.version!==undefined&&raw.version!==VERSION)throw Error(file+' is from a different version of Battle Agents. It has not been changed.')
+ if(raw.version!==undefined&&raw.version!==VERSION)throw Error(file+' is from a different version of SwarmBrawl. It has not been changed.')
  const db=migrate(raw)
  if(raw.version===undefined)return db
  for(const [k,u] of Object.entries(obj(raw.users)))if(db.users[k])db.users[k]=cleanUser(k,u)

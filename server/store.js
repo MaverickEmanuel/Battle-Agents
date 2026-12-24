@@ -18,7 +18,7 @@ CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 PRAGMA user_version=${SCHEMA};`
 
 function inspect(file){
- const wrong=file+' is not a Battle Agents database. It has not been changed. SAVE names a database file, such as save.db, and a save.json beside it is imported.'
+ const wrong=file+' is not a SwarmBrawl database. It has not been changed. SAVE names a database file, such as save.db, and a save.json beside it is imported.'
  if(file.endsWith('.json'))throw Error(wrong)
  if(!existsSync(file))return
  const head=Buffer.alloc(16),fd=openSync(file,'r')
@@ -29,7 +29,7 @@ function inspect(file){
  const db=new DatabaseSync(file,{readOnly:true})
  const {user_version}=db.prepare('PRAGMA user_version').get()
  db.close()
- if(user_version>SCHEMA)throw Error(file+' is from a newer version of Battle Agents. It has not been changed.')
+ if(user_version>SCHEMA)throw Error(file+' is from a newer version of SwarmBrawl. It has not been changed.')
 }
 const toUser=row=>row&&{...JSON.parse(row.data),name:row.name,title:row.title,tracker:row.tracker,score:row.score,wins:row.wins}
 const toRow=({name,title,tracker,score,wins,...data})=>[name,title,tracker,score,wins,JSON.stringify(data)]
@@ -41,7 +41,7 @@ export function openStore(file,{local=false,log=console.log,patience=5000}={}){
  const lock=new DatabaseSync(file+'.lock')
  try{lock.exec('PRAGMA busy_timeout='+patience+';BEGIN EXCLUSIVE')}catch{
   lock.close()
-  throw Error('Another Battle Agents is already using '+file+'. Stop it first, or set SAVE to a different file.')
+  throw Error('Another SwarmBrawl is already using '+file+'. Stop it first, or set SAVE to a different file.')
  }
  // Pairing keys are in here, so nobody else on this computer may read it. SQLite gives its other files the same mode.
  closeSync(openSync(file,'a',0o600))
