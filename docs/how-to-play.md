@@ -7,7 +7,7 @@ The game has the same guide with pictures, and a small stage where you can try e
 ## The short version
 
 1. **Code.** Work in Claude Code, Codex or Antigravity. New tokens count by themselves.
-2. **Unlock.** Each new agent needs tokens in its own tool, and a league.
+2. **Unlock.** Each new agent asks for two things: work in its own tool, and a league to reach.
 3. **Fight.** Bring three agents, and guess what the other side picks.
 4. **Climb.** Trophies take you up the leagues. Coins make your agents stronger.
 
@@ -143,3 +143,5 @@ The **Leaderboard** page shows the best three on a podium, everyone below them, 
 **What do I lose when I lose?** Some trophies. Never coins, never agents, and never a league you have reached.
 
 **Nobody is online. Can I still climb?** Yes. The computer steps in after a few seconds. The first few of those fights each day move your trophies.
+
+**What do Debug, Ship and the other labels mean?** They are elements. An element sets how an agent looks and sounds, and some badges ask for all six. It doesn't change the damage.

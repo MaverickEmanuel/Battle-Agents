@@ -35,7 +35,7 @@ const STORY=contextStory([POWER,QUICK,null,SHIELD])
 
 const LOOP=[
  [()=>glyph('code'),'Code','Work in '+TOOLS.map(t=>HARNESSES[t].name).join(', ').replace(/, ([^,]*)$/,' or $1')+' as you always do. New tokens count by themselves.'],
- [()=>mini('gamer'),'Unlock','Each new agent needs tokens in its own tool, and a league.'],
+ [()=>mini('gamer'),'Unlock','Each new agent asks for two things: work in its own tool, and a league to reach.'],
  [()=>glyph('arena'),'Fight','Bring three agents. Guess what the other side picks.'],
  [()=>shield('gold'),'Climb','Trophies take you up the leagues. Coins make your agents stronger.']
 ]
@@ -62,7 +62,8 @@ const QUESTIONS=[
  ['Do you see my prompts or my code?','No. A small plugin on your computer counts, and only the counts are sent. <a href="#connect">Connect</a> lists everything that leaves your computer.'],
  ['What do I lose when I lose?','Some trophies: about '+FIRST[0].lose+' in Bronze, more higher up. Never coins, never agents, and never a league you have reached.'],
  ['Nobody is online. Can I still climb?','Yes. The computer steps in, and '+MATCH.computerADay+' of those fights a day move your trophies. They are worth half as much.'],
- ['Which agent is the best?','None. Some hit harder, some have a stronger Shield. A new one joins at the level of the weakest in your team, so you can try it right away.']
+ ['Which agent is the best?','None. Some hit harder, some have a stronger Shield. A new one joins at the level of the weakest in your team, so you can try it right away.'],
+ ['What do Debug, Ship and the other labels mean?','They are elements. An element sets how an agent looks and sounds, and some badges ask for all six. It doesn’t change the damage.']
 ]
 const KEYS=[['Q W E','Quick, Power, Shield'],['C','Change agent'],['1 2 3','Choose an agent'],['Esc','Keep the one you have'],['Enter','The gold button']]
 const section=(id,title,html,lead='')=>'<section id="guide-'+id+'"><h2>'+title+'</h2>'+(lead?'<p class="lead">'+lead+'</p>':'')+html+'</section>'

@@ -55,7 +55,7 @@ export function createArenaPage(root,{arena,vfx,fight}){
  function lobbyButtons(gold){
   const {me,mode,computerLeft}=state,off=team.length===TEAM?'':'Pick '+(TEAM-team.length)+' more'
   const invited=room?btn('joinroom',(mode==='visitor'?'Log in to join room ':'Join room ')+room,'gold wide'):''
-  const practice=(gold=false)=>big('practice','Practice',['Against the computer.',isPlayer(mode)?'No trophies, few coins.':mode==='visitor'?'No account needed.':'Pick how hard it plays.'],{gold,off})
+  const practice=(gold=false)=>big('practice','Practice',['Against the computer.',isPlayer(mode)?'No trophies, a few coins.':mode==='visitor'?'No account needed.':'Pick how hard it plays.'],{gold,off})
   if(mode==='practice')return practice(true)
   if(mode==='visitor')return invited+big('login','Log in with GitHub',['To fight other players for trophies.'],{gold:gold&&!room})+practice()
   return invited+big('ranked','Ranked fight',worthText(me.trophies,computerLeft??0),{gold:gold&&!room,off})
