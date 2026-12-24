@@ -33,9 +33,8 @@ test('two accounts finish a fight by room code, told by their streams when to lo
   }
   assert.deepEqual([mine.winner,theirs.winner], [0,1])
   const {me} = await see(ada, 'leave')
-  assert.deepEqual([me.name,me.score,me.wins,me.progress.lanWins], ['ada',30,1,1])
-  assert.deepEqual(await see(bob, 'board'), {board:[{name:'ada',wins:1,score:30,title:''}],rank:null})
-  assert.equal((await see(ada, 'board')).rank, 1)
+  assert.deepEqual([me.name,me.score,me.streak,me.progress.lanWins], ['ada',30,1,1])
+  assert.deepEqual(await see(bob, 'board'), {board:[],rank:null})
   for (const page of [adas,bobs]) {
     await page.close()
     assert.equal(page.text.replace('retry: 2000\n\n','').replaceAll('data: changed\n\n',''), '')
@@ -115,7 +114,7 @@ test('leaving at once gives the other side nothing, and leaving later does', asy
     await bob('leave')
     const {game:{winner,ended,points},me} = await ada('state')
     await ada('leave')
-    return [winner,ended,points,me.score,me.wins]
+    return [winner,ended,points,me.score,me.streak]
   }
   assert.deepEqual(await fight(0), [0,'left',0,0,0])
   assert.deepEqual(await fight(2), [0,'left',0,0,0])
@@ -134,15 +133,15 @@ test('a result that could not be saved is saved as soon as it can be', async t =
   const other = new DatabaseSync(game.save)
   other.exec("CREATE TRIGGER broken BEFORE UPDATE ON players BEGIN SELECT RAISE(ABORT,'no room'); END")
   await bob('leave', {}, 500)
-  assert.equal((await ada('state')).me.wins, 0)
+  assert.equal((await ada('state')).me.streak, 0)
   other.exec('DROP TRIGGER broken')
   other.close()
   t.mock.timers.tick(1000)
-  assert.deepEqual([(await ada('state')).me.wins,(await ada('state')).me.score], [1,30])
+  assert.deepEqual([(await ada('state')).me.streak,(await ada('state')).me.score], [1,30])
   t.mock.timers.tick(5000)
   game.restart()
   const {me,game:left} = await ada('state')
-  assert.deepEqual([me.wins,me.score,left], [1,30,undefined])
+  assert.deepEqual([me.streak,me.score,left], [1,30,undefined])
 })
 
 test('a link to an older address leads to the public one', async t => {
@@ -158,7 +157,7 @@ test('days nobody can have worked are not counted', async t => {
   const game = await online(t), ada = await game.player('ada'), {me} = await ada('state'), tracker = game.browser()
   const on = day => ({...report('claude', 1000),day})
   await tracker('track', {token:me.tracker,reports:[on('0001-01-01'),on('9999-12-31'),on('2020-05-05')]})
-  assert.deepEqual((await ada('state')).me.progress.tools.claude, {tokens:0,prompts:0,counted:0,days:[],recent:{}})
+  assert.deepEqual((await ada('state')).me.progress.tools.claude, {tokens:0,prompts:0,days:[],recent:{}})
   await tracker('track', {token:me.tracker,reports:[report('claude', 1000),on('2020-05-05')]})
   const {tokens,days} = (await ada('state')).me.progress.tools.claude
   assert.deepEqual([tokens,days.length], [1000,1])

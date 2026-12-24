@@ -25,7 +25,7 @@ test('solo: the CPU commits first and in secret, and a win counts once', async t
   }
   // Which side wins depends on the CPU's picks, so check both ways of counting.
   const {me} = await host('state'), won = game.winner === 0
-  assert.deepEqual([me.score,me.wins,me.progress.cpuWins], won ? [10,1,1] : [0,0,0])
+  assert.deepEqual([me.score,me.streak,me.progress.cpuWins], won ? [10,1,1] : [0,0,0])
   if (won) assert.deepEqual(me.progress.cleared.spar,['Debug','Focus','Ship'])
   await host('pick',pick(game,1),400)
   const next = (await host('rematch',{team:TEAM})).game
@@ -85,8 +85,8 @@ test('Wi-Fi: guest tracking, secret picks and a leaderboard that is saved', asyn
   assert.equal(theirs.winner,1)
   await guest('leave')
   const {me:winner} = await host('leave'), {board,rank} = await host('board')
-  assert.deepEqual([board[0].name,board[0].score,board[0].wins],['Host',30,1])
-  assert.equal(rank,1)
+  assert.deepEqual([board[0].name,board[0].score],['Host',30])
+  assert.equal(rank,null)
   assert(winner.earned['lan-champion'])
   assert.equal(saved().users.find(u => u.name === 'Host').score,30)
   await guest('join',{code,team:TEAM},400)
@@ -153,7 +153,7 @@ test('Wi-Fi: picks have 20 seconds, one miss plays a random move and a second in
   const end = await host('state')
   assert.equal(end.game.winner,0)
   assert.equal(end.game.ended,'time')
-  assert.equal(end.me.wins,1)
+  assert.equal(end.me.progress.lanWins,1)
   assert.equal((await guest('state')).game.winner,1)
 })
 
@@ -163,7 +163,7 @@ test('Wi-Fi: leaving mid-fight gives the other player the win', async t => {
   await guest('join',{code,team:TEAM})
   assert.equal((await guest('leave')).game,undefined)
   const {game,me} = await host('state')
-  assert.deepEqual([game.winner,game.ended,me.wins,game.result.coins],[0,'left',0,0])
+  assert.deepEqual([game.winner,game.ended,me.progress.lanWins,game.result.coins],[0,'left',0,0])
 })
 
 test('serves the game and the fighters\' art, and nothing else',async t=>{

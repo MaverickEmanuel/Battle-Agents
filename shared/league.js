@@ -15,7 +15,7 @@ export function afterLoss(me,foe,how){
  const {from,risk}=leagueOf(me)
  return Math.max(from,me-Math.round(risk*stake(foe,me,how)))
 }
-// Before a fight: what winning brings, and what losing costs.
+// What a ranked fight brings if it is won, and costs if it is lost.
 export const worth=(me,foe,how)=>({win:afterWin(me,foe,how)-me,lose:me-afterLoss(me,foe,how)})
 export const cpuFor=trophies=>({
  level:Math.min(LEVELS.max,1+Math.floor(trophies/CPU.perLevel)),

@@ -10,7 +10,7 @@ import {hasAgent,needs,owned,unlockFor,unlockNew} from './unlocks.js'
 const player=(trophies=0,counted={})=>{
  const u=newPlayer()
  u.trophies=trophies
- for(const [t,n] of Object.entries(counted))u.progress.tools[t].counted=n
+ for(const [t,n] of Object.entries(counted))u.progress.tools[t].tokens=n
  return u
 }
 test('what Hard-hat needs with today\'s numbers',()=>{
@@ -36,9 +36,19 @@ test('an agent needs both its tokens and its league, and stays once unlocked',()
  assert.deepEqual(unlockNew(u,7),['detective'])
  assert.deepEqual(u.unlocked,{headphones:5,detective:7})
  assert.deepEqual(owned(u),['barista','headphones','detective','tracer','astronomer'])
- u.trophies=0;u.progress.tools.claude.counted=0
+ u.trophies=0;u.progress.tools.claude.tokens=0
  assert.deepEqual([hasAgent(u,'detective'),hasAgent(u,'hardhat'),hasAgent(u,'gamer')],[true,false,false])
  for(const odd of [0,undefined,'__proto__','constructor'])assert.equal(hasAgent(u,odd),false)
+})
+test('a new agent joins at the lowest level in the team',()=>{
+ const u=player(0,{claude:UNLOCKS[0].tokens,codex:UNLOCKS[0].tokens})
+ u.levels={barista:4,tracer:3}
+ unlockNew(u,1)
+ assert.deepEqual(u.levels,{barista:4,tracer:3})
+ u.levels.astronomer=6
+ u.unlocked={}
+ unlockNew(u,1)
+ assert.deepEqual(u.levels,{barista:4,tracer:3,astronomer:6,headphones:3,gamer:3})
 })
 test('with everything done, all 18 are there',()=>{
  const u=player(leagueAt(UNLOCKS.at(-1).league).from,Object.fromEntries(TOOLS.map(t=>[t,UNLOCKS.at(-1).tokens])))

@@ -24,8 +24,9 @@ export const COINS=Object.freeze({
  tokensPerCoin:100_000,codeADay:50, // most coins a day from coding, all tools together
  oldScore:1000 // most coins for the score in a save.json from before the leagues
 })
-// Per tool and day. window: how many days back a report may be.
-export const USAGE=Object.freeze({creditADay:5_000_000,mostADay:100_000_000,window:30})
+// tokensADay: per tool. The rest in days. window: how far back a report may be. logFree: how long the computer that counts
+// a log can be silent before another may take it over.
+export const USAGE=Object.freeze({tokensADay:5_000_000,window:14,logFree:7})
 // The five agents of a family, in the order of agents.js.
 export const UNLOCKS=Object.freeze([
  {tokens:1_000_000,league:'bronze'},{tokens:15_000_000,league:'silver'},{tokens:45_000_000,league:'gold'},
@@ -37,9 +38,9 @@ export const BADGES=Object.freeze({
  family:[5_000_000,25_000_000,100_000_000],
  total:[10_000_000,50_000_000,100_000_000,250_000_000,500_000_000,1_000_000_000]
 })
-// Finding an opponent, in trophies and seconds. wait: until the computer steps in, or alone when nobody else has a page
-// open. away: a search ends when its page has been gone this long.
-export const MATCH=Object.freeze({window:100,widen:40,widest:400,wait:10,alone:3,away:15,sameFoeADay:5})
+// Finding an opponent, in trophies and seconds. wait: until the computer steps in. away: how long the page of someone who
+// waits can be gone, which covers a reload. computerADay: ranked fights a day against the computer that move trophies.
+export const MATCH=Object.freeze({window:100,widen:40,widest:400,wait:10,away:10,sameFoeADay:5,computerADay:10})
 export const COUNTRY=Object.freeze({days:30}) // between two changes
-// How much the server remembers: results and logs in days, the rest in how many.
-export const KEEP=Object.freeze({results:90,logs:45,computers:10,history:20,board:100})
+// How much is remembered or shown: results and recent (the tokens of a day, at least USAGE.window) in days, the rest in how many.
+export const KEEP=Object.freeze({results:90,recent:30,computers:10,history:20,board:100})

@@ -69,7 +69,7 @@ test('element badges count the whole team beaten; the Gauntlet counts knockouts 
  noteWin(u,{kind:'ranked',cpu:false})
  assert.deepEqual(ids(u),['first-ranked'])
  for(let n=0;n<2;n++)noteWin(u,{kind:'room',cpu:false})
- assert.deepEqual([u.wins,u.streak,ids(u)],[10,10,['unbroken']])
+ assert.deepEqual([u.wins,u.streak,ids(u)],[1,10,['unbroken']])
 })
 test('Gold and Champion are badges too',()=>{
  const u=newPlayer(),at=id=>LEAGUES.find(l=>l.id===id).from

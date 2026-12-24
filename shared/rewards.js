@@ -4,9 +4,9 @@ import {agent,isAgent} from './agents.js'
 import {award,noteDay,noteWin} from './achievements.js'
 import {DAY,dayOf} from './days.js'
 import {TOOLS} from './harnesses.js'
-import {afterLoss,afterWin,leagueOf} from './league.js'
+import {leagueOf} from './league.js'
 import {levelOf} from './player.js'
-import {COINS,LEAGUES,LEVELS,USAGE} from './settings.js'
+import {COINS,KEEP,LEAGUES,LEVELS,USAGE} from './settings.js'
 import {hasAgent,unlockNew} from './unlocks.js'
 
 const sum=list=>list.reduce((a,b)=>a+b,0)
@@ -27,41 +27,39 @@ export function today(user,now){
  const day=dayOf(now)
  return user.daily.day===day?user.daily:{day,coins:0,won:false}
 }
-// The end of a fight for one player. kind: ranked, room or practice. won: true, false, or null for a draw. foe: the
-// other player's trophies, or null for the computer. ended: left or time, if it was not fought out.
-export function settle(user,{kind,difficulty,won,foe,rounds,ended,foes,knockouts},now){
- const cpu=foe==null,before=user.trophies,cut=!!ended&&rounds<COINS.fullFight,ranked=kind==='ranked'
- if(ranked&&won!=null)user.trophies=(won?afterWin:afterLoss)(before,foe??before,{cpu})
+// The end of a fight for one player. kind: ranked, room or practice. won: true, false, or null for a draw. worth: the
+// trophies at stake, {win, lose}, as the player was told when it began. ended: left or time, if it was not fought out.
+export function settle(user,{kind,cpu,difficulty,won,worth={win:0,lose:0},rounds,ended,foes,knockouts},now){
+ const cut=!!ended&&rounds<COINS.fullFight,ranked=kind==='ranked',{id:league}=leagueOf(user.trophies)
+ const trophies=won==null?0:won?worth.win:0-worth.lose
+ user.trophies+=trophies
  if(won===false)user.streak=0
  // Outside ranked, a win over someone who left at once doesn't count at all.
  if(won&&(ranked||!cut))noteWin(user,{kind,cpu,difficulty,foes,knockouts})
  let coins=0,firstWin=0
  if(won&&!cut&&kind!=='room'){
-  const daily=today(user,now),base=ranked?COINS.win[leagueOf(before).id]:COINS.practice[difficulty]
+  const daily=today(user,now),base=ranked?COINS.win[league]:COINS.practice[difficulty]
   const bonus=ranked&&!daily.won?COINS.firstWin:0
   coins=pay(user,Math.min(base+bonus,COINS.fightsADay-daily.coins))
   firstWin=Math.max(0,coins-base)
   user.daily={day:daily.day,coins:daily.coins+coins,won:daily.won||ranked}
  }
- return {won,trophies:user.trophies-before,coins,firstWin,...claim(user,now)}
+ return {won,trophies,coins,firstWin,...claim(user,now)}
 }
 
 // Whether work on this day still counts. since: when the account was made, for a game that starts counting then.
 export const isOpen=(day,now,since)=>day<=dayOf(now+DAY)&&day>=dayOf(now-USAGE.window*DAY)&&(!since||day>=dayOf(since-DAY))
-export const codeCoins=(user,day)=>Math.min(COINS.codeADay,Math.floor(sum(TOOLS.map(t=>user.progress.tools[t].recent[day]?.counted??0))/COINS.tokensPerCoin))
-// One report of work: {tool, day, night, prompts, tokens}. Returns null if the day no longer counts.
+export const codeCoins=(user,day)=>Math.min(COINS.codeADay,Math.floor(sum(TOOLS.map(t=>user.progress.tools[t].recent[day]??0))/COINS.tokensPerCoin))
+// One report of work: {tool, day, night, prompts, tokens}. tokens is what was really used, and only counts up to the daily
+// limit. Returns null if the day is closed.
 export function recordReport(user,{tool,day,night,prompts,tokens},now,since){
  if(!isOpen(day,now,since))return null
- const t=user.progress.tools[tool],paid=codeCoins(user,day),d=t.recent[day]??={tokens:0,counted:0}
- const used=Math.max(0,Math.min(tokens,USAGE.mostADay-d.tokens))
- const counted=Math.max(0,Math.min(d.tokens+used,USAGE.creditADay)-d.counted)
- d.tokens+=used;t.tokens+=used
- d.counted+=counted;t.counted+=counted
- t.prompts+=prompts
+ const t=user.progress.tools[tool],paid=codeCoins(user,day),before=t.recent[day]??0,counted=Math.max(0,Math.min(tokens,USAGE.tokensADay-before))
+ t.tokens+=counted;t.prompts+=prompts
+ t.recent[day]=before+counted
  if(prompts)noteDay(user.progress,tool,day,night)
- // Only days that are closed for good. Forgetting an open one would let it be filled twice.
- for(const old of Object.keys(t.recent))if(!isOpen(old,now))delete t.recent[old]
- return {counted,coins:pay(user,codeCoins(user,day)-paid),...claim(user,now)}
+ for(const old of Object.keys(t.recent))if(old<dayOf(now-KEEP.recent*DAY))delete t.recent[old]
+ return {tokens:counted,coins:pay(user,codeCoins(user,day)-paid),...claim(user,now)}
 }
 
 // Coins for the next level, or null at the highest.

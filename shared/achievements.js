@@ -67,10 +67,10 @@ export function noteDay(progress,tool,day,night){
 // foes: the team that was beaten. knockouts: [{id, by}], everyone the winner knocked out and which of their agents did it.
 export function noteWin(user,{kind,cpu,difficulty,foes,knockouts}){
  const p=user.progress
- user.wins++;user.streak++
+ user.streak++
  user.bestStreak=Math.max(user.bestStreak,user.streak)
  p.bestRun=Math.max(p.bestRun,user.streak)
- if(kind==='ranked')p.rankedWins++
+ if(kind==='ranked'){user.wins++;p.rankedWins++}
  if(!cpu){p.lanWins++;return}
  p.cpuWins++
  for(const id of foes)put(p.cleared[difficulty],agent(id).type)

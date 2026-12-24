@@ -42,13 +42,13 @@ export function createFights({store,listed,here,tell}){
  const pointsFor=g=>g.solo?10:!listed&&g.ended&&g.log.length<SHORT?0:30
  function finish(g,w){
   g.winner=w
-  const now=Date.now(),foes=g.keys.map((k,s)=>g.keys[1-s]?store.player(g.keys[1-s]).trophies:null)
+  const now=Date.now()
   g.results=store.transaction(()=>{
    const results=g.keys.map((k,s)=>{
     let result=null
     if(k)store.update(k,u=>{
      if(s===w)u.score+=pointsFor(g)
-     result=settle(u,{kind:g.kind,difficulty:g.difficulty,won:w===2?null:s===w,foe:foes[s],rounds:g.round,ended:g.ended,foes:g.p[1-s].team.map(a=>a.id),knockouts:knockoutsBy(g,s)},now)
+     result=settle(u,{kind:g.kind,difficulty:g.difficulty,cpu:g.solo,won:w===2?null:s===w,rounds:g.round,ended:g.ended,foes:g.p[1-s].team.map(a=>a.id),knockouts:knockoutsBy(g,s)},now)
     })
     return result
    })
