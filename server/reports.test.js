@@ -31,9 +31,9 @@ test('a batch that is sent again counts once, also after another hello', async t
   assert.equal((await claude()).prompts, 2)
 })
 
-test('reports that are wrong are refused whole, and their batch can still be sent', async t => {
+test('a request that is wrong is refused, and its batch can still be sent', async t => {
   const {host,guest,token,send,claude} = await connected(t), good = report('claude',5), theirs = (await host('state')).me.tracker
-  for (const reports of [[],'x',[good,report('claude',-1)],[report('other',1)],[{...good,log:undefined}],[{...good,log:'../../etc/passwd'}],[{...good,day:'2026-02-31'}],Array(21).fill(good)]) await send(reports, {from:A,batch:B}, 400)
+  for (const reports of [[],'x',{},Array(21).fill(good)]) await send(reports, {from:A,batch:B}, 400)
   for (const more of [{from:'__proto__'},{from:undefined},{batch:'x'},{batch:undefined}]) await send([good], more, 400)
   for (const key of ['0'.repeat(32),{},undefined]) assert.match((await send([good], {token:key}, 400)).error, /^This connection key is not valid/)
   assert.match((await send([good], {token:theirs}, 400)).error, /^The game counts its own computer/)
@@ -42,6 +42,14 @@ test('reports that are wrong are refused whole, and their batch can still be sen
   assert.deepEqual([(await claude()).prompts,(await guest('state')).me.computers], [0,{}])
   await guest('track', sent(token, [good], {from:A,batch:B}))
   assert.equal((await claude()).prompts, 1)
+})
+
+test('a report the game can\'t read is left out, and the rest of the batch counts', async t => {
+  const {send,claude,guest} = await connected(t), good = report('claude',5)
+  const bad = [null,report('claude',-1),report('newtool',1),{...good,log:undefined},{...good,log:'../../etc/passwd'},{...good,day:'2026-02-31'}]
+  assert.equal((await send([...bad,good], {from:A})).ok, true)
+  assert.deepEqual([(await claude()).prompts,(await claude()).tokens], [1,5])
+  assert.deepEqual(Object.keys((await guest('state')).me.progress.tools), ['claude','codex','antigravity'])
 })
 
 test('two computers add up, but a log they share counts once', async t => {

@@ -4,8 +4,6 @@ import {dayNumber,longestStreak} from './days.js'
 import {HARNESSES,TOOLS} from './harnesses.js'
 import {leagueAt} from './league.js'
 import {BADGES,LEVELS} from './settings.js'
-// For server/track.js and position.js, until the plugin replaces them.
-export {validReport} from './harnesses.js'
 
 const M=1e6
 const short=n=>n<1000*M?n/M+'M':n/M/1000+'B'

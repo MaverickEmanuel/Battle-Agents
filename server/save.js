@@ -1,5 +1,5 @@
 // Reads save.json, where players were kept before the database, and what a player looks like. Never changes save.json.
-import {readFileSync,renameSync,writeFileSync} from 'node:fs'
+import {readFileSync} from 'node:fs'
 import {randomBytes} from 'node:crypto'
 import {achievements} from '../shared/achievements.js'
 import {agents,TYPES} from '../shared/agents.js'
@@ -58,11 +58,6 @@ export function migrate(raw){
   return [k,cleanUser(k,{name,tracker,score,wins,streak,bestStreak})]
  }))
  return {version:VERSION,host:/^[a-f0-9]{32}$/.test(db.host)?db.host:id(),users}
-}
-// For position.js, until the plugin replaces it.
-export function writeSave(file,db){
- writeFileSync(file+'.tmp',JSON.stringify(db),{mode:0o600})
- renameSync(file+'.tmp',file)
 }
 export function loadSave(file){
  let raw
