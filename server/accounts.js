@@ -28,7 +28,9 @@ export function createAccounts({store,url,github,allows,log}){
  const sessionCookie=(token,age)=>'session='+token+'; HttpOnly; SameSite=Strict; Path=/; Max-Age='+age+secure
  // Lax, because the browser has to send it when GitHub sends the player back.
  const loginCookie=(value,age)=>'login='+value+'; HttpOnly; SameSite=Lax; Path=/login; Max-Age='+age+secure
- store.keepSessions(allows)
+ // Anyone can take a GitHub name that someone else gave up. On a list, a name belongs to whoever used it here first.
+ const mayPlay=({login,github})=>allows('*')||allows(login)&&store.ownerOf(login)===github
+ store.keepSessions(mayPlay)
  const sessionOf=req=>sha(cookie(req,'session'))
  const ask=(address,options)=>fetch(address,{...options,redirect:'error',signal:AbortSignal.timeout(github.timeout??10000)}).then(r=>r.json())
  // The person GitHub says this is, or null. What went wrong is logged without the answer: it can hold a token.
@@ -54,13 +56,12 @@ export function createAccounts({store,url,github,allows,log}){
   for(let n=2;store.nameTaken(name);n++)name=base.slice(0,16-String(n).length)+n
   return name
  }
- // Anyone can take a GitHub name that someone else gave up. On a list, a name belongs to whoever used it here first.
- function welcome({id,login}){
-  if(allows('*'))return true
+ function welcome({id:github,login}){
   if(!allows(login))return false
-  const taken=store.loginTaken(login,id)
-  if(taken)log.error('GitHub login refused: '+login+' is on the list, but is another GitHub account than before')
-  return !taken
+  store.claimLogin(login,github)
+  const ok=mayPlay({login,github})
+  if(!ok)log.error('GitHub login refused: '+login+' is on the list, but is another GitHub account than before')
+  return ok
  }
  function playerFor(user){
   const known=store.byGithub(user.id)
@@ -73,7 +74,7 @@ export function createAccounts({store,url,github,allows,log}){
   return key
  }
  return {
-  sessionOf,
+  sessionOf,mayPlay,
   playerOf:req=>store.playerIn(sessionOf(req))??null,
   login(res,room){
    const state=secret(),verifier=secret()

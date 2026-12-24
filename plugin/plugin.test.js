@@ -46,6 +46,12 @@ test('every tool counts when a session starts and when a reply ends', { skip: wi
   }))
 })
 
+test('on Windows, Codex looks for Node in the folder of the plugin, never in the project that is open', () => {
+  const commands = nested(codex.hooks).map(([, hook]) => hook.commandWindows)
+  assert.equal(commands.length, 2)
+  for (const command of commands) assert.match(command, /^cd \/d "%PLUGIN_ROOT%" && node bin\\count\.js( reply)? 2>nul & exit \/b 0$/)
+})
+
 test('without Node a hook still ends well, so the tool has nothing to complain about', { skip: windows }, async t => {
   for (const hook of hooks) {
     const { code, out } = await run(hook, { HOME: folder(t), PATH: '/nowhere' })

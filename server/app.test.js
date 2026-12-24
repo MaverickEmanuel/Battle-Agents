@@ -153,6 +153,16 @@ test('sends a file again only when it has changed',async t=>{
  assert.equal((await get('/style.css',{'if-none-match':tag})).status,200)
 })
 
+test('another website that leads its name to this computer is not the host', async t => {
+  const game = start(t), {tracker} = (await game.host('state')).me
+  for (const host of ['127.0.0.1:4321','localhost:4321','localhost']) assert.equal((await game.client('127.0.0.1', {host})('state')).me.tracker, tracker)
+  for (const host of ['evil.example:4321','localhost.evil.example','127.0.0.1.evil.example:4321']) {
+    const seen = await game.client('127.0.0.1', {host,origin:'http://' + host})('state')
+    assert.equal(seen.local, false)
+    assert.notEqual(seen.me.tracker, tracker)
+  }
+})
+
 test('the tutorial only records that this player has had it', async t => {
   const {host,client,saved} = start(t)
   const guest = client('192.168.1.20')

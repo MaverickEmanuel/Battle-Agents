@@ -1,6 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
+import net from 'node:net'
+import { text } from 'node:stream/consumers'
+import { setTimeout as wait } from 'node:timers/promises'
 import { accessList } from './accounts.js'
 import { listen, online, report, sent, TEAM } from './testkit.js'
 
@@ -178,4 +181,53 @@ test('without an account you can look at the leaderboard, and nothing you do is 
   assert.equal((await visitor.visit('/events?tab=one')).status, 401)
   assert.equal(visitor.jar.size, 0)
   assert.equal(game.saved().users.length, 1)
+})
+
+test('a listed name stays with the account that had it first, however often names change hands', async t => {
+  const game = await online(t, { players:'ada, countess' })
+  await game.player('ada')
+  game.github.rename('ada', 'countess')
+  assert.equal(await game.browser().login('countess'), '/#arena')
+  assert.equal(await game.browser().login('ada'), '/?login=closed#arena')
+  assert.equal(game.saved().users.length, 1)
+})
+
+test('when a game for everyone gets a list, one name lets one account stay, and only its key counts', async t => {
+  const game = await online(t), first = await game.player('ada')
+  game.github.rename('ada', 'countess')
+  const second = await game.player('ada'), keys = [(await first('state')).me.tracker,(await second('state')).me.tracker], plugin = game.browser()
+  game.restart('ada')
+  assert.deepEqual([(await first('state')).signedOut,(await second('state')).signedOut], [undefined,true])
+  assert.equal((await plugin('track', sent(keys[0], [report('claude',5)]))).ok, true)
+  assert.match((await plugin('track', sent(keys[1], [report('claude',5)]), 400)).error, /^This connection key is not valid/)
+})
+
+test('a new key ends the logins on other devices and their streams, and keeps this one', async t => {
+  const game = await online(t), lost = await game.player('ada'), here = await game.player('ada'), bob = await game.player('bob')
+  const theirs = await lost.listen('a'), mine = await here.listen('b')
+  const {me} = await here('newkey')
+  await theirs.ended()
+  assert.equal((await lost('state')).signedOut, true)
+  assert.deepEqual([(await here('state')).me.tracker,(await bob('state')).me.name], [me.tracker,'bob'])
+  await bob('state')
+  await mine.told()
+  await lost.login('ada')
+  assert.equal((await lost('state')).me.tracker, me.tracker)
+})
+
+test('a request that was still open when its session ended does nothing', async t => {
+  const game = await online(t), ada = await game.player('ada'), {port} = new URL(game.url), body = '{"act":"tutored"}'
+  const socket = net.connect(port, '127.0.0.1'), answer = text(socket)
+  socket.write(`POST /api HTTP/1.1\r\nHost: 127.0.0.1:${port}\r\nCookie: session=${ada.jar.get('session').value}\r\nContent-Type: application/json\r\nContent-Length: ${body.length}\r\nConnection: close\r\n\r\n`)
+  await wait(100)
+  await ada('logout')
+  socket.write(body)
+  assert.match(await answer, /^HTTP\/1\.1 401 [^]*Log in to do that/)
+  assert(!game.saved().users[0].tutored)
+})
+
+test('nobody can be called Computer', async t => {
+  const game = await online(t), page = await game.player('computer')
+  assert.equal((await page('state')).me.name, 'computer2')
+  assert.equal((await page('name', { name:'Computer' }, 400)).error, 'That name is taken')
 })

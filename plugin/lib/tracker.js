@@ -7,16 +7,31 @@ const BATCH = 20
 // The game ignores days more than 14 days ago. Its days are UTC, so this leaves one to spare.
 export const WINDOW = 15 * 864e5
 
+// A game is someone else's computer, and its address can lead to anything. So this reads only what a short answer needs,
+// goes nowhere else with the key, and shows no characters that a terminal would obey.
+const LONGEST = 10_000
+const plain = said => String(said).replace(/\p{C}+/gu, ' ').slice(0, 200)
+
+async function answerOf(res) {
+  const decoder = new TextDecoder()
+  let said = ''
+  for await (const part of res.body ?? []) {
+    said += decoder.decode(part, { stream: true })
+    if (said.length > LONGEST) return null
+  }
+  try { return JSON.parse(said) } catch { return null }
+}
+
 async function ask(game, body, signal) {
   let res, data
   try {
-    res = await fetch(game + '/api', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ act: 'track', ...body }), signal })
-    data = await res.json().catch(() => null)
+    res = await fetch(game + '/api', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ act: 'track', ...body }), redirect: 'manual', signal })
+    data = await answerOf(res)
   } catch (err) {
     throw new Error(`Could not reach ${game} (${err.cause?.code || err.name}).`, { cause: err })
   }
-  if (res.ok && typeof data?.name === 'string') return data
-  if (data?.error) throw new Error(`${game} says: ${data.error}`)
+  if (res.ok && typeof data?.name === 'string') return { ...data, name: plain(data.name) }
+  if (data?.error) throw new Error(`${game} says: ${plain(data.error)}`)
   throw new Error(res.status >= 500 ? `${game} has a problem (HTTP ${res.status}).` : `${game} doesn't answer like a SwarmBrawl game.`)
 }
 

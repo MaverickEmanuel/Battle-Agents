@@ -299,7 +299,7 @@ const actions={
  allranks(){leaderboard.showAll()},
  showkey(){connect.toggleKey()},
  copycommand(which){connect.copyCommand(which)},
- disconnect(){modal(...disconnectDialog(Object.keys(state.me.computers).length))},
+ disconnect(){modal(...disconnectDialog(Object.keys(state.me.computers).length,state.online))},
  newkey(){call('newkey')}
 }
 const CONFIRMS=/^(solo|giveup|try|tutorial|rematch|ranked|create|connect|save|joinroom|login|quickjoin|move|agentin|upgrade)$/

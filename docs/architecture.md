@@ -63,12 +63,14 @@ Every page that plays on a server keeps one event stream open, `GET /events`. Th
 
 This part is only for online mode. `server/accounts.js` sends the player to GitHub, checks who came back and starts a session. The game asks GitHub for no permissions and doesn't keep GitHub's token.
 
-- The session cookie lasts 90 days. The database keeps only a hash of it.
+- The session cookie lasts 90 days. The database keeps only a hash of it. Asking for a new connection key ends the player's other sessions.
 - `/login?room=<code>` remembers an invite, so the player lands back on it after logging in.
 - Player names are unique online. A new player starts with a free name close to their GitHub name, and the page asks them to choose one.
 - When nobody is logged in, `/api` answers `state` with `{signedOut: true}`, and the page then plays inside the browser. `board` works for everyone. Any other request is refused. A login that ends while a page is open has the same result.
 - `PLAYERS` lists the GitHub names that may log in, or is `*` for everyone. The game doesn't start without it. Someone else is sent back to `/?login=closed#arena`, and no account is made. When the game starts, it ends the sessions of players who are no longer listed.
+- With a list, a name on it belongs to the first GitHub account that used it here. Someone who takes over a name later is refused, and the log says so.
 - Rooms are private: only someone with the code or the link gets in.
+- `server/limits.js` slows down whoever asks too much: requests, logins, room codes and the bytes of files each have a limit, set at the top of `createApp()` in `server/app.js`. A local game has none, apart from how many guests one address can start.
 
 ## Fights and what they pay
 
@@ -160,9 +162,10 @@ The log formats are undocumented and can change without notice. Tests should cop
 | :--- | :--- |
 | `players` | One row per player. What the database searches or sorts by has a column: name, country, trophies, wins, connection key (`tracker`) and GitHub login. `data` holds the rest as JSON |
 | `fights` | Every unfinished fight and waiting room as JSON, so they survive a restart |
-| `results` | One row per finished fight, for 90 days. Recent fights and the daily limits on opponents come from here |
+| `results` | One row per finished fight, for 90 days. Of practice, rooms and ranked fights against the computer, only each player's newest 20 are kept. Recent fights and the daily limits on opponents come from here |
 | `logs` | Which computer counts a log of a coding tool, so that a synced folder doesn't count twice |
 | `sessions` | The logins of an online game |
+| `logins` | Which GitHub account used a GitHub name here first. Rows are never changed, because a name on GitHub can go to someone else |
 | `meta` | The few single values, such as which player is the host |
 
 `newPlayer()` in `shared/player.js` shows everything that is kept about a player. `unlocked`, `leagues` and `earned` map an id to the time it was reached. The three starters are in nobody's `unlocked`, so ask `owned()` or `hasAgent()`. An agent without an entry in `levels` is at level 1, so ask `levelOf()`.

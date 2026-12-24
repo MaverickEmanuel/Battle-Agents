@@ -32,8 +32,8 @@ export function createLive(){
   nudge(ids,by){
    for(const id of ids??players.keys())for(const {res,tab} of players.get(id)??[])if(id!==by?.id||tab!==by.tab)res.write('data: changed\n\n')
   },
-  end(id,session){
-   for(const stream of [...players.get(id)??[]])if(stream.session===session)hangUp(id,stream)
+  end(id,which){
+   for(const stream of [...players.get(id)??[]])if(which(stream.session))hangUp(id,stream)
   },
   // A page that hears nothing opens a new stream, and proxies close a connection that stays quiet for a minute.
   beat(){

@@ -116,6 +116,6 @@ test('news for a page that is just being closed is dropped', async t => {
     assert.equal(page.text, 'retry: 2000\n\n')
     assert.equal(live.has('ada'), false)
   }
-  await closing(() => live.end('ada', 'a login'))
+  await closing(() => live.end('ada', session => session === 'a login'))
   await closing(live.close)
 })

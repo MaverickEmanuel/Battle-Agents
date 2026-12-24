@@ -4,14 +4,16 @@ export function networkOf(address=''){
  const [left,right]=address.split('::').map(part=>part?part.split(':'):[])
  return [...left,...Array(right?8-left.length-right.length:0).fill('0'),...right??[]].slice(0,4).join(':')
 }
+// Some customers get many of those blocks, all inside one larger one.
+export const largerBlock=network=>network.includes(':')&&!network.startsWith('::ffff:')?network.split(':').slice(0,3).join(':')+'::/48':null
 export function createLimiter({burst,rate,most=20000}){
  const buckets=new Map()
- return function take(key){
+ return function take(key,cost=1){
   const now=Date.now(),old=buckets.get(key)
-  const left=old?Math.min(burst,old.left+Math.max(0,now-old.at)*rate/1000):burst,ok=left>=1
+  const left=old?Math.min(burst,old.left+Math.max(0,now-old.at)*rate/1000):burst,ok=left>=cost
   // Put back at the end, so the first one is always the one used longest ago.
   buckets.delete(key)
-  buckets.set(key,{left:ok?left-1:left,at:now})
+  buckets.set(key,{left:ok?left-cost:left,at:now})
   if(buckets.size>most)buckets.delete(buckets.keys().next().value)
   return ok
  }

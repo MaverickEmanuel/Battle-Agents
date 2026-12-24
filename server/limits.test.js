@@ -1,9 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
-import { createLimiter, networkOf } from './limits.js'
-import { online, start, TEAM } from './testkit.js'
+import { join } from 'node:path'
+import { createLimiter, largerBlock, networkOf } from './limits.js'
+import { text } from 'node:stream/consumers'
+import { folder, launch, online, start, TEAM } from './testkit.js'
 
+const CSP = `script-src 'self' 'sha256-${createHash('sha256').update(readFileSync(new URL('../client/index.html', import.meta.url), 'utf8').split('<script id="boot">')[1].split('</script>')[0]).digest('base64')}'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'`
 const github = { clientId:'id', clientSecret:'secret', url:'http://github.test', apiUrl:'http://github.test' }
 async function until(status, go) {
   for (let n = 0; n < 2000; n++) if ((await go()).status === status) return n
@@ -70,10 +75,12 @@ test('every reply online carries the safety headers', async t => {
   for (const path of ['/','/health','/shared/agents.js','/login','/login/callback','/events','/nothing']) {
     const {headers} = await page.visit(path)
     assert.deepEqual(['x-content-type-options','referrer-policy','content-security-policy','strict-transport-security'].map(k => headers[k]),
-      ['nosniff','same-origin','frame-ancestors \'none\'; base-uri \'none\'; object-src \'none\'','max-age=31536000'], path)
+      ['nosniff','same-origin',CSP,'max-age=31536000'], path)
   }
   const plain = await online(t)
   assert.equal((await plain.browser().visit('/')).headers['strict-transport-security'], undefined)
+  const local = await launch(t, { SAVE:join(folder(t), 'local.db') }), {headers} = await fetch(local.url + '/')
+  assert.deepEqual([headers.get('content-security-policy'),headers.get('strict-transport-security')], [CSP,null])
 })
 
 test('an error of ours is a plain 500, and the log holds nothing private', async t => {
@@ -110,4 +117,52 @@ test('changing your name over and over is refused before it costs the other side
   for (const name of ['Bob1','Bob2','Bob3','Bob4','Bob5']) await bob('name', {name})
   assert.deepEqual(await bob('name', {name:'Bob6'}, 429), {error:'Too many requests. Wait a moment and try again.'})
   assert.equal((await bob('state')).me.name, 'Bob5')
+})
+
+test('files are limited by how much is sent, and a file that has not changed is free', async t => {
+  t.mock.method(Date, 'now', () => 1e12)
+  const game = await online(t), page = game.browser(), {headers,res} = await page.visit('/style.css'), size = Number(headers['content-length'] ?? 0) || (await text(res)).length
+  res.resume()
+  const get = async more => {
+    const answer = await page.visit('/style.css', more)
+    answer.res.resume()
+    return answer
+  }
+  const loads = await until(429, get), whole = 1e8 / size
+  assert(loads > whole * .9 && loads < whole * 1.1, `${loads} of ${whole}`)
+  assert.equal((await get({ headers:{'if-none-match':headers.etag} })).status, 304)
+  assert.equal((await page('state')).signedOut, true)
+})
+
+test('one larger block of IPv6 addresses has a limit of its own, and other visitors do not notice', async t => {
+  t.mock.method(Date, 'now', () => 1e12)
+  const game = await online(t, { app:{ ipHeader:'x-ip' } })
+  const from = ip => game.browser().visit('/api', { method:'POST', headers:{'content-type':'application/json','x-ip':ip}, body:'{"act":"state"}' }).then(answer => { answer.res.resume(); return answer })
+  let n = 0
+  const calls = await until(429, () => from(`2001:db8:0:${(++n).toString(16)}::1`))
+  assert(calls > 1000 && calls < 2000, calls)
+  assert.deepEqual([(await from('2001:db8:1:1::1')).status,(await from('203.0.113.5')).status], [200,200])
+  assert.deepEqual(['2001:db8:7:3','203.0.113.5','::ffff:10.0.0.1','a'.repeat(32)].map(largerBlock), ['2001:db8:7::/48',null,null,null])
+})
+
+test('made-up logins and room codes run out long before the game does', async t => {
+  t.mock.method(Date, 'now', () => 1e12)
+  const game = await online(t), ada = await game.player('ada'), page = game.browser()
+  const logins = await until(429, () => page.visit('/login/callback?state=x&code=y', { headers:{cookie:'login=x.v.'} }).then(answer => { answer.res.resume(); return answer }))
+  assert(logins >= 10 && logins <= 30, logins)
+  let guesses = 0
+  while (await ada('join', { code:'000000', team:TEAM }, 400).catch(() => null)) guesses++
+  assert(guesses >= 10 && guesses <= 30, guesses)
+  assert.match((await ada('join', { code:'000000', team:TEAM }, 429)).error, /^Too many requests/)
+  await ada('state')
+})
+
+test('someone on the Wi-Fi can not fill a local game with guests', async t => {
+  t.mock.method(Date, 'now', () => 1e12)
+  const game = start(t)
+  let guests = 0
+  while (guests < 200 && await game.client('192.168.1.9')('state').catch(() => null)) guests++
+  assert(guests >= 10 && guests < 100, guests)
+  await game.client('192.168.1.8')('state')
+  await game.host('state')
 })
