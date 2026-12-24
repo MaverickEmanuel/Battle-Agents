@@ -1,28 +1,41 @@
-// The Agents page: every fighter, owned or not, with a stage that plays its real attacks.
+// The Agents page: every fighter, owned or not, what it can do, what it needs, and a stage that plays its real attacks.
 import {agents,agent,FAMILIES,isAgent,STARTERS,TYPES} from '../shared/agents.js'
-import {damageOf,QUICK,SHIELD,smashOf} from '../shared/fight.js'
+import {damageOf,QUICK,SHIELD} from '../shared/fight.js'
+import {HARNESSES} from '../shared/harnesses.js'
+import {leagueOf} from '../shared/league.js'
+import {levelOf} from '../shared/player.js'
+import {upgradeCost} from '../shared/rewards.js'
+import {COINS,LEVELS} from '../shared/settings.js'
+import {hasAgent,unlockFor} from '../shared/unlocks.js'
 import {createArena} from './art/arena.js'
 import {answerTurn,demoTurn} from './art/demo.js'
 import {draw} from './art/field.js'
-import {mini} from './art/minis.js'
 import {moveOf,ready} from './art/sheets.js'
-import {bar,tag,unlocking} from './ui.js'
+import {agentCard,movesLine,priceLine} from './cards.js'
+import {agentAction,estimate,goalRows,sorted,SORTS,winsLeft} from './goals.js'
+import {coin,icon,shield} from './icons.js'
+import {statsOf} from './stats.js'
+import {amount,bar,count,localDay,mini,tag,write} from './ui.js'
+import {isPlayer} from './words.js'
 
 const SLOTS=['Quick','Power','Shield']
 const MODES=[['plain','On its own'],['shield','Into a shield']]
-// has(me,id): is it unlocked. sounds(ev,answerType): what to play at each beat of an attack.
-export function createAgentsPage(root,{has,sounds}){
+const PARTY=1600 // ms
+// team(): the player's team now. sounds(ev,answerType): what to play at each beat of an attack.
+export function createAgentsPage(root,{team,sounds}){
  const $=s=>root.querySelector(s),scene=$('.scene')
  draw(scene.querySelector('canvas'))
  const arena=createArena(scene,scene.querySelector('canvas'))
- const filters={family:'',type:'',owned:''}
- let current=STARTERS[0],move=null,mode='plain',state=null,run=0
- const write=(el,html)=>{if(el.shown!==html){el.innerHTML=html;el.shown=html}}
+ const filters={family:'',type:'',owned:'',sort:'family'}
+ let current=STARTERS[0],move=null,mode='plain',state=null,run=0,before=null
  const options=list=>list.map(([v,n])=>'<option value="'+v+'">'+n+'</option>').join('')
- $('.filters').innerHTML='<label>Family <select data-filter="family">'+options([['','All'],...Object.entries(FAMILIES).map(([k,f])=>[k,f.name])])+'</select></label>'
-  +'<label>Element <select data-filter="type">'+options([['','All'],...TYPES.map(t=>[t,t])])+'</select></label>'
-  +'<label>Show <select data-filter="owned">'+options([['','All'],['yes','Unlocked'],['no','Locked']])+'</select></label>'
+ const choice=(key,label,list)=>'<label>'+label+' <select data-filter="'+key+'">'+options(list)+'</select></label>'
+ $('.filters').innerHTML=choice('sort','Sort by',Object.entries(SORTS))+choice('family','Family',[['','All'],...Object.entries(FAMILIES).map(([k,f])=>[k,f.name])])
+  +choice('type','Element',[['','All'],...TYPES.map(t=>[t,t])])+choice('owned','Show',[['','All'],['yes','Unlocked'],['no','Locked']])
 
+ const mine=()=>!!state&&hasAgent(state.me,current)
+ // A new agent joins at the lowest level in the team, so that is the level to show until then.
+ const level=()=>!state?1:mine()?levelOf(state.me,current):Math.min(...state.me.team.map(id=>levelOf(state.me,id)))
  function rest(){
   const {chars}=demoTurn(current,0)
   arena.release()
@@ -31,8 +44,8 @@ export function createAgentsPage(root,{has,sounds}){
  const can=k=>k==='plain'||move!==SHIELD
  function renderMoves(){
   const x=agent(current)
-  write($('.dex-moves'),x.moves.map((m,i)=>'<button data-do="dexmove:'+i+'" class="'+(i===move?'gold':'')+'" aria-pressed="'+(i===move)+'"><span><span class="kbd">'+(i+1)+'</span>'+m.name+'</span><small>'
-   +SLOTS[i]+' · '+(i===SHIELD?'hits back ':'')+damageOf(x.id,i)+(i===SHIELD?'':' damage')+'</small></button>').join(''))
+  write($('.dex-moves'),x.moves.map((m,i)=>'<button data-do="dexmove:'+i+'" class="'+(i===move?'on':'')+'" aria-pressed="'+(i===move)+'"><span><span class="kbd">'+(i+1)+'</span>'+m.name+'</span><small>'
+   +SLOTS[i]+' · '+(i===SHIELD?'hits back ':'')+damageOf(x.id,i,level())+(i===SHIELD?'':' damage')+'</small></button>').join(''))
   write($('.dex-modes'),MODES.map(([k,n])=>'<button data-do="dexmode:'+k+'" aria-pressed="'+(k===mode)+'"'+(can(k)?'':' disabled')+'>'+n+'</button>').join(''))
  }
  function say(text){$('.dex-line').textContent=text}
@@ -62,41 +75,82 @@ export function createAgentsPage(root,{has,sounds}){
    if(mine===run)rest()
   }catch(error){console.warn('Could not play the attack.',error)}
  }
+ const width=part=>'width:'+(part*100).toFixed(1)+'%'
+ // from: the level before, just after an upgrade. The bars then grow from there.
+ function statRows(levels,from){
+  const old=from&&statsOf(current,from)
+  return '<dl class="stats">'+statsOf(current,level()).map((s,i)=>'<div><dt>'+s.label+'</dt><dd><span class="stat" aria-hidden="true">'
+   +(levels&&s.gain?'<i class="gain" style="'+width(s.nextPart)+'"></i>':'')+'<i class="now" style="'+width(s.part)+(old?';--from:'+(old[i].part*100).toFixed(1)+'%':'')+'"></i>'
+   +(s.key==='hp'?'':'<i class="average" style="left:'+(s.averagePart*100).toFixed(1)+'%"></i>')+'</span><b>'+s.value+'</b>'
+   +(levels?'<small>'+(s.gain?'+'+s.gain+'<span class="sr"> at the next level</span>':'')+'</small>':'')+'</dd></div>').join('')+'</dl>'
+   +'<p class="stat-key"><i class="average"></i>The average agent at this level'+(levels&&level()<LEVELS.max?'<i class="gain"></i>What level '+(level()+1)+' adds':'')+'</p>'
+ }
+ const pips=n=>'<span class="pips" aria-hidden="true">'+Array.from({length:LEVELS.max},(_,i)=>'<i'+(i<n?' class="on"':'')+'></i>').join('')+'</span>'
+ function goals(){
+  const {me,mode}=state,x=agent(current),rows=goalRows(me,current),after=!rows[0].done&&estimate(me,current,localDay(Date.now())),wins=mode==='visitor'?'':winsLeft(me,current)
+  return '<div class="goal"><h3>To unlock '+x.name+'</h3>'+rows.map(r=>'<div class="goal-row'+(r.done?' done':'')+'"><span><b>'+r.label+'</b><span>'+r.text+(r.done?icon('tick')+'<span class="sr">done</span>':'')+'</span></span>'+bar(r.part,r.label+': '+r.text)
+   +(r.key==='tokens'&&after?'<small>'+after+'</small>':r.key==='trophies'&&wins?'<small>'+wins+'</small>':'')+'</div>').join('')+'</div>'
+ }
+ function price(cost){
+  const {me}=state
+  if(cost==null)return '<p class="top">The highest level. Nothing left to upgrade.</p>'
+  const enough=me.coins>=cost,have=count(me.coins)+' of '+count(cost)+' coins'
+  return '<div class="goal"><h3>To reach level '+(level()+1)+'</h3><div class="goal-row"><span><b>Coins</b><span>'+have+(enough?icon('tick')+'<span class="sr">enough</span>':'')+'</span></span>'+bar(me.coins/cost,have)
+   +'<small>'+(enough?'You have enough.':'A ranked win brings you '+COINS.win[leagueOf(me.trophies).id]+' coins. Coding, badges and new leagues pay too.')+'</small></div></div>'
+ }
  function renderInfo(){
   if(!state)return
-  const {me,game}=state,x=agent(current),mine=has(me,x.id),p=!mine&&unlocking(me,x.id)
-  const fighting=!!game
-  write($('.dex-info'),'<div class="dex-name"><h2>'+x.name+'</h2>'+tag(x.id)+'<span class="lock '+(mine?'open':'')+'">'+(mine?'Unlocked':'Locked')+'</span></div>'
-   +(p?'<div class="goal"><b>To unlock:</b> '+p.rule+bar(p.part,p.text)+'<small>'+p.text+'</small></div>':'')
-   +'<dl><dt>Element</dt><dd>'+x.type+'</dd><dt>Quick</dt><dd>'+damageOf(x.id,0)+' damage, or '+smashOf(x.id)+' into a shield</dd>'
-   +'<dt>Power</dt><dd>'+damageOf(x.id,1)+' damage</dd><dt>Shield</dt><dd>Stops a power and hits back for '+damageOf(x.id,2)+'</dd></dl>'
-   +'<div class="dex-go">'+(mine?'<button class="gold" data-do="use:'+x.id+'"'+(fighting?' disabled':'')+'>Add to my team</button>':'')
-   +'<button data-do="versus:'+x.id+'"'+(fighting?' disabled':'')+'>Fight against</button></div>'+(fighting?'<small>Finish your fight first.</small>':''))
+  const {mode,game}=state,x=agent(current),own=mine(),n=level(),player=isPlayer(mode)
+  const action=agentAction(state,current,team()),{act,label,cost,why}=action,fighting=!!game
+  const from=before?.id===current&&before.level<n?before.level:0
+  write($('.dex-info'),'<div class="dex-name"><h2>'+x.name+'</h2>'+tag(x.id)+'<span class="lock">'+x.type+'</span><span class="lock '+(own?'open':'shut')+'">'+(own?'Unlocked':'Locked')+'</span></div>'
+   +'<div class="level"><b>'+(own?'Level '+n+' of '+LEVELS.max:n>1?'Joins you at level '+n:'Starts at level 1')+'</b>'+pips(n)+'</div>'
+   +statRows(own&&player,from)
+   +(!own?goals():player?price(upgradeCost(n)):'')
+   +'<div class="dex-go">'+(why?'<p>'+why+'</p>':'')+'<button class="gold" data-do="'+act+'">'+(cost?icon('up'):'')+label+(cost?'<span class="price">'+coin()+count(cost)+'</span>':'')+'</button>'
+   +(own&&cost&&!fighting?team().includes(current)?'':'<button data-do="use:'+current+'">Add to my team</button>':'')
+   +(fighting?'':'<button data-do="versus:'+current+'">Practice against it</button>')+'</div>')
+  $('.dex-info').classList.toggle('grew',!!from)
+  before={id:current,level:own?n:0}
+ }
+ // The six agents of a family in the order they unlock.
+ function renderFamily(){
+  const {family}=agent(current),{name,harness}=FAMILIES[family],{me}=state
+  write($('.dex-family'),'<h3>The '+name+' family <small>Unlocks from left to right with '+HARNESSES[harness].name+'</small></h3><ol>'+agents.filter(a=>a.family===family).map(({id,name:called})=>{
+   const goal=unlockFor(id),has=hasAgent(me,id)
+   return '<li><button data-do="agent:'+id+'" class="'+(has?'':'unowned')+(id===current?' selected':'')+'"'+(id===current?' aria-current="true"':'')+' aria-label="'+called+(has?', unlocked':', locked')+'">'+mini(id,{asleep:!has})+'</button><small>'+(!goal?'Start':has?icon('tick'):amount(goal.tokens)+(goal.trophies?shield(goal.league):''))+'</small></li>'
+  }).join('')+'</ol>')
  }
  function renderGrid(){
   if(!state)return
-  const {me}=state,list=agents.filter(x=>(!filters.family||x.family===filters.family)&&(!filters.type||x.type===filters.type)&&(!filters.owned||has(me,x.id)===(filters.owned==='yes')))
-  $('.dex-count').textContent=agents.filter(x=>has(me,x.id)).length+' / '+agents.length+' unlocked'
-  write($('#dex-grid'),list.map(x=>{
-   const mine=has(me,x.id),p=!mine&&unlocking(me,x.id)
-   return '<button data-do="agent:'+x.id+'" style="--tint:'+FAMILIES[x.family].tint+'" class="card'+(mine?'':' unowned')+(x.id===current?' selected':'')+'">'+mini(x.id)+'<b>'+x.name+'</b>'+tag(x.id)+'<small>'+x.type+'</small>'
-    +(mine?'<span class="need">Unlocked</span>':bar(p.part,p.text)+'<span class="need">'+p.text+'</span>')+'</button>'
-  }).join('')||'<p class="none">No agents match these filters.</p>')
+  const {me}=state,list=sorted(me,filters.sort).map(agent).filter(x=>(!filters.family||x.family===filters.family)&&(!filters.type||x.type===filters.type)&&(!filters.owned||hasAgent(me,x.id)===(filters.owned==='yes')))
+  $('.dex-count').textContent=agents.filter(x=>hasAgent(me,x.id)).length+' of '+agents.length+' unlocked'
+  write($('#dex-grid'),list.map(x=>agentCard(me,x.id,{act:'agent',cls:x.id===current?'selected':'',attrs:x.id===current?'aria-current="true"':'',extra:isPlayer(state.mode)?priceLine(me,x.id):movesLine(x.id,levelOf(me,x.id))})).join('')||'<p class="none">No agents match these filters.</p>')
  }
  function choose(id){
   if(!isAgent(id)||id===current)return
   current=id;move=null;mode='plain'
   run++
-  rest();renderMoves();describe();renderInfo();renderGrid()
+  rest();renderMoves();describe();renderInfo();renderFamily();renderGrid()
  }
  root.addEventListener('change',e=>{
   const k=e.target.dataset.filter
   if(k){filters[k]=e.target.value;renderGrid()}
  })
  rest();renderMoves();describe()
+ let party
  return {
   choose,
-  render(next){state=next;renderInfo();renderGrid()},
+  render(next){state=next;renderMoves();renderInfo();renderFamily();renderGrid()},
+  // Just after an upgrade.
+  celebrate(){
+   const el=$('.level-up')
+   el.textContent='Level '+level()
+   el.hidden=false
+   say(agent(current).name+' is now level '+level()+'.')
+   clearTimeout(party)
+   party=setTimeout(()=>{el.hidden=true},PARTY)
+  },
   play(i){move=i;if(!can(mode))mode='plain';return play()},
   setMode(k){
    mode=k

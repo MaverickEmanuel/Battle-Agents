@@ -1,42 +1,53 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>SwarmBrawl</title><link rel=stylesheet href="/style.css">
-<header><div class="wrap row"><a class="brand" href="#" aria-label="SwarmBrawl home"><strong><svg width="42" height="36" viewBox="0 0 14 12" fill="#ffda54"><path d="M2 1h2v2H2zm8 0h2v2h-2zM2 5h2V3h6v2h2v2h2v4h-2V9h-2v2H4V9H2v2H0V7h2z"/><path fill="#1e243a" d="M4 6h2v2H4zm4 0h2v2H8z"/></svg>Swarm<em>Brawl</em></strong></a><nav><button data-do="view:arena" aria-pressed="true">Arena</button><button data-do="view:agents" aria-pressed="false">Agents</button><button data-do="view:progress" aria-pressed="false">Progress</button></nav><button data-do="board" id="board">Leaderboard</button><button id="user" data-do="profile" hidden>Player</button><a id=login href="/login" hidden>Log in<span> with GitHub</span></a></div></header>
+<header><div class="wrap row"><a class="brand" href="#" aria-label="SwarmBrawl home"><strong><svg width="42" height="36" viewBox="0 0 14 12" fill="#ffda54"><path d="M2 1h2v2H2zm8 0h2v2h-2zM2 5h2V3h6v2h2v2h2v4h-2V9h-2v2H4V9H2v2H0V7h2z"/><path fill="#1e243a" d="M4 6h2v2H4zm4 0h2v2H8z"/></svg><span>Swarm<em>Brawl</em></span></strong></a><nav><a href="#arena">Arena</a><a href="#agents">Agents</a><a href="#leagues">Leagues</a><a href="#progress">Progress</a></nav><div id=purse class=purse hidden></div><a id=login href="/login" hidden>Log in<span> with GitHub</span></a></div></header>
 <div id=home hidden>
-<div class=hero><div class=hero-text><h1>Swarm<em>Brawl</em></h1><p>Use your AI coding agents. Unlock their fighters. Duel.</p><a id=play class=play href="#arena">Play</a><p class=hero-note data-say=note></p></div><div class=scene><canvas></canvas></div></div>
+<div class=hero><div class=hero-text><h1>Swarm<em>Brawl</em></h1><p>Your coding agents earn the fighters. You win the league.</p><div class=hero-go></div><p class=hero-note></p></div><div class=scene><canvas></canvas></div></div>
 <div class="wrap pitch">
-<h2>How it works</h2>
-<ol class=steps>
-<li><b>Code as usual</b>Use Claude Code, Codex or Antigravity. Your tokens, prompts and active days count.</li>
-<li><b>Unlock agents</b>You start with three. Each of the other 15 has its own achievement, and nothing is random.</li>
-<li><b>Battle</b>Lead a team of three. Both sides pick in secret, so out-guess <span data-say=rival>the CPU, or another player</span>. Your first solo fight shows you the ropes.</li>
-</ol>
-<div class="row pitch-title"><h2>18 agents, three families</h2><a href="#agents">See every agent and attack ▸</a></div>
+<h2>How to play</h2>
+<ol class=steps></ol>
+<div class="row pitch-title"><h2>Six leagues to climb</h2><a href="#leagues">See the leagues and the leaderboard ▸</a></div>
+<ol class=small-road></ol>
+<div class="row pitch-title"><h2>18 agents, three families</h2><a href="#agents">See every agent and what it needs ▸</a></div>
 <div class=families></div>
-<div class=note><p><b>Your prompts stay private.</b> Usage logs are read on your own computer, and only counts are kept: prompts, tokens and the days you used each tool. Prompt text is never saved or sent. If you connect your tools to a game on another computer, only those counts go to it.</p></div>
-<div class=pitch-end><a class=play href="#arena">Play</a><p><a href="https://github.com/MaverickEmanuel/Battle-Agents">Source on GitHub</a></p></div>
+<div class=note><p><b>Your prompts stay private.</b> A small plugin counts on your own computer and sends only numbers: the day, how many prompts and new tokens, which tool, and whether the computer is a Mac, Linux or Windows. Never a prompt, a file or your code.</p></div>
+<div class=pitch-end></div>
 </div>
 </div>
 <main class=wrap>
 <div id=arena-view hidden><div id=spot></div>
-<div class="row title"><h1>Battle Arena</h1><button class=plain data-do="music" id="music">Music off</button><button class=plain data-do="sound" id="sound">Sound on</button><label class="volume">Volume <input id="volume" type="range" min="0" max="100" value="20"><span id="level">20%</span></label></div>
-<section><div class=scene><canvas></canvas><div id=stage></div><div id=reveal hidden></div><div id=stand hidden>Last stand!</div><div id=picker hidden></div></div><div id=coach role=status aria-live=polite></div><div id=turn role=status aria-live=polite hidden></div><div id=clock role=timer hidden></div><div id=teams class=teams></div><div id=controls></div>
-<div id=arena-opts class=arena-opts hidden><label>CPU level <select id=diff-sel><option value=spar>Spar</option><option value=rival>Rival</option><option value=boss>Boss</option></select></label><span id=streak class=streak-pill hidden></span><span class=hint>Keys: Q W E for moves, C to change, 1-3 for agents</span></div></section>
+<h1 class=sr data-say=title>Arena</h1>
+<div id=strip class=strip></div>
+<section id=steps class=start aria-label="Getting started" hidden></section>
+<section class=ring><div class=scene><canvas></canvas><div id=stage></div><div id=reveal hidden></div><div id=stand hidden>Last stand!</div><div id=picker hidden></div></div><div id=coach role=status aria-live=polite></div><div id=result role=status aria-live=polite hidden></div><div id=turn role=status aria-live=polite hidden></div><div id=clock role=timer hidden></div><div id=teams class=teams></div><div id=controls></div>
+<div id=arena-opts class=arena-opts><span id=kind></span><button data-do="music" id="music">Music off</button><button data-do="sound" id="sound">Sound on</button><label class="volume">Volume <input id="volume" type="range" min="0" max="100" value="20"><span id="level">20%</span></label><button data-do="rules">How fights work</button><span class=hint>Keys: Q W E for moves, C to change, 1-3 for agents</span></div></section>
 <div id=history></div>
 <div id=lobby>
-<div class="row title"><h2>Choose your team</h2><span id=count></span><button class=plain data-do="view:agents">See all agents ▸</button></div>
-<div class="row scout"><div class=tabs id=tabs role=group aria-label="Which team to choose"></div><button class=plain data-do="tutorial">Tutorial fight ▸</button><button class=plain data-do="rules">How fights work ▸</button></div><p id=scout></p><div id=cards></div>
+<div class="row title"><h2>Choose your team</h2><span id=picked class=pill></span><a class=link href="#agents">See all agents ▸</a></div>
+<p class=lead>Press an agent to bring it or leave it out. The first one stands in front. Press a locked one to see what it needs.</p><div id=cards></div>
 </div></div>
 <div id=agents-view hidden>
 <div class="row title"><h1>Agents</h1><span class="pill dex-count"></span></div>
 <div class=dex>
-<section><div class=scene><canvas></canvas></div><p class=dex-line role=status></p><div class=dex-moves></div><div class=dex-modes role=group aria-label="How to show the move"></div></section>
+<div class=dex-left><section class=ring><div class=scene><canvas></canvas><div class=level-up hidden></div></div><p class=dex-line role=status></p><div class=dex-moves></div><div class=dex-modes role=group aria-label="How to show the move"></div></section>
+<div class="box dex-family"></div></div>
 <div class=dex-info></div>
 </div>
 <div class=filters></div>
 <div id=dex-grid></div>
 </div>
+<div id=leagues-view hidden>
+<div class="row title"><h1>Leagues</h1></div>
+<div class="league-now strip"></div>
+<p class="lead league-note"></p>
+<div id=road></div>
+<p class="lead league-rule"></p>
+<div id=board-part><h2>Leaderboard</h2><div id=board-tabs class=tabs role=group aria-label="Whose leaderboard"></div><div id=board-list role=status><p class=none>Loading…</p></div></div>
+<div id=fights-part><h2>Your last fights</h2><div id=fights-list><p class=none>Loading…</p></div></div>
+</div>
 <div id=progress hidden></div>
+<div id=connect hidden></div>
 </main>
-<dialog><button id=close aria-label=Close>×</button><div id=content></div></dialog><output hidden></output>
+<dialog><button id=close aria-label=Close>×</button><div id=content></div></dialog><output popover=manual></output>
 <script type=module src="/app.js"></script>
 <script id="boot">
 const arena=document.querySelector('#arena-view')

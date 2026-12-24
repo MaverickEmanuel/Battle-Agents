@@ -1,0 +1,38 @@
+// What lies over the page: the dialog and the short messages. Also keeps the keyboard's place while the page is redrawn.
+const $=s=>document.querySelector(s),dialog=$('dialog')
+let timer,opener=null
+// A popover, so it also shows on top of an open dialog.
+export function toast(msg,{stay=false,ms=3200}={}){
+ const el=$('output'),hide=()=>{if(el.matches(':popover-open'))el.hidePopover()}
+ clearTimeout(timer);hide()
+ el.textContent=msg;el.showPopover()
+ if(!stay)timer=setTimeout(hide,ms)
+}
+export function modal(title,html){
+ if(!dialog.open)opener=placeOf(document.activeElement)
+ $('#content').innerHTML='<h3>'+title+'</h3>'+html
+ if(!dialog.open)dialog.showModal()
+ dialog.scrollTop=0
+ $('#content input:not([readonly]),#content .gold')?.focus()
+}
+// Redrawing replaces buttons, and takes the keyboard's place with them. This gives it back, or moves it to the agents if
+// one has to be chosen.
+export const placeOf=el=>el?.dataset?.do?'[data-do="'+el.dataset.do+'"]':el?.id?'#'+el.id:null
+export function refocus(place){
+ const at=document.activeElement
+ if(!place||dialog.open||at!==document.body&&!at.disabled&&at.offsetParent)return
+ const same=[...document.querySelectorAll(place)].findLast(el=>!el.disabled&&el.offsetParent)
+ ;(same||$('#picker button:not(:disabled)')||$('.suggested'))?.focus({preventScroll:true})
+}
+// Pages opened over plain http, as on a home network, have no navigator.clipboard.
+export async function copy(text){
+ try{await navigator.clipboard.writeText(text);return true}catch{/* the old way below */}
+ const box=Object.assign(document.createElement('textarea'),{value:text})
+ ;(dialog.open?dialog:document.body).append(box)
+ box.select()
+ const done=document.execCommand('copy')
+ box.remove()
+ return done
+}
+export function onClose(fn){dialog.addEventListener('close',()=>{refocus(opener);fn()})}
+export {dialog}

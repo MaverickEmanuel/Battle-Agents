@@ -1,0 +1,71 @@
+// The Progress page: what counted in each coding tool, the player's computers, and badges.
+import {achievements,elementsLeft} from '../shared/achievements.js'
+import {agent,agents,FAMILIES} from '../shared/agents.js'
+import {DAY} from '../shared/days.js'
+import {HARNESSES,TOOLS} from '../shared/harnesses.js'
+import {codeCoins} from '../shared/rewards.js'
+import {COINS,KEEP,USAGE} from '../shared/settings.js'
+import {hasAgent} from '../shared/unlocks.js'
+import {closeness,connected,goalRows,seen,sorted} from './goals.js'
+import {coin,icon} from './icons.js'
+import {ago,amount,bar,btn,count,localDay,mini,write} from './ui.js'
+import {isPlayer,WORDS} from './words.js'
+
+const SYSTEMS={darwin:'Mac',linux:'Linux',win32:'Windows'}
+// The last 30 days, oldest first: [{day, tokens}].
+export const lastDays=(recent,now)=>Array.from({length:KEEP.recent},(_,i)=>localDay(now-(KEEP.recent-1-i)*DAY)).map(day=>({day,tokens:recent[day]??0}))
+const shortDay=day=>new Date(day+'T00:00Z').toLocaleDateString('en',{day:'numeric',month:'short',timeZone:'UTC'})
+function chart(recent,now){
+ const days=lastDays(recent,now),used=days.filter(d=>d.tokens),best=Math.max(...days.map(d=>d.tokens)),sum=used.length?'Used on '+used.length+' of the last '+days.length+' days. The most in a day: '+amount(best)+'.':'Nothing in the last '+days.length+' days.'
+ return '<div class="days" role="img" aria-label="'+sum+'">'+days.map(d=>'<i data-day="'+shortDay(d.day)+': '+amount(d.tokens)+'"><b style="height:'+Math.round(d.tokens/USAGE.tokensADay*100)+'%"'+(d.tokens?'':' class="none"')+'></b></i>').join('')+'</div>'
+  +'<small class="days-key"><span>'+shortDay(days[0].day)+'</span><span>Today</span></small>'
+}
+function toolCard(state,t,now){
+ const {me,local}=state,x=me.progress.tools[t],{name,family}=HARNESSES[t],day=x.recent[localDay(now)]??0,max=amount(USAGE.tokensADay)
+ const head='<div class="tool" style="--tint:'+(FAMILIES[family]?.tint??'#fffef4')+'"><h3>'+name+'</h3>'
+ if(!seen(me,t))return head+'<p>Nothing counted yet.'+(local||connected(me)?' Use '+name+' on '+(local?'this':'a connected')+' computer, and it counts by itself.':'')+'</p>'+(local||connected(me)?'':'<a class="link" href="#connect/'+t+'">Connect '+name+' ▸</a>')+'</div>'
+ return head+'<p class="today"><span><b>Today</b><span>'+amount(day)+' of '+max+'</span></span>'+bar(day/USAGE.tokensADay,amount(day)+' of '+max+' new tokens today')+'<small>'+(day>=USAGE.tokensADay?'That is the most that counts in a day.':'')+'</small></p>'
+  +chart(x.recent,now)+'<dl><div><dt>Counted in total</dt><dd>'+amount(x.tokens)+'</dd></div><div><dt>Prompts</dt><dd>'+count(x.prompts)+'</dd></div><div><dt>Days used</dt><dd>'+count(x.days.length)+'</dd></div></dl></div>'
+}
+const whatCounts=(me,now)=>'<div class="note"><h3>What counts</h3><ul><li><b>New tokens only:</b> what you send and what the agent writes. When it reads the same conversation again, that is not new work, so it doesn’t count.</li>'
+ +'<li><b>At most '+amount(USAGE.tokensADay)+' a day for each tool.</b> More than that is fine, it just doesn’t count.</li>'
+ +'<li><b>Coding pays coins:</b> 1 for every '+amount(COINS.tokensPerCoin)+' new tokens, up to '+COINS.codeADay+' a day. Today: '+codeCoins(me,localDay(now))+' of '+COINS.codeADay+'.</li>'
+ +'<li><b>Your prompts stay private.</b> Only counts leave your computer.</li></ul></div>'
+function computers({me,local},now){
+ const list=Object.values(me.computers).sort((a,b)=>b.at-a.at)
+ return '<h3>Your computers</h3>'+(local?'<p>This computer is counted while the game runs.</p>':'')+(list.length?'<ul class="computers">'+list.map(c=>'<li><b>'+(SYSTEMS[c.os]??'Computer')+'</b><span>'+(c.batch?'Last seen ':'Connected ')+ago(c.at,now)+'</span></li>').join('')+'</ul>':local?'':'<p>None connected yet.</p>')
+  +'<div class="row wrap-row">'+(local&&!list.length?'':'<a class="button" href="#connect">'+(list.length?'Connect another computer':'Connect a computer')+'</a>')+(list.length?btn('disconnect','Disconnect all and get a new key'):'')+'</div>'
+}
+export function progressOf(me,a){
+ const done=!!me.earned[a.id],value=done?a.goal:Math.min(a.goal,a.value(me))
+ return {done,part:value/a.goal,text:amount(value,a.unit)+' of '+amount(a.goal,a.unit)}
+}
+function badge(me,a){
+ const {done,part,text}=progressOf(me,a)
+ return '<div class="tile badge'+(done?' done':'')+'"><div><b>'+a.name+'</b><p>'+a.rule+'</p>'
+  +(part>0&&!done&&a.id.endsWith('gauntlet')?'<p class="left">Still to beat: '+elementsLeft(me.progress.gauntlet[a.family]).join(', ')+'</p>':'')+bar(part,text)+'<small><span>'+(done?icon('tick')+'Earned':text)+'</span><span class="pay">'+coin()+a.coins+'</span></small></div></div>'
+}
+const unlockTile=(me,id)=>'<a class="tile" href="#agents/'+id+'">'+mini(id,{asleep:true})+'<div><b>'+agent(id).name+'</b>'+goalRows(me,id).map(r=>'<p>'+r.label+'</p>'+bar(r.part,r.label+': '+r.text)+'<small><span>'+(r.done?icon('tick'):'')+r.text+'</span></small>').join('')+'</div></a>'
+export function nextUp(me){
+ const locked=sorted(me,'close').filter(id=>!hasAgent(me,id)).slice(0,2).map(id=>({id,part:closeness(me,id)}))
+ const open=achievements.filter(a=>!me.earned[a.id]).map(a=>({a,part:progressOf(me,a).part})).sort((x,y)=>y.part-x.part)
+ return {agents:locked.map(x=>x.id),badges:open.slice(0,3-locked.length).map(x=>x.a)}
+}
+export function createProgressPage(root){
+ let state=null
+ function render(next){
+  state=next
+  if(root.hidden)return
+  const {me,mode}=state,now=Date.now()
+  const group=(name,list)=>list.length?'<h3 class="group">'+name+' <span class="pill">'+list.filter(a=>me.earned[a.id]).length+' of '+list.length+'</span></h3><div class="tiles">'+list.map(a=>badge(me,a)).join('')+'</div>':''
+  const badges='<h2>Badges <span class="pill">'+Object.keys(me.earned).length+' of '+achievements.length+'</span></h2><p>Each one pays coins once, and gives you a title to wear. Press your name at the top to choose one.</p>'
+   +Object.entries(FAMILIES).map(([f,{name}])=>group(name,achievements.filter(a=>a.family===f))).join('')+[['tokens','All tools'],['habits','Habits'],['battles','Fights']].map(([k,n])=>group(n,achievements.filter(a=>a.track===k))).join('')
+  if(!isPlayer(mode))return write(root,'<h1 class="title">Progress</h1><div class="note">'+WORDS[mode].progress+(mode==='visitor'?btn('login','Log in with GitHub','gold'):'')+'</div>'+badges)
+  const next3=nextUp(me)
+  write(root,'<div class="row title"><h1>Progress</h1><span class="pill">'+agents.filter(a=>hasAgent(me,a.id)).length+' of '+agents.length+' agents</span></div>'
+   +'<h2>New tokens</h2><div class="tools">'+TOOLS.map(t=>toolCard(state,t,now)).join('')+'</div>'
+   +'<div class="halves">'+whatCounts(me,now)+'<div class="box">'+computers(state,now)+'</div></div>'
+   +'<h2>Next up</h2><div class="tiles">'+next3.agents.map(id=>unlockTile(me,id)).join('')+next3.badges.map(a=>badge(me,a)).join('')+'</div>'+badges)
+ }
+ return {render,start(){render(state)}}
+}

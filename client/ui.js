@@ -4,11 +4,7 @@ import {achievements} from '../shared/achievements.js'
 import {COUNTRIES} from '../shared/countries.js'
 import {DAY} from '../shared/days.js'
 import {icon} from './icons.js'
-import {HARNESSES} from '../shared/harnesses.js'
-import {leagueAt} from '../shared/league.js'
-import {needs,unlockFor} from '../shared/unlocks.js'
 
-export {icon}
 export const esc=text=>String(text).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';')
 // A fighter, drawn by art/minis.js.
 export const mini=(id,{asleep=false}={})=>'<canvas class="mini" width="40" height="40" data-agent="'+id+'"'+(asleep?' data-still':'')+' aria-hidden="true"></canvas>'
@@ -36,14 +32,4 @@ export const dateOf=at=>new Date(at).toLocaleDateString('en',{day:'numeric',mont
 export function localDay(at){
  const d=new Date(at)
  return [d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-')
-}
-export function progress(me,a){
- const done=!!me.earned[a.id],value=done?a.goal:Math.min(a.goal,a.value(me))
- return {done,part:value/a.goal,text:amount(value,a.unit)+' / '+amount(a.goal,a.unit)}
-}
-// The same for an agent that is still locked. Its two needs share one bar, so the one further behind decides.
-export function unlocking(me,id){
- const {harness,tokens,league}=unlockFor(id),n=needs(me,id),part=x=>Math.min(1,x.have/x.goal)
- return {rule:'Use '+amount(tokens,'tokens')+' new tokens in '+HARNESSES[harness].name+' and reach '+leagueAt(league).name,
-  part:Math.min(part(n.tokens),n.trophies.goal?part(n.trophies):1),text:amount(n.tokens.have,'tokens')+' / '+amount(tokens,'tokens')+' · '+n.trophies.have+' / '+n.trophies.goal+' trophies'}
 }

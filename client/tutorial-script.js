@@ -1,5 +1,5 @@
 // The tutorial fight: who Beta brings, what it does each round, and every tip. Pure, so tests can play it in Node.
-// Beta commits its pick before the player chooses, like every CPU. It only ever looks at rounds already played.
+// Beta commits its pick before the player chooses, like every computer opponent. It only ever looks at rounds already played.
 import {agent,STARTERS} from '../shared/agents.js'
 import {alive,fillOf,MOVES,options,POWER,QUICK,ready,RULES,SHIELD,TEAM} from '../shared/fight.js'
 
@@ -99,8 +99,8 @@ function nextTip(g,{chosen=null,picking=false,told={}}={}){
  return {id:'keep',title:FOE+' has '+agents(alive(foe).length)+' left',text:cheat,...act}
 }
 function ending({winner,ended}){
- const next={todo:'Next: a real fight. That CPU doesn’t leak, and on Rival and Boss it learns your habits.',point:'solo'}
- if(ended==='limit')return {id:'won',title:FOE+' hit its usage limit',text:'It had to leave, so you win. '+cheat+' This was practice, so it scores nothing.',...next}
- if(winner===0)return {id:'won',title:'You know the rules now',text:'Answer the move you expect, and rest agents before their context fills. This one was practice, so it scores nothing.',...next}
+ const next={todo:'Next: a real fight. Nobody leaks there, and most opponents learn your habits.'}
+ if(ended==='limit')return {id:'won',title:FOE+' hit its usage limit',text:'It had to leave, so you win. '+cheat+' This was practice, so it brings no trophies.',...next}
+ if(winner===0)return {id:'won',title:'You know the rules now',text:'Answer the move you expect, and rest agents before their context fills. This one was practice, so it brings no trophies.',...next}
  return {id:'lost',title:winner===1?FOE+' won. It’s as surprised as you are':'Nobody won',text:'This was practice, so it costs nothing. '+cheat,todo:'Have another go.',point:'tutorial'}
 }
