@@ -17,7 +17,7 @@ export function modal(title,html){
 }
 // Redrawing replaces buttons, and takes the keyboard's place with them. This gives it back, or moves it to the agents if
 // one has to be chosen.
-export const placeOf=el=>el?.dataset?.do?'[data-do="'+el.dataset.do+'"]':el?.id?'#'+el.id:null
+export const placeOf=el=>el?.id?'#'+el.id:el?.dataset?.do?'[data-do="'+el.dataset.do+'"]':el?.matches?.('a[href]')?'a[href="'+el.getAttribute('href')+'"]':el?.matches?.('summary')?'summary':null
 export function refocus(place){
  const at=document.activeElement
  if(!place||dialog.open||at!==document.body&&!at.disabled&&at.offsetParent)return

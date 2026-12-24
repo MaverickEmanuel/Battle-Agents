@@ -155,14 +155,14 @@ test('after an error the page looks at the state, and keeps trying until it has 
  let down=false
  const page=await open(t,{answer(b){
   if(down)throw Error('away')
-  if(b.act==='join')throw Error('Room unavailable')
+  if(b.act==='join')throw Error('This room isn’t open any more. Ask for a new link.')
   return lobby
  }})
  await page.stream.open()
  page.asks()
  await page.live.call('join')
  await page.pass(30)
- assert.deepEqual([page.asks(),page.errors],[[['join',0],['state',0]],['Room unavailable']])
+ assert.deepEqual([page.asks(),page.errors],[[['join',0],['state',0]],['This room isn’t open any more. Ask for a new link.']])
  down=true
  page.stream.onmessage()
  await page.pass(20)

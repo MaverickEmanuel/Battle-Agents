@@ -27,7 +27,9 @@ test('a win without coins or trophies says why',()=>{
  const none={...won,trophies:0,coins:0,firstWin:0}
  assert.deepEqual(lines(fight(none,{solo:true,worth:{win:0,lose:0}})),['No trophies | Only 10 fights a day against the computer move them.','No coins | You have today’s 200 already.'])
  assert.deepEqual(lines(fight({...won,coins:0,firstWin:0},{ended:'left',round:1}))[1],'No coins | The fight ended before round 3.')
- assert.deepEqual(lines(fight(none,{kind:'room'})),['A friendly fight | No trophies and no coins.'])
+ const room='A friendly fight | The fight itself brings no trophies or coins.'
+ assert.deepEqual(lines(fight(none,{kind:'room'})),[room])
+ assert.deepEqual(lines(fight({...none,badges:['lan-champion']},{kind:'room'})),[room,'Badge: Head to Head | Win a fight against another player. +50 coins'])
 })
 test('how a fight ended',()=>{
  assert.deepEqual([fight(won),fight(won,{ended:'left'}),fight(won,{ended:'time',winner:1}),fight(won,{winner:2}),fight(won,{ended:'left',winner:1})].map(endOf),

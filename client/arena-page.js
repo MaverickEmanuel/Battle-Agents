@@ -71,7 +71,7 @@ export function createArenaPage(root,{arena,vfx,fight}){
   if(!g)return lobbyButtons(gold)
   if(g.p.length<2)return waiting(g)
   if(g.winner!=null)return doneButtons(g)
-  return fight.controls()+btn('leave',g.tutorial?'Skip':'Give up','exit')
+  return fight.controls()+btn(g.kind==='ranked'?'askgiveup':'leave',g.tutorial?'Skip':'Give up','exit')
  }
  const ICONS={trophy,coin,lost:trophy}
  function resultPanel(g){

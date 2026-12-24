@@ -70,6 +70,6 @@ export function createLeaguesPage(root,{ask}){
  }
  root.addEventListener('change',e=>{if(e.target.id==='board-country')show(e.target.value||'')})
  function show(code){country=code;all=false;render(state)}
- $('.league-rule').textContent='What a win or loss is worth depends on the other player’s trophies: '+TROPHIES.least+' to '+TROPHIES.most+'. These numbers are for someone with as many as you. A league you have reached is yours to keep.'
+ $('.league-rule').textContent='These numbers are for a player with as many trophies as you. Beating someone with more brings more, up to '+TROPHIES.most+', and losing to them costs less. Once you have reached a league, you never fall out of it.'
  return {render,show,start(){open=true;asked='';render(state)},stop(){open=false},retry(){asked='';fetchLists()},showAll(){all=true;showBoard()}}
 }

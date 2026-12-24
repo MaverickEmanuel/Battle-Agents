@@ -32,9 +32,8 @@ function coinLine(g,{won,coins,firstWin}){
 export function resultLines(g,me){
  const r=g.result
  if(!r)return []
- if(g.kind==='room')return [{icon:'friend',text:'A friendly fight',more:'No trophies and no coins.'}]
  return [
-  ...(g.kind==='ranked'?[trophyLine(g,r,me)]:[]),coinLine(g,r),
+  ...(g.kind==='room'?[{icon:'friend',text:'A friendly fight',more:'The fight itself brings no trophies or coins.'}]:[g.kind==='ranked'&&trophyLine(g,r,me),coinLine(g,r)]),
   r.league&&{icon:'league',league:r.league,text:'You reached '+leagueAt(r.league).name,more:r.leagueCoins?'+'+plural(r.leagueCoins,'coin'):''},
   ...r.unlocked.map(id=>({icon:'agent',agent:id,text:'New agent: '+agent(id).name,more:'Press to see it in action.'})),
   ...r.badges.map(id=>achievements.find(a=>a.id===id)).filter(Boolean).map(a=>({icon:'badge',text:'Badge: '+a.name,more:a.rule+'. +'+a.coins+' coins'}))

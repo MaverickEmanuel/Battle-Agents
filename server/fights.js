@@ -188,7 +188,7 @@ export function createFights({store,listed,here,tell}){
   join(id,b,by){
    checkFree(id)
    const g=fights.get(b.code)
-   check(g?.kind==='room'&&waiting(g),'Room unavailable')
+   check(g?.kind==='room'&&waiting(g),'This room isn’t open any more. Ask for a new link.')
    begin({code:g.code,kind:'room',keys:[g.keys[0],id],teams:[idsOf(g.p[0]),bring(id,b.team)]},by)
   },
   ranked(id,b,by){

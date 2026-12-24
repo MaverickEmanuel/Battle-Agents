@@ -10,7 +10,7 @@ import {createConnectPage} from './connect-page.js'
 import {createLanding} from './landing.js'
 import {createLeaguesPage} from './leagues-page.js'
 import {createProgressPage} from './progress-page.js'
-import {accountDialog,badgeNews,disconnectDialog,friendDialog,inviteDialog,joinDialog,loginClosedDialog,loginEndedDialog,loginFailedDialog,newAgentsDialog,practiceDialog,rulesDialog,shareDialog} from './dialogs.js'
+import {accountDialog,badgeNews,disconnectDialog,friendDialog,giveUpDialog,inviteDialog,joinDialog,loginClosedDialog,loginEndedDialog,loginFailedDialog,newAgentsDialog,practiceDialog,rulesDialog,shareDialog} from './dialogs.js'
 import {copy,dialog,modal,onClose,placeOf,refocus,toast} from './overlay.js'
 import {markPage,renderHeader} from './header.js'
 import {icon} from './icons.js'
@@ -67,6 +67,7 @@ function render(){
  refocus(place)
 }
 const due=[]
+let upgradedAt=0
 function showNext(){
  if(live.busy||!shown||shown==='home'||fighting(state?.game))return
  while(due.length&&!dialog.open)due.shift()()
@@ -161,7 +162,7 @@ function enter(v,act){
   return act==='logout'?toast('You are logged out'):modal(...loginEndedDialog())
  }
  const asked=new URLSearchParams(location.search),code=asked.get('room')?.toUpperCase(),visitor=v.mode==='visitor'
- const refused=visitor&&REFUSED[asked.get('login')]
+ const why=asked.get('login'),refused=visitor&&Object.hasOwn(REFUSED,why)&&REFUSED[why]
  if(refused)modal(...refused())
  if(v.me.named===false)due.push(()=>modal(...accountDialog(state.me,{first:true})))
  if(!fighting(v.game)&&v.game?.code!==code&&/^[0-9A-F]{6}$/.test(code)){
@@ -199,7 +200,7 @@ async function show(v,act){
   }
   state=v;render()
   if(fighting(g)&&!fighting(old)&&!dialog.open)$('#picker button:not(:disabled)')?.focus({preventScroll:true})
-  if(act==='upgrade'){play('unlock');dex.celebrate()}
+  if(act==='upgrade'){upgradedAt=Date.now();play('unlock');dex.celebrate()}
   if(act==='newkey'){go('connect');toast('Disconnected. These lines have your new key.',{ms:5000})}
  }
  // Only what is done in a dialog closes one. The player may have opened another since.
@@ -207,6 +208,7 @@ async function show(v,act){
 }
 function failed(e,act){
  if(!lost)play('error')
+ if(act==='join'&&e.refused&&lobby.room){lobby.room=null;render()}
  if(act==='state'){lost=true;toast(say?.lost?.(state)??'Reconnecting…',{stay:true})}
  else if(dialog.open&&$('#content p.error'))$('#content p.error').textContent=e.message
  else toast(e.message)
@@ -244,10 +246,10 @@ const actions={
   call('name',{name:$('#name').value.trim(),title:$('#title-sel')?.value??'',...(!country.disabled&&{country:country.value})})
  },
  hidesteps(){lobby.hideSteps();render()},
- rules(){modal(...rulesDialog())},
+ rules(){modal(...rulesDialog(!state.game))},
  try(){dialog.close();go('arena');if(!state.game)practice()},
  practice,
- tutorial(){call('tutorial')},
+ tutorial(){dialog.close();call('tutorial')},
  solo(level){lobby.setDifficulty(level);call('solo',lobby.payload())},
  rematch(){call('rematch',lobby.payload())},
  ranked(){call('ranked',{team:lobby.team})},
@@ -262,6 +264,8 @@ const actions={
   call('join',{code:lobby.room,team:lobby.team})
  },
  leave,
+ giveup(){dialog.close();if(fighting(state.game))leave()},
+ askgiveup(){modal(...giveUpDialog(state.game))},
  async copy(){
   const link=lobby.link(state.game)
   if(await copy(link))toast('Invite copied')
@@ -275,7 +279,8 @@ const actions={
  use(id){lobby.bring(id);render();go('arena');toast(agent(id).name+' is on your team')},
  versus(id){lobby.against(id);due.push(openPractice);go('arena')},
  ladder(){lobby.ladder();openPractice()},
- upgrade(id,to){call('upgrade',{agent:id,to:+to})},
+ // The next level's button appears in the same place, so the second press of a double-click would buy that too.
+ upgrade(id,to){if(Date.now()-upgradedAt>700)call('upgrade',{agent:id,to:+to})},
  dexmove(i){dex.play(+i)},
  dexmode(mode){dex.setMode(mode)},
  board(code=''){leagues.show(code)},
@@ -286,7 +291,7 @@ const actions={
  disconnect(){modal(...disconnectDialog(Object.keys(state.me.computers).length))},
  newkey(){call('newkey')}
 }
-const CONFIRMS=/^(solo|try|tutorial|rematch|ranked|create|connect|save|joinroom|login|quickjoin|move|agentin|upgrade)$/
+const CONFIRMS=/^(solo|giveup|try|tutorial|rematch|ranked|create|connect|save|joinroom|login|quickjoin|move|agentin|upgrade)$/
 document.addEventListener('click',e=>{
  const el=e.target.closest('button,a[href^="#"]'),[act,...rest]=(el?.dataset.do??'').split(':')
  if(!state||!el||occupied()&&/^(move|agentin|change|keep)$/.test(act))return
@@ -304,7 +309,7 @@ dialog.addEventListener('change',e=>{
  $('[data-rival="'+place+'"]').focus()
 })
 document.addEventListener('keydown',e=>{
- if(!state||dialog.open||e.metaKey||e.ctrlKey||e.altKey||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName))return
+ if(!state||dialog.open||e.metaKey||e.ctrlKey||e.altKey||document.activeElement?.matches('input:not([type=range]),select,textarea'))return
  const g=state.game,main=e.key==='Enter'&&!/^(A|BUTTON)$/.test(document.activeElement?.tagName)
  if(shown==='home'&&main){
   e.preventDefault()
@@ -349,4 +354,4 @@ setInterval(()=>{
  if(!el.hidden){el.textContent=Math.max(0,left)+' seconds to pick';el.className=left<=5?'short':''}
 },200)
 // "Last seen 2 minutes ago" goes out of date while the page is open.
-setInterval(()=>{if(state&&(shown==='connect'||shown==='progress')&&!document.hidden)pages[shown].render(state)},30000)
+setInterval(()=>{if(state&&(shown==='connect'||shown==='progress')&&!document.hidden){const place=placeOf(document.activeElement);pages[shown].render(state);refocus(place)}},30000)

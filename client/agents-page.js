@@ -106,7 +106,7 @@ export function createAgentsPage(root,{team,sounds}){
    +'<div class="level"><b>'+(own?'Level '+n+' of '+LEVELS.max:n>1?'Joins you at level '+n:'Starts at level 1')+'</b>'+pips(n)+'</div>'
    +statRows(own&&player,from)
    +(!own?goals():player?price(upgradeCost(n)):'')
-   +'<div class="dex-go">'+(why?'<p>'+why+'</p>':'')+'<button class="gold" data-do="'+act+'">'+(cost?icon('up'):'')+label+(cost?'<span class="price">'+coin()+count(cost)+'</span>':'')+'</button>'
+   +'<div class="dex-go">'+(why?'<p>'+why+'</p>':'')+'<button id="dex-act" class="gold" data-do="'+act+'">'+(cost?icon('up'):'')+label+(cost?'<span class="price">'+coin()+count(cost)+'</span>':'')+'</button>'
    +(own&&cost&&!fighting?team().includes(current)?'':'<button data-do="use:'+current+'">Add to my team</button>':'')
    +(fighting?'':'<button data-do="versus:'+current+'">Practice against it</button>')+'</div>')
   $('.dex-info').classList.toggle('grew',!!from)
