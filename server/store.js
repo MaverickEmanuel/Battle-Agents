@@ -100,7 +100,8 @@ export function openStore(file,{local=false,log=console.log,patience=5000}={}){
   forgetSessions:db.prepare('DELETE FROM sessions WHERE expires<=?'),
   loggedIn:db.prepare('SELECT DISTINCT player,login FROM sessions JOIN players ON players.id=player'),
   endSessions:db.prepare('DELETE FROM sessions WHERE player=?'),
-  tracker:db.prepare('SELECT id FROM players WHERE tracker=?'),
+  loginTaken:db.prepare('SELECT 1 FROM players WHERE login=? COLLATE NOCASE AND github<>?'),
+  tracker:db.prepare('SELECT id,login FROM players WHERE tracker=?'),
   board:onBoard(where=>'SELECT id,name,title,country,trophies,wins FROM players WHERE '+where+' ORDER BY trophies DESC,rowid LIMIT ?'),
   ahead:onBoard(where=>'SELECT count(*) n FROM players WHERE '+where+' AND trophies>?'),
   total:onBoard(where=>'SELECT count(*) n FROM players WHERE '+where),
@@ -114,6 +115,8 @@ export function openStore(file,{local=false,log=console.log,patience=5000}={}){
   metComputer:db.prepare("SELECT count(*) n FROM results WHERE a=? AND at>=? AND b IS NULL AND kind='ranked'"),
   forgetResults:db.prepare('DELETE FROM results WHERE at<?'),
   claimLog:db.prepare('INSERT INTO logs VALUES(?,?,?,?) ON CONFLICT(player,log) DO UPDATE SET at=excluded.at WHERE sender=excluded.sender RETURNING 1 mine'),
+  hasLog:db.prepare('SELECT 1 FROM logs WHERE player=? AND log=?'),
+  countLogs:db.prepare('SELECT count(*) n FROM logs WHERE player=?'),
   dropLogs:db.prepare('DELETE FROM logs WHERE player=?'),
   forgetLogs:db.prepare('DELETE FROM logs WHERE at<?'),
   saveFight:db.prepare('INSERT INTO fights VALUES(?,?) ON CONFLICT(code) DO UPDATE SET state=excluded.state'),
@@ -190,8 +193,9 @@ export function openStore(file,{local=false,log=console.log,patience=5000}={}){
  return {
   host:local?meta('host'):null,
   player,addPlayer,update,transaction,meta,setMeta,
-  byTracker:key=>sql.tracker.get(key)?.id,
+  byTracker:key=>sql.tracker.get(key),
   byGithub:number=>sql.github.get(number)?.id,
+  loginTaken:(login,github)=>!!sql.loginTaken.get(login,github),
   nameTaken:(name,key=null)=>!!sql.named.get(name,key),
   addSession(hash,key,expires){sql.addSession.run(hash,key,expires)},
   playerIn:hash=>sql.session.get(hash,Date.now())?.player,
@@ -205,7 +209,7 @@ export function openStore(file,{local=false,log=console.log,patience=5000}={}){
   // Ranked fights since then between two players, or between one and the computer.
   met:(a,b,since)=>(b?sql.met.get(a,b,since):sql.metComputer.get(a,since)).n,
   // Whether it is this computer that counts a log: the first one to report it does.
-  ownsLog:(key,log,sender)=>!!sql.claimLog.get(key,log,sender,Date.now()),
+  ownsLog:(key,log,sender)=>(!!sql.hasLog.get(key,log)||sql.countLogs.get(key).n<KEEP.logs)&&!!sql.claimLog.get(key,log,sender,Date.now()),
   dropLogs(key){sql.dropLogs.run(key)},
   saveFight(fight){sql.saveFight.run(fight.code,JSON.stringify(fight))},
   dropFight(code){sql.dropFight.run(code)},

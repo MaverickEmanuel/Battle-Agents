@@ -90,7 +90,7 @@ export function start(t, options) {
     await app.handler(Object.assign(Readable.from([]), { method:'GET', url, headers:sent, socket:{remoteAddress:'127.0.0.1'} }), res)
     return { status:res.statusCode, type:headers['content-type'], tag:headers.etag, size:out.body.length, text:String(out.body) }
   }
-  return { get, host: client('127.0.0.1'), client, restart, saved: () => onDisk(save), adjust: (name, data) => adjust(save, name, data) }
+  return { get, save, host: client('127.0.0.1'), client, restart, saved: () => onDisk(save), adjust: (name, data) => adjust(save, name, data) }
 }
 export function browser(base) {
   const jar = new Map()

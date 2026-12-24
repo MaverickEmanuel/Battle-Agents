@@ -11,7 +11,7 @@ import { localDay, openUsage, watchUsage } from './usage.js'
 // Counts the made-up logs of one computer. Each look goes through JSON, as it does between two runs.
 function counting(t, { since = Date.now() - 1, tools = harnesses } = {}) {
   const pc = computer(t), all = []
-  let state = { from: since, at: since, files: {} }
+  let state = { at: since, files: {} }
   return Object.assign(pc, {
     all,
     look() {
@@ -84,6 +84,23 @@ test('a Codex fork does not count the conversation it copied', t => {
     rows.codexPrompt('new', now + 8000), rows.codexUse(9100, 100, now + 9000))
   pc.look()
   assert.deepEqual([pc.total('codex'), pc.total('codex', 'prompts')], [100, 1])
+  // Newer builds copy nothing, but their first total is still the one of the parent.
+  pc.log(pc.paths.codex('later'), rows.codexMeta({ forked_from_id: 'a' }, now), rows.codexUse(9000, 5000, now + 5000), rows.codexUse(9200, 200, now + 9000))
+  pc.look()
+  assert.equal(pc.total('codex'), 300)
+})
+
+test('a Claude fork that is found before the conversation is copied into it counts only what is new', async t => {
+  const pc = counting(t), { paths } = pc, old = [rows.reply('m1', 1), rows.reply('m2', 1)]
+  pc.log(paths.session('a'), ...old)
+  await wait(5)
+  pc.look()
+  await wait(5)
+  pc.log(paths.session('fork'), rows.prompt('fork'))
+  pc.look()
+  pc.log(paths.session('fork'), ...old, rows.reply('m3', 1))
+  pc.look()
+  assert.equal(pc.total('claude'), 333)
 })
 
 test('the prompts, the log and the subagents of a Claude session are one log, and other sessions are others', t => {
@@ -177,7 +194,7 @@ test('a new tool needs one file', async t => {
     read: row => row.said ? { at: row.when, prompt: true } : { at: row.when, tokens: row.in + row.out }
   }`)
   const { default: fourth } = await import(pathToFileURL(file))
-  const state = { from: Date.now() - 1, at: Date.now() - 1, files: {} }
+  const state = { at: Date.now() - 1, files: {} }
   const count = openUsage(state, { tools: [...harnesses, fourth], env: { ...pc.env, FOURTH_LOG: log } })
   pc.log(log, line({ when: Date.now(), said: 'secret words' }), line({ when: Date.now(), in: 30, out: 4 }))
   pc.log(pc.paths.session('a'), rows.reply('m1', 0))
@@ -201,4 +218,22 @@ test('a running game counts what its host does, and stops cleanly', async t => {
   pc.prompt()
   await wait(40)
   assert.equal(all.length, 1)
+})
+
+test('a game that can\'t save for a moment gets the same counts again', async t => {
+  const pc = computer(t), said = t.mock.method(console, 'error', () => {})
+  const saved = []
+  let broken = true, tries = 0
+  const stop = watchUsage(reports => {
+    tries++
+    if (broken) throw new Error('database is locked')
+    saved.push(...reports)
+  }, { env: pc.env, interval: 5 })
+  t.after(stop)
+  pc.prompt()
+  await until(() => tries > 2)
+  broken = false
+  await until(() => saved.length)
+  await wait(20)
+  assert.deepEqual([saved.map(r => r.prompts), said.mock.callCount()], [[1], 1])
 })

@@ -32,7 +32,7 @@ export default {
     const at = Date.parse(row.timestamp), event = row.payload
     if (row.type === 'session_meta') {
       if (isChild(event)) memo.child = true
-      if (event?.forked_from_id) memo.copied = at + COPYING
+      if (event?.forked_from_id) memo.copied = at + COPYING, memo.fork = true
     }
     if (row.type !== 'event_msg' || !event) return null
     // A fork starts with a copy of the first conversation, all written at that moment.
@@ -40,9 +40,10 @@ export default {
     if (event.type === 'token_count' && event.info?.total_token_usage) {
       // A running total for the conversation. Joining midway starts from the latest step.
       const total = newTokens(event.info.total_token_usage)
-      const tokens = memo.total === undefined ? newTokens(event.info.last_token_usage) : total - memo.total
+      const first = memo.total === undefined, tokens = first ? newTokens(event.info.last_token_usage) : total - memo.total
       memo.total = total
-      return copy ? null : { at, tokens }
+      // The first total of a fork is the one its parent had.
+      return copy || first && memo.fork ? null : { at, tokens }
     }
     // A child conversation is prompted by its parent.
     if (memo.child || !typed(event, memo) || copy) return null

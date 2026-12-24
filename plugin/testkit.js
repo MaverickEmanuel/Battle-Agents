@@ -81,7 +81,7 @@ export function computer(t, logs = folder(t)) {
     // As if the last run was this long ago, before any of these logs existed.
     away(ms) {
       const state = this.saved()
-      writeFileSync(files()[0], JSON.stringify({ ...state, from: state.from - ms, at: state.at - ms, files: {} }))
+      writeFileSync(files()[0], JSON.stringify({ ...state, at: state.at - ms, files: {} }))
     },
     saved: () => JSON.parse(readFileSync(files()[0], 'utf8')),
     connect: (url, key = KEY) => start('connect.js', [url, key]).done,

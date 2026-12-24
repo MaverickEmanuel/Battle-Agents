@@ -19,7 +19,7 @@ kill_timeout = 10
 [http_service]
   internal_port = 8080
   force_https = true
-  # While we test: the machine sleeps when no page is open, and the first visit wakes it. Before inviting players, set
+  # While we test: the machine sleeps when nobody needs it, and a visit or a report from a coding tool wakes it. Before inviting players, set
   # these to "off" and 1.
   auto_stop_machines = "stop"
   auto_start_machines = true

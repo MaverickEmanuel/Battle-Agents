@@ -24,9 +24,9 @@ function readLine(bytes, tool, memo, log) {
 
 // Returns a function that gives the reports since it was last called, and moves the state along. The state is plain
 // data, so saving it and carrying on in another process counts the same as never having stopped:
-//   from   when counting first began
 //   at     when the logs were last looked at. Decides what is new in a log we haven't seen before
 //   files  for each log, by a hash of its path, because paths contain project names:
+//     from  when logs were last looked at before this one was found. What is older was copied from another log
 //     at    the byte it was read up to. Rows can share a timestamp or be logged late, so time can't say this
 //     memo  what the harness wants to remember, missing until the log grows for the first time
 //     last  the newest id and its tokens, since a response can go on after a stop
@@ -97,7 +97,7 @@ export function openUsage(state, { tools = harnesses, env = process.env } = {}) 
   }
 
   return function count() {
-    const now = Date.now(), reports = new Map(), { from, at: since } = state
+    const now = Date.now(), reports = new Map(), since = state.at
     function add(tool, id, ts, prompts, tokens) {
       const day = localDay(ts), night = new Date(ts).getHours() < 4, log = shortHash(tool + ':' + id)
       const key = [tool, day, night, log].join(), report = reports.get(key) ?? { tool, day, night, prompts: 0, tokens: 0, log }
@@ -107,18 +107,16 @@ export function openUsage(state, { tools = harnesses, env = process.env } = {}) 
     }
     for (const target of find()) {
       let file = state.files[target.key]
-      // In a log we know, everything after our place is new. If the clock was ahead when counting began, dates can't tell.
-      let floor = from > now ? 0 : from
       if (!file || target.size < file.at) {
         const untouched = since > now || target.mtimeMs < since
-        file = { at: untouched ? target.size : 0 }
-        floor = since
+        file = { from: since, at: untouched ? target.size : 0 }
       }
       delete state.files[target.key]
       state.files[target.key] = file
       if (target.size === file.at) continue
       try {
-        readOn(target, file, floor, add)
+        // If the clock was ahead, dates can't tell.
+        readOn(target, file, file.from > now ? 0 : file.from, add)
       } catch {
         // Replaced or unreadable just now. The next look tries again.
       }
@@ -132,10 +130,20 @@ export function openUsage(state, { tools = harnesses, env = process.env } = {}) 
 
 // Keeps counting for as long as this process runs. since: count everything logged from this moment on.
 export function watchUsage(onReports, { since = Date.now(), interval = 2000, ...options } = {}) {
-  const state = { from: since, at: since, files: {} }, count = openUsage(state, options)
+  const state = { at: since, files: {} }, count = openUsage(state, options)
+  let waiting = [], failing = false
+  // If they can't be saved now, they are kept for the next look.
   function look() {
-    const reports = count()
-    if (reports.length) onReports(reports, state.at)
+    waiting.push(...count())
+    if (!waiting.length) return
+    try {
+      onReports(waiting, state.at)
+      waiting = []
+      failing = false
+    } catch (err) {
+      if (!failing) console.error('Could not save what was counted. Trying again.', err)
+      failing = true
+    }
   }
   look()
   const timer = setInterval(look, interval)

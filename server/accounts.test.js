@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { accessList } from './accounts.js'
-import { listen, online, TEAM } from './testkit.js'
+import { listen, online, report, sent, TEAM } from './testkit.js'
 
 const FAILED = '/?login=failed#arena', DAY = 864e5
 
@@ -133,6 +133,28 @@ test('someone taken off the list is logged out at the next start, and is known b
   await ada.login('countess')
   game.restart()
   assert.deepEqual([(await ada('state')).me.name,game.saved().users.length], ['ada',2])
+})
+
+test('the key of someone taken off the list stops counting too', async t => {
+  const game = await online(t, { players:'ada,bob' }), bob = await game.player('bob'), {me} = await bob('state'), plugin = game.browser()
+  assert.equal((await plugin('track', sent(me.tracker, [report('claude',5)]))).ok, true)
+  game.restart('ada')
+  assert.match((await plugin('track', sent(me.tracker, [report('claude',5)]), 400)).error, /^This connection key is not valid/)
+  game.restart('ada,bob')
+  assert.equal((await plugin('track', sent(me.tracker, [report('claude',5)]))).ok, true)
+})
+
+test('a GitHub name that someone gave up does not let the next one in', async t => {
+  const game = await online(t, { players:'ada' })
+  await game.player('ada')
+  game.github.rename('ada', 'countess')
+  assert.equal(await game.browser().login('ada'), '/?login=closed#arena')
+  assert.deepEqual([game.saved().users.length,game.said], [1,['GitHub login refused: ada is on the list, but is another GitHub account than before']])
+  game.restart('countess')
+  assert.equal(await game.browser().login('countess'), '/#arena')
+  game.restart('*')
+  assert.equal(await game.browser().login('ada'), '/#arena')
+  assert.equal(game.saved().users.length, 2)
 })
 
 test('names from GitHub are cut to fit, and no two accounts share one', async t => {

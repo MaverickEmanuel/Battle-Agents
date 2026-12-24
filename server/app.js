@@ -148,8 +148,8 @@ export function createApp({save,url,github,allows,ipHeader,log=console}){
  // What the plugin on one of a player's computers says. from: that computer. batch: the name of these reports, so when the
  // answer got lost they can be sent again and still count once. Without reports it asks whether a batch was counted.
  function track({token,from,os,hello,batch,reports}){
-  const key=isId(token)&&store.byTracker(token)
-  check(key,'This connection key is not valid any more. Copy the command from the Connect page again.')
+  const {id:key,login}=isId(token)&&store.byTracker(token)||{}
+  check(key&&(!online||allows(login)),'This connection key is not valid any more. Copy the command from the Connect page again.')
   check(key!==store.host,'The game counts its own computer by itself.')
   check(isId(from)&&typeof os==='string'&&(hello||isId(batch)),OUTDATED)
   const {name,created,computers:{[from]:before}}=store.player(key),counted=before?.batch===batch

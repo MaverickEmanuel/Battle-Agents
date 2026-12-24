@@ -43,4 +43,5 @@ export const BADGES=Object.freeze({
 export const MATCH=Object.freeze({window:100,widen:40,widest:400,wait:10,away:10,sameFoeADay:5,computerADay:10})
 export const COUNTRY=Object.freeze({days:30}) // between two changes
 // How much is remembered or shown: results and recent (the tokens of a day, at least USAGE.window) in days, the rest in how many.
-export const KEEP=Object.freeze({results:90,recent:30,computers:10,history:20,board:100})
+// logs: conversations of one player that are claimed at the same time. Without an end, one key could fill the disk.
+export const KEEP=Object.freeze({results:90,recent:30,computers:10,history:20,board:100,logs:2000})

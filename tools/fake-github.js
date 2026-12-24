@@ -22,7 +22,8 @@ ${form('<button name=deny value=1>Cancel</button>')}`
 export function createFakeGithub({clientId, clientSecret, callback}) {
   const codes = new Map(), tokens = new Map(), ids = new Map()
   // People keep their number when they change their login.
-  const idOf = login => ids.get(login.toLowerCase()) ?? parseInt(sha(login.toLowerCase(), 'hex').slice(0, 8), 16)
+  const numberFor = text => parseInt(sha(text, 'hex').slice(0, 8), 16)
+  const idOf = login => ids.get(login.toLowerCase()) ?? numberFor(login.toLowerCase())
 
   function authorize(query, res) {
     if (query.get('client_id') !== clientId) return send(res, 404, 'text/plain', 'Not Found')
@@ -81,7 +82,11 @@ export function createFakeGithub({clientId, clientSecret, callback}) {
 
   return {
     handler,
-    rename: (from, to) => ids.set(to.toLowerCase(), idOf(from)),
+    // Whoever takes the old login after that is someone else.
+    rename(from, to) {
+      ids.set(to.toLowerCase(), idOf(from))
+      ids.set(from.toLowerCase(), numberFor('next ' + from))
+    },
   }
 }
 

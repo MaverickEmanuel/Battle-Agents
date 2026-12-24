@@ -54,7 +54,7 @@ The game keeps all its data in one SQLite file on one disk. Run exactly one mach
 
 ## Before you invite players
 
-`fly.toml` is set up for testing at the lowest cost. The machine sleeps when no page is open, and the first visit after that takes a few seconds. Set `auto_stop_machines = "off"` and `min_machines_running = 1`, then deploy.
+`fly.toml` is set up for testing at the lowest cost. The machine sleeps when no page is open and nobody is coding, and the first visit after that takes a few seconds. Each reply in a connected coding tool wakes it for a few minutes. Set `auto_stop_machines = "off"` and `min_machines_running = 1`, then deploy.
 
 The disk starts at 1 GB. It can grow with `fly volumes extend <volume id> --size <GB>`, but it can never shrink.
 
