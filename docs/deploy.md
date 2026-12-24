@@ -28,12 +28,13 @@ The game keeps all its data in one SQLite file on one disk. Run exactly one mach
    | Homepage URL | `https://<name>.fly.dev` |
    | Authorization callback URL | `https://<name>.fly.dev/login/callback` |
 
-5. Click **Generate a new client secret**. Give both values to Fly. This command reads them from the keyboard, so the secret stays out of your shell history. Paste the two lines, then press Control-D.
+5. Click **Generate a new client secret**. Give both values to Fly, together with the GitHub names of the people who may log in. The game refuses to start without that list. This command reads from the keyboard, so the secret stays out of your shell history. Paste the three lines, then press Control-D.
 
    ```bash
    fly secrets import --stage
    GITHUB_CLIENT_ID=<client id>
    GITHUB_CLIENT_SECRET=<client secret>
+   PLAYERS=<name>,<name>
    ```
 
 6. Deploy. `--ha=false` stops Fly from adding a second machine.
@@ -56,6 +57,16 @@ The game keeps all its data in one SQLite file on one disk. Run exactly one mach
 `fly.toml` is set up for testing at the lowest cost. The machine sleeps when no page is open, and the first visit after that takes a few seconds. Set `auto_stop_machines = "off"` and `min_machines_running = 1`, then deploy.
 
 The disk starts at 1 GB. It can grow with `fly volumes extend <volume id> --size <GB>`, but it can never shrink.
+
+## Let someone in, or shut them out
+
+```bash
+fly secrets set PLAYERS=<name>,<name>
+```
+
+This replaces the whole list and restarts the game. Whoever is no longer on it is logged out. Their account stays, and works again once they are back on the list.
+
+`*` lets everyone in. Before you do that, slow down players who trade wins: two friends can give each other trophies by leaving at once, and `sameFoeADay` in `shared/settings.js` only limits how often.
 
 ## Deploy a new version
 
