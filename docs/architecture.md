@@ -36,7 +36,7 @@ The page has four ways to play: `practice` (the offline build), `local`, `visito
 
 ## One round, from click to animation
 
-1. A move button in `client/app.js` calls `call('pick', {agent, move, round, code})`, a `POST /api`. `agent` is the place in the team, 0 to 2.
+1. A move button runs `send()` in `client/app.js`, which calls `call('pick', {agent, move, round, code})`, a `POST /api`. `agent` is the place in the team, 0 to 2.
 2. `server/app.js` works out who is asking and whether they ask too often, `server/fights.js` checks the pick, and `lockIn()` in `shared/match.js` stores it. Nothing else happens until both sides have picked. In solo fights the CPU picks as soon as a round opens, before the player.
 3. With both picks in, `resolve()` in `shared/fight.js` plays the round and it is added to `game.log`.
 4. The reply comes from `viewFor()`: everything that player may know, turned around so they are always side 0. **It never contains the other side's pick**, only `locked`, which says whether they have made one. Send new match data through `viewFor()`, never straight from the match.
@@ -92,21 +92,32 @@ A fight has a `kind`. `server/fights.js` runs all three, and `settle()` in `shar
 
 ## Pages
 
-`client/index.html` contains all four pages, and the address picks one: `#` (landing), `#arena`, `#agents` or `#agents/<id>`, and `#progress`. `route()` in `client/app.js` switches between them. Three cases skip the landing page: an invite link (`?room=`), a fight in progress and coming back from a login.
+`client/index.html` contains every page, and the address picks one: `#` (landing), `#arena`, `#agents` or `#agents/<id>`, `#leagues`, `#progress`, and `#connect` or `#connect/<tool>`. `route()` in `client/app.js` switches between them. Three cases skip the landing page: an invite link (`?room=`), a fight in progress and coming back from a login.
 
 | File | Job |
 | :--- | :--- |
-| `client/app.js` | State, the lobby and Progress page, opening dialogs, and hotkeys |
+| `client/app.js` | State, switching pages, what each button does, and hotkeys |
 | `client/live.js` | When to ask the server for news. It has no DOM and no network, so tests run it in Node |
 | `client/api.js` | The requests to `/api` and the event stream |
 | `client/words.js` | The text that differs between the ways to play |
-| `client/dialogs.js` | The dialogs about names, invites, logging in and the leaderboard |
+| `client/header.js` | The bar at the top: pages, trophies, coins and the player's name |
+| `client/landing.js` | The landing page |
+| `client/arena-page.js` | The Arena outside a fight: league, getting started, ways to fight, the team |
 | `client/fight.js` | The fight screen: team bars, choosing, the reveal and playing each round |
+| `client/result.js` | What a fight brought, and what a win or a loss would bring |
+| `client/agents-page.js` | The Agents page: stage, stats, what an agent needs, upgrades, filters |
+| `client/leagues-page.js` | The Leagues page: the road, the leaderboard and the last fights |
+| `client/progress-page.js` | The Progress page: tokens, computers, what comes next, badges |
+| `client/connect-page.js` | The Connect page. Its `SETUP` table has every line that players paste |
+| `client/goals.js` | What an agent still needs, and the next thing a player can do about it |
+| `client/steps.js` | The getting started list |
+| `client/news.js` | Which agents, badges and leagues are new to the player |
 | `client/tutorial.js` | Runs the tutorial fight and shows its tips. `client/tutorial-script.js` has the opponent's moves and all the text |
-| `client/landing.js` | The landing page's battle loop and family panels |
-| `client/agents-page.js` | The Agents page: stage, details, filters |
-| `client/art/demo.js` | Sets up single moves outside a duel, for those two pages and the Attack Lab |
-| `client/ui.js` | HTML helpers shared by pages |
+| `client/overlay.js` | Dialogs, short messages, and where the keyboard goes after a redraw |
+| `client/dialogs.js` | What is in the dialogs |
+| `client/cards.js`, `road.js`, `stats.js`, `icons.js`, `ui.js` | Pieces that several pages share |
+| `client/store.js` | What this browser remembers, such as the team and the volume |
+| `client/art/demo.js` | Sets up single moves outside a duel, for the landing page, the Agents page and the Attack Lab |
 
 Buttons use `data-do="action"` or `data-do="action:value"`, and one click listener in `app.js` handles them all.
 
