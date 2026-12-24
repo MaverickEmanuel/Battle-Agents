@@ -27,7 +27,6 @@ export const WATCH=(game,key)=>'node plugin/bin/watch.js '+game+' '+key
 export const pasteOf=which=>which==='watch'?WATCH:SETUP[which].steps.find(s=>s.paste).paste
 
 const DOTS='••••••••'
-// Who the lines are for. A visitor has no key yet.
 export const target=({mode,me},origin)=>({game:origin,key:mode==='visitor'?null:me.tracker})
 export const forFriend=({url})=>url+'/#connect'
 export function commandHtml(paste,{game,key},shown){

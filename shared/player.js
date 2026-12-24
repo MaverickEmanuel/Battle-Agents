@@ -4,7 +4,6 @@ import {DAY} from './days.js'
 import {TOOLS} from './harnesses.js'
 import {COUNTRY} from './settings.js'
 
-// tokens: what counted. recent: the same by day.
 const newTool=()=>({tokens:0,prompts:0,days:[],recent:{}})
 export const newTools=()=>Object.fromEntries(TOOLS.map(t=>[t,newTool()]))
 export const newProgress=()=>({
@@ -22,7 +21,6 @@ export const newPlayer=()=>({
 export const levelOf=(user,id)=>user.levels[id]??1
 // When a player may change their country again, or 0. The first choice is free: countryAt is the last change after it.
 export const countryOpens=user=>user.countryAt&&user.countryAt+COUNTRY.days*DAY
-// country: a code from countries.js, or empty. Returns false if it is too soon.
 export function setCountry(user,country,now){
  if(country===user.country)return true
  if(now<countryOpens(user))return false

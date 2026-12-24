@@ -6,7 +6,7 @@ import {leagueOf} from '../shared/league.js'
 import {levelOf} from '../shared/player.js'
 import {upgradeCost} from '../shared/rewards.js'
 import {COINS,LEVELS} from '../shared/settings.js'
-import {hasAgent,unlockFor} from '../shared/unlocks.js'
+import {hasAgent,joinLevel,unlockFor} from '../shared/unlocks.js'
 import {createArena} from './art/arena.js'
 import {answerTurn,demoTurn} from './art/demo.js'
 import {draw} from './art/field.js'
@@ -34,8 +34,7 @@ export function createAgentsPage(root,{team,sounds}){
   +choice('type','Element',[['','All'],...TYPES.map(t=>[t,t])])+choice('owned','Show',[['','All'],['yes','Unlocked'],['no','Locked']])
 
  const mine=()=>!!state&&hasAgent(state.me,current)
- // A new agent joins at the lowest level in the team, so that is the level to show until then.
- const level=()=>!state?1:mine()?levelOf(state.me,current):Math.min(...state.me.team.map(id=>levelOf(state.me,id)))
+ const level=()=>!state?1:mine()?levelOf(state.me,current):joinLevel(state.me)
  function rest(){
   const {chars}=demoTurn(current,0)
   arena.release()
@@ -113,7 +112,6 @@ export function createAgentsPage(root,{team,sounds}){
   $('.dex-info').classList.toggle('grew',!!from)
   before={id:current,level:own?n:0}
  }
- // The six agents of a family in the order they unlock.
  function renderFamily(){
   const {family}=agent(current),{name,harness}=FAMILIES[family],{me}=state
   write($('.dex-family'),'<h3>The '+name+' family <small>Unlocks from left to right with '+HARNESSES[harness].name+'</small></h3><ol>'+agents.filter(a=>a.family===family).map(({id,name:called})=>{
@@ -142,7 +140,6 @@ export function createAgentsPage(root,{team,sounds}){
  return {
   choose,
   render(next){state=next;renderMoves();renderInfo();renderFamily();renderGrid()},
-  // Just after an upgrade.
   celebrate(){
    const el=$('.level-up')
    el.textContent='Level '+level()

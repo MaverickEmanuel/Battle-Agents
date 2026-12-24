@@ -33,7 +33,6 @@ export const coin=()=>pixels(COIN,GOLD,'coin')
 export const tokens=()=>pixels(SCREEN,{k:INK,g:'#8a93ad',w:'#7df7c0'},'tokens')
 export const trophy=()=>pixels(TROPHY,GOLD,'trophy')
 
-// The leagues' shields: one outline, in the league's colours, with its own sign on it.
 const SHIELD=['kkkkkkkkkkkkk','klllllllllldk','klaaaaabbbbdk','klaaaaabbbbdk','klaaaaabbbbdk','klaaaaabbbbdk','klaaaaabbbbdk','klaaaaabbbbdk','kdaaaaabbbbdk','.kdaaaabbbdk.','..kdaaabbdk..','...kdaabdk...','....kdddk....','.....kkk.....']
 const SIGNS={ // from the third row and the fourth column
  bronze:['.......','...w...','..www..','.ww.ww.','ww...ww'],

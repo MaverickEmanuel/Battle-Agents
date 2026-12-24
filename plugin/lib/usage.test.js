@@ -4,8 +4,10 @@ import { appendFileSync, copyFileSync, renameSync, rmSync, utimesSync, writeFile
 import { join } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 import { pathToFileURL } from 'node:url'
+import { USAGE } from '../../shared/settings.js'
 import { HOUR, computer, line, rows, until } from '../testkit.js'
 import { harnesses } from './harnesses/index.js'
+import { WINDOW } from './tracker.js'
 import { localDay, openUsage, watchUsage } from './usage.js'
 
 // Counts the made-up logs of one computer. Each look goes through JSON, as it does between two runs.
@@ -236,4 +238,8 @@ test('a game that can\'t save for a moment gets the same counts again', async t 
   await until(() => saved.length)
   await wait(20)
   assert.deepEqual([saved.map(r => r.prompts), said.mock.callCount()], [[1], 1])
+})
+
+test('the plugin and the game agree on how old a report may be', () => {
+  assert.equal(WINDOW, (USAGE.window + 1) * 24 * HOUR)
 })

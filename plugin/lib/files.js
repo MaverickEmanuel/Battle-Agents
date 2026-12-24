@@ -1,7 +1,7 @@
 import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
-// Every .jsonl file below a folder. A tool that isn't installed has none.
+// A tool that isn't installed has no folder.
 export function jsonlFiles(root) {
   try {
     return readdirSync(root, { recursive: true, withFileTypes: true })

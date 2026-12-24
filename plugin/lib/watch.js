@@ -4,7 +4,6 @@ import { connection } from './connections.js'
 import { Busy } from './position.js'
 import { openTracker } from './tracker.js'
 
-// Throws Busy while another process counts for this key.
 export function startTracker(address, token, { every, interval = 2000, longest = 15_000, log = console, ...options } = {}) {
   const { game, key } = connection(address, token), tracker = openTracker({ game, key }, options)
   // An online game has many trackers, so each one waits, and what it counts meanwhile goes in the same report.

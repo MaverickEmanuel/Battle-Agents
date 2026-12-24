@@ -9,7 +9,6 @@ const goals=new Map(Object.entries(FAMILIES).flatMap(([family,{harness}])=>agent
 // {agent, harness, step (1 to 5), tokens, league, trophies}, or null for a starter.
 export const unlockFor=id=>goals.get(id)??null
 const part=(have,goal)=>({have,goal,done:have>=goal})
-// How far along a player is, or null for a starter.
 export function needs(user,id){
  const goal=unlockFor(id)
  if(!goal)return null
@@ -18,10 +17,10 @@ export function needs(user,id){
 }
 export const hasAgent=(user,id)=>STARTERS.includes(id)||Object.hasOwn(user.unlocked,id)
 export const owned=user=>agents.map(a=>a.id).filter(id=>hasAgent(user,id))
-// Marks every agent whose needs are met, and returns the new ones. They join at the lowest level in the player's team, so
-// that trying one out doesn't make the team weaker.
+// New agents join at the lowest level in the team, so that trying one out doesn't make the team weaker.
+export const joinLevel=user=>Math.min(...user.team.map(id=>levelOf(user,id)))
 export function unlockNew(user,now){
- const fresh=[...goals.keys()].filter(id=>!hasAgent(user,id)&&needs(user,id).done),level=Math.min(...user.team.map(id=>levelOf(user,id)))
+ const fresh=[...goals.keys()].filter(id=>!hasAgent(user,id)&&needs(user,id).done),level=joinLevel(user)
  for(const id of fresh){
   user.unlocked[id]=now
   if(level>1)user.levels[id]=level

@@ -82,7 +82,6 @@ export function openStore(file,{local=false,log=console.log,patience=5000}={}){
   }
  }
  if(!db.prepare('PRAGMA user_version').get().user_version)transaction(()=>db.exec(TABLES))
- // The same question about everyone, or about one country. Whoever has won a ranked fight is on the board.
  function onBoard(write){
   const all=db.prepare(write('wins>0')),one=db.prepare(write('wins>0 AND country=?'))
   return (country,...rest)=>country?one.all(country,...rest):all.all(...rest)
@@ -168,7 +167,6 @@ export function openStore(file,{local=false,log=console.log,patience=5000}={}){
   // From then on another computer may count that log.
   sql.forgetLogs.run(now-USAGE.logFree*DAY)
  }
- // Equal trophies share a rank.
  function board(country,key){
   const list=sql.board(country,KEEP.board),me=key&&player(key)
   let rank=0
@@ -201,7 +199,6 @@ export function openStore(file,{local=false,log=console.log,patience=5000}={}){
   playerIn:hash=>sql.session.get(hash,Date.now())?.player,
   dropSession(hash){sql.dropSession.run(hash)},
   setLogin(key,login){sql.login.run(login,key)},
-  // Ends the sessions of every player whose login doesn't pass.
   keepSessions(ok){for(const {player,login} of sql.loggedIn.all())if(!ok(login))sql.endSessions.run(player)},
   forget,board,history,
   // keys and trophies are for both sides, and winner is a side, or 2 for a draw.
@@ -209,7 +206,7 @@ export function openStore(file,{local=false,log=console.log,patience=5000}={}){
   // Ranked fights since then between two players, or between one and the computer.
   met:(a,b,since)=>(b?sql.met.get(a,b,since):sql.metComputer.get(a,since)).n,
   // Whether it is this computer that counts a log: the first one to report it does.
-  ownsLog:(key,log,sender)=>(!!sql.hasLog.get(key,log)||sql.countLogs.get(key).n<KEEP.logs)&&!!sql.claimLog.get(key,log,sender,Date.now()),
+  claimLog:(key,log,sender)=>(!!sql.hasLog.get(key,log)||sql.countLogs.get(key).n<KEEP.logs)&&!!sql.claimLog.get(key,log,sender,Date.now()),
   dropLogs(key){sql.dropLogs.run(key)},
   saveFight(fight){sql.saveFight.run(fight.code,JSON.stringify(fight))},
   dropFight(code){sql.dropFight.run(code)},

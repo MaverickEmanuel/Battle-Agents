@@ -22,10 +22,9 @@ test('hello names the player and lists the computer, before anything is counted'
 
 test('a batch that is sent again counts once, also after another hello', async t => {
   const {guest,token,send,claude} = await connected(t), batch = C, one = [report('claude',5)]
-  assert.deepEqual(await send(undefined, {from:A,batch}), {ok:true,name:'Guest',counted:false})
   assert.deepEqual(await send(one, {from:A,batch}), {ok:true,name:'Guest'})
   await guest('track', {token,from:A,os:'darwin',hello:true})
-  assert.deepEqual([(await send(one, {from:A,batch})).counted,(await send(undefined, {from:A,batch})).counted], [true,true])
+  assert.deepEqual(await send(one, {from:A,batch}), {ok:true,name:'Guest'})
   assert.deepEqual([(await claude()).prompts,(await claude()).tokens], [1,5])
   await send(one, {from:A})
   assert.equal((await claude()).prompts, 2)

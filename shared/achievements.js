@@ -14,7 +14,6 @@ export const allDays=p=>[...new Set(TOOLS.flatMap(t=>p.tools[t].days))].sort()
 const weekends=days=>new Set(days.map(dayNumber).filter(n=>[2,3].includes(n%7)).map(n=>Math.floor((n-2)/7))).size
 
 const list=[]
-// value(user) is how far along a player is.
 const add=(id,track,name,rule,effort,goal,value,extra={})=>list.push(Object.freeze({id,track,name,rule,coins:BADGES.coins[effort],goal,value,...extra}))
 // Saves refer to the ids, so they stay the same although the goals behind them have changed.
 for(const [f,{name,harness}] of Object.entries(FAMILIES)){
@@ -51,7 +50,6 @@ add('first-upgrade','battles','Patch Notes','Upgrade an agent','easy',1,u=>Objec
 add('max-level','battles','Fully Optimized','Bring an agent to level '+LEVELS.max,'epic',LEVELS.max,best)
 export const achievements=Object.freeze(list)
 
-// Marks every badge that is newly earned, and returns those.
 export function award(user,now){
  const fresh=achievements.filter(a=>!user.earned[a.id]&&a.value(user)>=a.goal)
  for(const a of fresh)user.earned[a.id]=now

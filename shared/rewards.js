@@ -62,7 +62,6 @@ export function recordReport(user,{tool,day,night,prompts,tokens},now,since){
  return {tokens:counted,coins:pay(user,codeCoins(user,day)-paid),...claim(user,now)}
 }
 
-// Coins for the next level, or null at the highest.
 export const upgradeCost=level=>LEVELS.costs[level-1]??null
 // Why this player can't bring an agent to level `to` right now, or '' if they can.
 export function upgradeProblem(user,id,to){

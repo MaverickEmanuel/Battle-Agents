@@ -29,7 +29,6 @@ function coinLine(g,{won,coins,firstWin}){
  if(coins)return {icon:'coin',text:'+'+plural(coins,'coin'),more:firstWin?firstWin+' of them for your first ranked win today.':''}
  if(won)return {icon:'coin',text:'No coins',more:g.ended&&g.round<COINS.fullFight?'The fight ended before round '+COINS.fullFight+'.':'You have today’s '+COINS.fightsADay+' already.'}
 }
-// The lines of the panel, the most important first: {icon, text, more, league or agent}.
 export function resultLines(g,me){
  const r=g.result
  if(!r)return []
@@ -41,7 +40,6 @@ export function resultLines(g,me){
   ...r.badges.map(id=>achievements.find(a=>a.id===id)).filter(Boolean).map(a=>({icon:'badge',text:'Badge: '+a.name,more:a.rule+'. +'+a.coins+' coins'}))
  ].filter(Boolean)
 }
-// The gold button after a fight.
 export function again(g,{mode,rivals}){
  if(g.tutorial&&g.winner)return {act:'tutorial',label:'Try again'}
  if(mode==='visitor')return {act:'login',label:'Log in with GitHub'}

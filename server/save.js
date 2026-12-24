@@ -22,8 +22,7 @@ const listOf=(x,ok)=>Array.isArray(x)?[...new Set(x.filter(ok))].sort():[]
 export function newUser(key){
  return {...newPlayer(),name:'Scout'+key.slice(0,4),tracker:id()}
 }
-// Copies the known fields and repairs anything missing or of the wrong type. Tokens start again at nothing, because the old
-// totals included rereading, which was nearly all of them. The score becomes coins.
+// Tokens start again at nothing, because the old totals included rereading, which was nearly all of them.
 export function cleanUser(key,raw){
  const u=obj(raw),out=newUser(key),p=obj(u.progress)
  if(validName(u.name))out.name=u.name

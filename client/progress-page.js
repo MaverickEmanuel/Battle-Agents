@@ -12,7 +12,6 @@ import {ago,amount,bar,btn,count,localDay,mini,write} from './ui.js'
 import {isPlayer,WORDS} from './words.js'
 
 const SYSTEMS={darwin:'Mac',linux:'Linux',win32:'Windows'}
-// The last 30 days, oldest first: [{day, tokens}].
 export const lastDays=(recent,now)=>Array.from({length:KEEP.recent},(_,i)=>localDay(now-(KEEP.recent-1-i)*DAY)).map(day=>({day,tokens:recent[day]??0}))
 const shortDay=day=>new Date(day+'T00:00Z').toLocaleDateString('en',{day:'numeric',month:'short',timeZone:'UTC'})
 function chart(recent,now){

@@ -98,10 +98,10 @@ test('two players who somehow share a connection key both get in, and the first 
 
 test('one player can only claim so many logs, and keeps the ones they have',t=>{
   const s=box(t,v2),db=s.open(),log=i=>i.toString(16).padStart(16,'0')
-  db.transaction(()=>{for(let i=0;i<KEEP.logs;i++)assert.equal(db.ownsLog(A,log(i),'pc'),true)})
-  assert.deepEqual([db.ownsLog(A,log(KEEP.logs),'pc'),db.ownsLog(A,log(0),'pc'),db.ownsLog(B,log(KEEP.logs),'pc')],[false,true,true])
+  db.transaction(()=>{for(let i=0;i<KEEP.logs;i++)assert.equal(db.claimLog(A,log(i),'pc'),true)})
+  assert.deepEqual([db.claimLog(A,log(KEEP.logs),'pc'),db.claimLog(A,log(0),'pc'),db.claimLog(B,log(KEEP.logs),'pc')],[false,true,true])
   db.dropLogs(A)
-  assert.equal(db.ownsLog(A,log(KEEP.logs),'pc'),true)
+  assert.equal(db.claimLog(A,log(KEEP.logs),'pc'),true)
 })
 
 test('without a save.json there is a new host, who is still the host next time',t=>{
@@ -201,7 +201,7 @@ test('ranked fights are counted per opponent, whoever came first, and the comput
 
 test('the first computer to report a log is the one that counts it, until it has been silent for a week',t=>{
   t.mock.timers.enable({apis:['Date'],now:1e12})
-  const db=box(t,v2).open(),log='0123456789abcdef',owns=(player,sender)=>db.ownsLog(player,log,sender),later=days=>{t.mock.timers.tick(days*DAY);db.forget()}
+  const db=box(t,v2).open(),log='0123456789abcdef',owns=(player,sender)=>db.claimLog(player,log,sender),later=days=>{t.mock.timers.tick(days*DAY);db.forget()}
   assert.deepEqual([owns(A,B),owns(A,C),owns(A,B),owns(B,C)],[true,false,true,true])
   later(USAGE.logFree-1)
   assert.deepEqual([owns(A,C),owns(A,B)],[false,true])

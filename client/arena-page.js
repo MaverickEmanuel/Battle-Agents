@@ -14,7 +14,7 @@ import {coin,icon,shield,trophy} from './icons.js'
 import {again,endOf,resultLines,worthText} from './result.js'
 import {whereIs} from './road.js'
 import {nextStep,steps} from './steps.js'
-import {store} from './store.js'
+import {keyFor,store} from './store.js'
 import {bar,btn,count,esc,mini,names,write} from './ui.js'
 import {isPlayer,WORDS} from './words.js'
 
@@ -38,9 +38,9 @@ export function createArenaPage(root,{arena,vfx,fight}){
  const mainAct=()=>state.mode==='visitor'?'login':state.mode==='practice'?'practice':'ranked'
  function openSteps(){
   const list=steps(state)
-  if(!list.length||isPlayer(state.mode)&&store.get(HIDDEN)==='1')return []
+  if(!list.length||isPlayer(state.mode)&&store.get(keyFor(HIDDEN,state.me))==='1')return []
   if(nextStep(list))return list
-  store.set(HIDDEN,'1')
+  store.set(keyFor(HIDDEN,state.me),'1')
   return []
  }
  function stepsCard(list){
@@ -88,7 +88,6 @@ export function createArenaPage(root,{arena,vfx,fight}){
   return '<ul>'+won.map(line).join('')+(mine?line({icon:'up',agent:mine,text:'You can upgrade '+agent(mine).name,more:'Press to see what it gets.'}):'')+'</ul>'
    +(g.kind==='ranked'?'<div class="to-next">'+shield(league.id)+bar(part,text)+'</div>':'')
  }
- // Which fight this is, at the bottom of the scene, for as long as it runs.
  function kindOf(g){
   if(!g||g.tutorial||g.p.length<2)return ''
   if(g.kind==='room')return 'A friendly fight. Everyone is at level 1.'
@@ -146,14 +145,12 @@ export function createArenaPage(root,{arena,vfx,fight}){
   set room(code){room=code},
   get rivals(){return rivals},
   get difficulty(){return difficulty},
-  // The last team used, as long as the player has all of it.
   enter(me,mode){
    let last=me.team
    if(!isPlayer(mode))try{last=JSON.parse(store.get('team'))}catch{/* unreadable: the starters */}
    team=isTeam(last)&&last.every(id=>hasAgent(me,id))?[...last]:[...STARTERS]
   },
   setDifficulty(d){difficulty=d;store.set('leagueDiff',d)},
-  // Puts an agent in one of the computer's three places. One that is already there trades places with it.
   setRival(place,id){
    const list=foes(),had=list.indexOf(id)
    if(had>=0)list[had]=list[place]
@@ -164,7 +161,7 @@ export function createArenaPage(root,{arena,vfx,fight}){
   ladder(){rivals=null},
   bring(id){if(!team.includes(id))toggle(id)},
   payload:()=>({team,difficulty,cpu:rivals??undefined}),
-  hideSteps(){store.set(HIDDEN,'1')},
+  hideSteps(){store.set(keyFor(HIDDEN,state.me),'1')},
   names:()=>names(team),
   tick(){
    const el=$('#looking'),left=Math.ceil((ends-Date.now())/1000)

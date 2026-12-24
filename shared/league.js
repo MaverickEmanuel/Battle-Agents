@@ -9,14 +9,14 @@ export function stake(me,foe,{cpu=false}={}){
  const T=TROPHIES
  return Math.min(T.most,Math.max(T.least,Math.round((cpu?T.cpuStake:T.stake)+(foe-me)/T.per)))
 }
-// The trophies someone has after a fight. The loser pays a share of what the winner gets, and never falls out of a league.
 export const afterWin=(me,foe,how)=>me+stake(me,foe,how)
 export function afterLoss(me,foe,how){
  const {from,risk}=leagueOf(me)
  return Math.max(from,me-Math.round(risk*stake(foe,me,how)))
 }
-// What a ranked fight brings if it is won, and costs if it is lost.
 export const worth=(me,foe,how)=>({win:afterWin(me,foe,how)-me,lose:me-afterLoss(me,foe,how)})
+// What an even fight is worth in a league. Not at its very start, where a loss costs nothing.
+export const usualWorth=({from})=>worth(from+100,from+100)
 export const cpuFor=trophies=>({
  level:Math.min(LEVELS.max,1+Math.floor(trophies/CPU.perLevel)),
  difficulty:Object.keys(CPU.from).findLast(d=>trophies>=CPU.from[d])

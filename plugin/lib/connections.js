@@ -7,7 +7,6 @@ import { home, isId, writeJson } from './position.js'
 const GAME = 'https://swarmbrawl.fly.dev'
 const file = () => join(home(), 'connections.json')
 
-// Throws if this can't be a connection.
 export function connection(game, key) {
   const url = URL.canParse(game) ? new URL(game) : null
   if (!/^https?:$/.test(url?.protocol)) throw new Error(`${game} is not a web address. It should look like ${GAME}`)

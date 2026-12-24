@@ -1,6 +1,6 @@
 // Simulates players day by day under the real rules: when they reach each league, unlock the agents of one family and
 // raise their levels. Run it after changing a number in shared/settings.js.
-// node tools/simulate-climb.js [--days=150] [--runs=10] [--fights=10] [--tokens=1500000] [--people=0.5]
+// node tools/simulate-climb.js [--days=150] [--runs=10] [--fights=10] [--tokens=1500000] [--people=0]
 // fights and tokens are for one day. people: the share of fights against another player, who is just as good and has as
 // many trophies. The rest are against the computer. The three players only differ in how well they pick.
 import os from 'node:os'

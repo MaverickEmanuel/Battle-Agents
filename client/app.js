@@ -67,7 +67,6 @@ function render(){
  refocus(place)
 }
 const due=[]
-// Dialogs that wait for their page, then agents and badges that came outside a fight.
 function showNext(){
  if(live.busy||!shown||shown==='home'||fighting(state?.game))return
  while(due.length&&!dialog.open)due.shift()()
@@ -195,7 +194,7 @@ async function show(v,act){
    if(shown&&shown!=='arena')go('arena')
   }
   if(isPlayer(v.mode)){
-   if(g?.result)news.shown(g.result)
+   if(g?.result)news.shown(v.me,g.result)
    news.notice(v.me)
   }
   state=v;render()
@@ -231,7 +230,6 @@ const openPractice=()=>modal(...practiceDialog({difficulty:lobby.difficulty,foes
 const practice=()=>needsTutorial(state.me)?call('tutorial'):openPractice()
 // waiting: what this page shows. Someone may have joined since.
 const leave=()=>call('leave',{code:state.game.code,waiting:state.game.p.length===1})
-// What each button does, by the first part of its data-do. The rest is passed on.
 const actions={
  login(){location.assign(loginUrl())},
  music(){music.toggle();render()},
@@ -247,7 +245,6 @@ const actions={
  },
  hidesteps(){lobby.hideSteps();render()},
  rules(){modal(...rulesDialog())},
- // Fights
  try(){dialog.close();go('arena');if(!state.game)practice()},
  practice,
  tutorial(){call('tutorial')},
@@ -274,7 +271,6 @@ const actions={
  agentin(i){if(fight.select(+i))redraw()},
  change(){if(fight.change())redraw()},
  keep(){if(fight.keep())redraw()},
- // Agents and the team
  card(id){if(!state.game){lobby.toggle(id);render()}},
  use(id){lobby.bring(id);render();go('arena');toast(agent(id).name+' is on your team')},
  versus(id){lobby.against(id);due.push(openPractice);go('arena')},
@@ -285,13 +281,11 @@ const actions={
  board(code=''){leagues.show(code)},
  retry(){leagues.retry()},
  allranks(){leagues.showAll()},
- // Computers
  showkey(){connect.toggleKey()},
  copycommand(which){connect.copyCommand(which)},
  disconnect(){modal(...disconnectDialog(Object.keys(state.me.computers).length))},
  newkey(){call('newkey')}
 }
-// Buttons that commit to something. The rest just tap.
 const CONFIRMS=/^(solo|try|tutorial|rematch|ranked|create|connect|save|joinroom|login|quickjoin|move|agentin|upgrade)$/
 document.addEventListener('click',e=>{
  const el=e.target.closest('button,a[href^="#"]'),[act,...rest]=(el?.dataset.do??'').split(':')
@@ -354,5 +348,5 @@ setInterval(()=>{
  el.hidden=live.busy&&!el.textContent||left==null||left>20||!fighting(g)||!!g.mine
  if(!el.hidden){el.textContent=Math.max(0,left)+' seconds to pick';el.className=left<=5?'short':''}
 },200)
-// "Last counted 2 minutes ago" grows old by itself.
+// "Last seen 2 minutes ago" goes out of date while the page is open.
 setInterval(()=>{if(state&&(shown==='connect'||shown==='progress')&&!document.hidden)pages[shown].render(state)},30000)

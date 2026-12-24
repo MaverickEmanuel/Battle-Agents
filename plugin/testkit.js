@@ -43,7 +43,6 @@ export const rows = {
   agReply: (step_index, input_tokens, output_tokens, ts = Date.now()) => line({ step_index, source: 'MODEL', type: 'PLANNER_RESPONSE', status: 'DONE', created_at: iso(ts), model: 'm', input_tokens, cache_read_tokens: 9000, output_tokens, content: 'secret words' })
 }
 
-// An address where nothing answers.
 export async function nowhere() {
   const server = http.createServer().listen(0, '127.0.0.1')
   await once(server, 'listening')
@@ -92,7 +91,7 @@ export function computer(t, logs = folder(t)) {
   }
 }
 
-// Does what the API section of the spec says about `track`, for the players it is given.
+// Stands in for track() in server/app.js, for the players it is given.
 // plan: what to do with the next requests: 'lose request', 'lose reply', 'error', 'html', or a function that is called
 // before the request counts.
 export async function game(t, players = { [KEY]: 'Ada', [OTHER]: 'Grace' }) {

@@ -24,13 +24,11 @@ const waiting=g=>g.p.length===1
 const running=g=>g?.p.length===2&&g.winner==null
 const idsOf=p=>p.team.map(a=>a.id)
 const levelsOf=(u,team)=>team.map(a=>levelOf(u,a))
-// Does all of them, also when one fails, and then reports the last failure.
 function each(list,fn){
  let failed
  for(const x of list)try{fn(x)}catch(e){failed=e}
  if(failed)throw failed
 }
-// A search widens with every second.
 const reach=({since},now)=>Math.min(MATCH.widest,MATCH.window+MATCH.widen*(now-since)/1000)
 
 // A fight is ranked, room or practice. A room that waits has one side, and so does someone looking for a ranked fight, who
@@ -110,7 +108,6 @@ export function createFights({store,listed,here,tell}){
   for(const id of g.keys)if(id)active.set(id,g)
   tell(listedRoom(g)?null:g.keys,by)
  }
- // Both sides are there. code: the room or the search it came from.
  function begin({code=newCode(),keys,teams,levels,...rest},by){
   const g={...newMatch(teams,levels),code,keys,solo:keys[1]==null,missed:[false,false],...rest}
   openRound(g)
@@ -169,7 +166,6 @@ export function createFights({store,listed,here,tell}){
   const g=active.get(id)
   check(!g||g.winner!=null,'Leave your current fight first')
  }
- // The team is remembered for the next fight.
  function bring(id,team){
   const u=store.player(id)
   check(isTeam(team)&&team.every(a=>hasAgent(u,a)),'Choose three different agents you have unlocked')
@@ -195,7 +191,6 @@ export function createFights({store,listed,here,tell}){
    check(g?.kind==='room'&&waiting(g),'Room unavailable')
    begin({code:g.code,kind:'room',keys:[g.keys[0],id],teams:[idsOf(g.p[0]),bring(id,b.team)]},by)
   },
-  // Pressed again while looking or fighting, it changes nothing.
   ranked(id,b,by){
    const g=active.get(id)
    if(g?.kind==='ranked'&&g.winner==null)return

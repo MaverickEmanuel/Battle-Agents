@@ -23,7 +23,16 @@ test('each agent and badge is told once, also after a reload',()=>{
 })
 test('what the panel after a fight has shown isn’t told again',()=>{
  const news=createNews(box())
- news.shown({unlocked:['headphones'],badges:['warm-up']})
+ news.shown({},{unlocked:['headphones'],badges:['warm-up']})
  news.notice({unlocked:{headphones:now},earned:{'warm-up':now}},now)
  assert.deepEqual([news.take('agent'),badges(news)],[[],[]])
+})
+test('two players on one browser each get their own news',()=>{
+ const storage=box(),first=createNews(storage)
+ first.notice({created:1,unlocked:{headphones:now-9*DAY},earned:{}},now)
+ const other={created:2,unlocked:{gamer:now-9*DAY,headphones:now},earned:{}},second=createNews(storage)
+ second.notice(other,now)
+ assert.deepEqual(second.take('agent'),['headphones'])
+ first.notice(other,now)
+ assert.deepEqual(first.take('agent'),[])
 })

@@ -12,7 +12,7 @@ const partOf=({have,goal})=>goal?Math.min(1,have/goal):1
 export const seen=(me,tool)=>me.progress.tools[tool].days.length>0||me.progress.tools[tool].tokens>0
 export const connected=me=>Object.keys(me.computers).length>0||TOOLS.some(t=>seen(me,t))
 
-// One row for each need. Bronze is where everyone starts, so it isn't one.
+// Bronze is where everyone starts, so it isn't a need.
 export function goalRows(me,id){
  const {harness,league,trophies:from}=unlockFor(id),{tokens,trophies}=needs(me,id)
  const row=(key,label,short,x,unit,after='')=>({key,label,done:x.done,part:partOf(x),
@@ -22,7 +22,6 @@ export function goalRows(me,id){
   ...(from?[row('trophies','Reach '+leagueAt(league).name,count(Math.min(trophies.have,from))+' / '+count(from),trophies,'trophies',' trophies')]:[])
  ]
 }
-// The need that is further behind decides how close an agent is.
 export const closeness=(me,id)=>Math.min(...goalRows(me,id).map(r=>r.part))
 
 // today: the player's own day. It isn't over yet, so it says nothing about their pace.
@@ -38,7 +37,6 @@ export function winsLeft(me,id){
  return trophies.done?'':'That is about '+plural(Math.ceil((trophies.goal-trophies.have)/worth(me.trophies,me.trophies).win),'win')+' against players near you.'
 }
 
-// The one thing to do about this agent now: {act, label, why}. It gets the gold button.
 export function agentAction({me,mode,local,game},id,team){
  if(game&&game.winner==null)return {act:'view:arena',label:'Back to your fight',why:''}
  if(hasAgent(me,id)){
@@ -62,6 +60,5 @@ export function sorted(me,how){
  if(how==='close')return roster.toSorted((a,b)=>hasAgent(me,a)-hasAgent(me,b)||!hasAgent(me,a)&&(closeness(me,b)-closeness(me,a)||unlockFor(a).tokens-unlockFor(b).tokens)||rank(a)-rank(b))
  return roster
 }
-// For choosing a team: first the agents a player has, then the ones they are closest to.
 export const teamOrder=me=>[...agents.map(a=>a.id).filter(id=>hasAgent(me,id)),...sorted(me,'close').filter(id=>!hasAgent(me,id))]
 export const upgradable=me=>agents.map(a=>a.id).filter(id=>hasAgent(me,id)&&!upgradeProblem(me,id,levelOf(me,id)+1))

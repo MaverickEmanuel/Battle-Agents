@@ -51,7 +51,6 @@ export function openUsage(state, { tools = harnesses, env = process.env } = {}) 
     return found.sort((a, b) => a.mtimeMs - b.mtimeMs)
   }
 
-  // How many of these tokens, and whether this prompt, weren't counted before.
   function addition({ id, prompt, tokens }, tool, file) {
     const total = Math.max(0, Math.round(tokens) || 0)
     if (!id) return { prompt, tokens: total }

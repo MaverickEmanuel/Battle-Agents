@@ -5,7 +5,7 @@ import { localDay, openUsage } from './usage.js'
 
 const BATCH = 20
 // The game ignores days more than 14 days ago. Its days are UTC, so this leaves one to spare.
-const WINDOW = 15 * 864e5
+export const WINDOW = 15 * 864e5
 
 async function ask(game, body, signal) {
   let res, data
@@ -45,7 +45,6 @@ export function openTracker({ game, key }, options) {
       if (!looked || reports.length) position.save()
       looked = true
     },
-    // Says hello, which checks the key and shows this computer as connected. Returns the player's name.
     async greet(signal) {
       const { name } = await tell({ hello: true }, signal)
       state.greeted = true

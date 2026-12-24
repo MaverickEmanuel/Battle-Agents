@@ -13,7 +13,6 @@ import {createLimiter,networkOf} from './limits.js'
 import {createLive} from './live.js'
 import {id,isId,validName} from './save.js'
 import {openStore} from './store.js'
-// What the plugin can send for the operating system.
 const SYSTEMS=['darwin','linux','win32']
 const OUTDATED='Update SwarmBrawl on this computer. The Connect page of the game shows how.'
 const root=resolve(import.meta.dirname,'..')
@@ -146,19 +145,19 @@ export function createApp({save,url,github,allows,ipHeader,log=console}){
   live.nudge([key],by)
  }
  // What the plugin on one of a player's computers says. from: that computer. batch: the name of these reports, so when the
- // answer got lost they can be sent again and still count once. Without reports it asks whether a batch was counted.
+ // answer got lost they can be sent again and still count once.
  function track({token,from,os,hello,batch,reports}){
   const {id:key,login}=isId(token)&&store.byTracker(token)||{}
   check(key&&(!online||allows(login)),'This connection key is not valid any more. Copy the command from the Connect page again.')
   check(key!==store.host,'The game counts its own computer by itself.')
   check(isId(from)&&typeof os==='string'&&(hello||isId(batch)),OUTDATED)
-  const {name,created,computers:{[from]:before}}=store.player(key),counted=before?.batch===batch
-  if(!hello&&(counted||!reports))return {ok:true,name,counted}
+  const {name,created,computers:{[from]:before}}=store.player(key)
+  if(!hello&&before?.batch===batch)return {ok:true,name}
   check(hello||Array.isArray(reports)&&reports.length&&reports.length<=20,OUTDATED)
   store.transaction(()=>store.update(key,u=>{
    const now=Date.now(),since=online?created:0
    // One the game doesn't know, such as a tool from a newer plugin, is left out. Refusing it would hold up the rest for good.
-   if(!hello)for(const r of reports)if(validReport(r)&&r.log&&isOpen(r.day,now,since)&&store.ownsLog(key,r.log,from))recordReport(u,r,now,since)
+   if(!hello)for(const r of reports)if(validReport(r)&&r.log&&isOpen(r.day,now,since)&&store.claimLog(key,r.log,from))recordReport(u,r,now,since)
    const others=Object.entries(u.computers).filter(([k])=>k!==from).sort(([,a],[,b])=>b.at-a.at)
    u.computers=Object.fromEntries([[from,{os:SYSTEMS.includes(os)?os:'',at:now,batch:hello?before?.batch:batch}],...others].slice(0,KEEP.computers))
   }))
