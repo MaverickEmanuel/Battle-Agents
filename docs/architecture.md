@@ -60,8 +60,28 @@ This part is only for online mode. `server/accounts.js` sends the player to GitH
 - `/login?room=<code>` remembers an invite, so the player lands back on it after logging in.
 - Player names are unique online. A new player starts with a free name close to their GitHub name, and the page asks them to choose one.
 - When nobody is logged in, `/api` answers `state` with `{signedOut: true}`, and the page then plays inside the browser. `board` works for everyone. Any other request is refused. A login that ends while a page is open has the same result.
-- **Find a fight** pairs the player with whoever is already waiting, or makes them wait. Rooms are private: only someone with the code or the link gets in.
-- A fight that someone leaves before 3 rounds are played earns no points. Otherwise two accounts could trade wins in seconds. `points` in the game says what the winner gets.
+- `PLAYERS` lists the GitHub names that may log in, or is `*` for everyone. The game doesn't start without it. Someone else is sent back to `/?login=closed#arena`, and no account is made. When the game starts, it ends the sessions of players who are no longer listed.
+- Rooms are private: only someone with the code or the link gets in.
+
+## Fights and what they pay
+
+A fight has a `kind`. `server/fights.js` runs all three, and `settle()` in `shared/rewards.js` works out what each player gets.
+
+| Kind | Opponent | Levels | Pays |
+| :--- | :--- | :--- | :--- |
+| `ranked` | Someone with about as many trophies, or the computer | Each player's own | Trophies, and coins by league for a win |
+| `room` | A friend, by code | Everyone at 1 | Nothing |
+| `practice` | The computer | The player's own, and their average for the computer | A few coins for a win |
+
+`solo` in the state means that side 1 is the computer. That can be a ranked fight too.
+
+**Finding an opponent.** Someone who looks for a ranked fight waits in memory, never in the database, so a restart ends the search. Once a second, `look()` goes through everyone who waits. The distance in trophies that is allowed grows with every second, and the closest player with a page open is taken. When nobody fits in time, the computer steps in, at the level and difficulty that `cpuFor()` gives for the player's trophies. The search ends when its page has been gone for a few seconds. All the numbers are in `MATCH` in `shared/settings.js`.
+
+**What is at stake** is worked out when the fight begins and stored with it as `worth`. The player sees it, and gets exactly that. After `computerADay` ranked fights against the computer in one day (UTC), the rest are worth no trophies.
+
+**The end of a fight.** `finish()` saves both players, a row in `results` and the end of the fight in one transaction. If that fails, nothing has changed, and `tick()` tries again a second later.
+
+**Where values change.** Coins, trophies, levels, unlocks and badges change only in `shared/rewards.js` and the two modules it calls, `unlocks.js` and `achievements.js`. After every fight and every report, `claim()` looks for leagues, agents and badges the player has now reached. Each is marked on the player with its time, so it pays once.
 
 ## Pages
 
@@ -114,13 +134,22 @@ These log formats are undocumented and can change without notice. If a count sto
 
 ## The database
 
-`save.db` is an SQLite database, and `server/store.js` is the only file that touches it. `players` has one row per player: name, title, score, wins and pairing key (`tracker`) have their own columns, and `data` holds the rest as JSON. `fights` holds every unfinished fight and waiting room as JSON, so they survive a restart. `sessions` holds the logins of an online game. `meta` holds the few single values, such as which player is the host.
+`save.db` is an SQLite database, and `server/store.js` is the only file that touches it.
 
-A player has a name, title, score, streaks, `tutored` (has had the tutorial), a `tracker` pairing key, `batches` (the last batch counted from each guest tracker), `progress` (raw counts) and `earned` (achievement id to time). Unlocked agents are never stored. `owned()` works them out from `earned`.
+| Table | Holds |
+| :--- | :--- |
+| `players` | One row per player. What the database searches or sorts by has a column: name, country, trophies, wins, connection key (`tracker`) and GitHub login. `data` holds the rest as JSON |
+| `fights` | Every unfinished fight and waiting room as JSON, so they survive a restart |
+| `results` | One row per finished fight, for 90 days. Recent fights and the daily limits on opponents come from here |
+| `logs` | Which computer counts a log of a coding tool, so that a synced folder doesn't count twice |
+| `sessions` | The logins of an online game |
+| `meta` | The few single values, such as which player is the host |
+
+`newPlayer()` in `shared/player.js` shows everything that is kept about a player. `unlocked`, `leagues` and `earned` map an id to the time it was reached. The three starters are in nobody's `unlocked`, so ask `owned()` or `hasAgent()`. An agent without an entry in `levels` is at level 1, so ask `levelOf()`.
 
 Change a player only inside `store.update(id, fn)`, which reads the row, lets `fn` change it and writes it back. Don't keep a player from before another update and save it afterwards: that undoes the other change.
 
-Before the database, players were kept in `save.json`. On the first start the store copies one that sits beside the database, through `server/save.js`, which repairs damaged fields, upgrades version 1 files and refuses files it can't read. The old file is never changed. If you change the format, raise `SCHEMA`, upgrade older databases and add a test.
+Before the database, players were kept in `save.json`. On the first start the store copies one that sits beside the database, through `server/save.js`, which repairs damaged fields, upgrades version 1 files and refuses files it can't read. The old score becomes coins, and token counts start again at nothing, because they included rereading. The old file is never changed. If you change the format, raise `SCHEMA`, upgrade older databases and add a test.
 
 ## Recipes
 
@@ -128,7 +157,9 @@ Before the database, players were kept in `save.json`. On the first start the st
 
 **Change a rule.** Its number is probably in `RULES` in `shared/fight.js`. Try it in the tuning lab first. Anything that depends on which agent is fighting belongs in `resolve()`.
 
-**Add an achievement.** Add it in `shared/achievements.js` with an id, a goal and a function that reads `progress`. It then appears on the Progress page. If it needs a new count, add it to `newProgress()`, to `cleanUser()` in `server/save.js`, which drops fields it doesn't know, and to the players already in the database. Update the totals in `shared/achievements.test.js` and the README. Never rename an id: saves refer to it.
+**Change what a fight, a level or a league is worth.** Every number is in `shared/settings.js`. Run `node tools/simulate-climb.js` before and after: it shows on which day a weak, an average and a strong player reach each league and agent. `node tools/simulate-team-fights.js --levels=2,1` shows how much one level helps.
+
+**Add an achievement.** Add it in `shared/achievements.js` with an id, a goal, its coins and a function that reads the player. It then appears on the Progress page. If it needs a new count, add it to `newProgress()`, to `cleanUser()` in `server/save.js`, which drops fields it doesn't know, and to the players already in the database. Update the totals in `shared/achievements.test.js` and the README. Never rename an id: saves refer to it.
 
 **Change a sound.** Edit its `draw` in `client/audio/effects.js` (or `element-audio.js` for an element's attacks), or the melody in `client/audio/music.js`, then listen with `npm run build:sound`. `loud` sets how loud it is next to the others. Mark something `tune` if it should wait for the tune before it and turn the music down.
 
