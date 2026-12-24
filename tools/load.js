@@ -1,7 +1,9 @@
 // How many people can play at once? This plays real online fights against the game in a container that gets as much
 // processor time as a small Fly machine. Needs Docker, and the image: docker build -t battle-agents:test .
-//   node tools/load.js --players 600 --share 0.0625
-// share is the part of one processor core the game may use. Fly's shared-cpu-1x is promised 0.0625, 5 ms in every 80.
+//   node tools/load.js --players 250 --share 0.1
+// share is the part of one processor core the game may use. Fly promises 0.0625 for each shared processor, 5 ms in
+// every 80, and fly.toml asks for two. A Mac also slows down while a container gets little time: a round costs 1.1 ms
+// with 1900 players and no limit, but over 3 ms with 250. So compare cpuMsPerRound before trusting a result.
 import {execFileSync} from 'node:child_process'
 import http from 'node:http'
 import {parseArgs} from 'node:util'
