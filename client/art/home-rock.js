@@ -109,13 +109,15 @@ function depth({x:bx,y:by,w,h,seed,round=20,open=0},x,y){
 function carve(s,b,wall,rim=STONE[4]){
  s.fill((x,y)=>{
   const d=depth(b,x,y)
-  return d>3.5?0:d>1.5?(y>b.y+b.h/2||hash(x>>2,y>>2,b.seed)>.6?rim:STONE[3]):d>0?INK:wall(x,y,-d)
+  return d>3.5?0:d>1.5?(y>b.y+b.h*.45?rim:STONE[3]):d>0?INK:wall(x,y,-d)
  },b.x-8,b.y-8,b.x+b.w+8,b.y+b.h+8)
 }
-function icicles(s,b,c=STONE){
+// Stone hangs from the ceiling in clusters, but not where a lamp does.
+function icicles(s,b,lamps=[],c=STONE){
  const roll=dice(b.seed+30)
- for(let i=0;i<b.w/13;i++){
-  const x=b.x+roll(8,b.w-8),h=roll(5,17),w=roll(1.5,3.4),y=b.y-3
+ for(let i=0;i<b.w/15;i++){
+  const cluster=b.x+(Math.floor(i/4)+.5)/Math.ceil(b.w/60)*b.w,x=clamp(cluster+roll(-15,15),b.x+8,b.x+b.w-8),h=roll(2,8)+(i%4?0:roll(7,12)),w=roll(1.5,3.2),y=b.y-3
+  if(lamps.some(l=>Math.abs(l.x-x)<13))continue
   for(let j=0;j<h+7;j++){const r=w*(1-j/(h+7))+.4;s.box(x-r-1,y+j,r*2+2,1,INK);s.box(x-r,y+j,r*2,1,c[2]);s.box(x-r,y+j,1,1,c[4])}
  }
 }
@@ -129,7 +131,7 @@ function lamp(s,l,color){
 const HOMES={
  claude:{wall:glow('#ff9a5e',.04,.14,.27,.42,.6),floor:inks('#4a2436','#7a3d3f','#b86a4c','#eda66c'),lamp:ink('#ffb45e')},
  codex:{wall:glow('#5d9bff',.05,.16,.3,.46,.66),floor:inks('#1f2d63','#304a94','#4a72cf','#8db4ff'),lamp:ink('#7df0ff')},
- antigravity:{wall:glow('#ffd65c',.04,.13,.25,.4,.57),floor:inks('#1d4038','#2f6646','#6d9a48','#d3d65f'),lamp:ink('#ffe27a')}
+ antigravity:{wall:glow('#58d3a4',.04,.14,.26,.4,.58),floor:inks('#1d4038','#2f6646','#6d9a48','#d3d65f'),lamp:ink('#ffe27a')}
 }
 const BOOKS=inks('#c4553e','#ffda53','#2c7a4d','#e9e2cf','#46518f','#8a45cb')
 const WOOD=inks('#3a1f2f','#5e3330','#8e5346')
@@ -179,6 +181,7 @@ const PROPS={
   }
  }
 }
+const HANGING=new Set(['board','cloud','planet'])
 const ROOMS={claude:['shelf','board','shelf','board','shelf'],codex:['rack','cloud','rack','cloud','rack'],antigravity:['isle','planet','isle','isle','planet']}
 function home(s,b,n){
  const c=HOMES[b.family],lamps=b.lamps.map(x=>({x:Math.round(x),top:b.y-4,y:Math.round(b.y+17),r:Math.min(b.w*.3,b.h*1.05)}))
@@ -188,7 +191,7 @@ function home(s,b,n){
  },c.floor[2])
  for(const shelf of b.shelves){
   const y=Math.round(shelf.y),last=shelf===b.shelves.at(-1),low=last?b.y+b.h:y+5
-  shelf.gaps.forEach((x,i)=>PROPS[ROOMS[b.family][(i+shelf.n)%5]](s,Math.round(x),y,i+n*3+shelf.n))
+  shelf.gaps.forEach((x,i)=>{const kind=ROOMS[b.family][(i+shelf.n)%5];PROPS[kind](s,Math.round(x),HANGING.has(kind)?y-b.lift:y,i+n*3+shelf.n)})
   if(b.family==='antigravity')shelf.gaps.forEach((x,i)=>i%2||PROPS.mushroom(s,Math.round(x)+9,y,i))
   s.fill((x,yy)=>{
    if(depth(b,x,yy)>0)return 0
@@ -196,7 +199,7 @@ function home(s,b,n){
    return d<1?c.floor[3]:d<3?c.floor[2]:d<5&&(hash(x>>2,0,n)>.35||d<4)?c.floor[1]:step(c.floor,.16-(d/40)*.2+(noise(x*.09,yy*.2,n)-.5)*.24,x,yy,.25)
   },b.x,y,b.x+b.w,low)
  }
- icicles(s,b)
+ icicles(s,b,lamps)
  for(const l of lamps)lamp(s,l,c.lamp)
 }
 // The league stairs: a dark cave that the shields light up, each in its own colour.
@@ -209,14 +212,21 @@ function stairs(s,b){
   return step(ramp,best*1.05+(seam<.07?-.1:(id-.5)*.12),x,y,.3)
  })
  icicles(s,b)
+ for(let i=0,all=Object.values(JEWELS);i<b.w*b.h/420;i++){
+  // Specks of ore that catch the light.
+  const x=Math.round(b.x+hash(i,1,23)*b.w),y=Math.round(b.y+hash(i,2,23)*b.h),c=all[i%6]
+  if(depth(b,x,y)>-6)continue
+  s.dot(x,y,c.l)
+  if(i%3===0)for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]])s.dot(x+dx,y+dy,c.d)
+ }
  for(const [i,t] of b.steps.entries()){
-  const c=JEWELS[t.league],x0=Math.round(t.x),x1=Math.round(t.x+t.w),y=Math.round(t.y+t.shield+3),low=Math.round(t.floor)
+  const c=JEWELS[t.league],x0=Math.round(t.x),x1=Math.round(t.x+t.w),y=Math.round(t.y+t.shield+3),low=t.floor>b.y+b.h-24?b.y+b.h:Math.round(t.floor)
   if(i%2===0||t.w>50)crystal(s,x0+7,y,Math.round(12+hash(i,1,3)*7),-.15,c)
   crystal(s,x1-6,y,Math.round(9+hash(i,2,3)*8),.2,c)
   s.fill((x,yy)=>{
    if(depth(b,x,yy)>0)return 0
    const d=yy-y,edge=x===x0||x===x1-1
-   if(d===0||edge)return INK
+   if(d===0||edge||yy===low-1)return INK
    if(d<3)return c.l
    if(d<5)return c.a
    if(d<6)return c.d
@@ -242,18 +252,20 @@ function vault(s,b){
  })
  icicles(s,b)
  const roll=dice(74)
- const heap=(X,Y)=>{
-  // Coins lying in rows, each with a bright top and a dark rim.
-  const rowH=4,row=Math.floor(Y/rowH),shift=hash(row,0,75)*9|0,col=Math.floor((X+shift)/9),mx=(X+shift)-col*9,my=Y-row*rowH,me=hash(col,row,76)
-  const d=Y-top(X),v=.9-clamp(d/(h*.42))*.62-Math.abs(X-cx)/w*.5+(me-.5)*.34
-  return step(GOLD,mx===0||mx===8?v-.3:my===0?v+.2:my===3?v-.28:v,X,Y,.2)
+ s.fill((X,Y)=>{const t=top(X);return Y<t-1?0:Y<t?INK:GOLD[0]},x,floor-h*.6,x+w,s.h)
+ // Coins from the back of the heap to the front, each over the ones behind it. Some stand on their edge.
+ for(let Y=Math.floor(floor-h*.6);Y<s.h+3;Y+=3)for(let X=x-4+roll(5);X<x+w+4;X+=roll(6,9)){
+  const at=Math.round(X),y=Y+Math.floor(roll(-1,2)),d=y-top(X)
+  if(d<1)continue
+  const v=clamp(.86-clamp(d/(h*.55))*.42-Math.abs(X-cx)/w*.34+(noise(X*.05,y*.11,76)-.5)*.5+roll(-.1,.1)),tone=n=>GOLD[Math.round(clamp(v+n)*5)]
+  if(roll(1)<.12){s.oval(at,y,3,3,GOLD[0]);s.oval(at,y,2,2,tone(.05));s.box(at-1,y-1,1,2,tone(.4));s.box(at+1,y,1,2,tone(-.25));continue}
+  s.box(at-3,y-1,8,4,GOLD[0]);s.box(at-2,y-1,6,1,tone(.12));s.box(at-3,y,7,1,tone(0));s.box(at-3,y+1,7,1,tone(-.22));s.box(at-1,y-1,2,1,tone(.36))
  }
- s.fill((X,Y)=>{const t=top(X);return Y<t-1?0:Y<t?INK:heap(X,Y)},x,floor-h*.6,x+w,s.h)
- // Loose coins on the slope, and the finds of a long climb.
- for(let i=0;i<w*.12;i++){const X=Math.round(roll(x,x+w)),Y=Math.round(top(X)+roll(-1,h*.2));s.box(X-3,Y-2,7,3,INK);s.box(X-2,Y-2,5,1,GOLD[5]);s.box(X-2,Y-1,5,1,GOLD[3])}
+ // The finds of a long climb.
  const leagues=Object.values(JEWELS)
  for(let i=0;i<Math.max(5,w/34);i++){
   const side=i%2?1:-1,X=Math.round(cx+side*w*(.2+.29*((i+.5)/Math.max(5,w/34)))+roll(-5,5)),Y=Math.round(top(X)+5)
+  if(Math.abs(X-b.keep)<18)continue
   if(i%5===1)s.stamp(RELICS.computer,BITS,X-8,Y-11,side<0)
   else if(i%5===3)trophyAt(s,X,Y)
   else{crystal(s,X-4,Y,Math.round(roll(8,13)),-.2,leagues[(i+2)%6]);crystal(s,X+3,Y,Math.round(roll(11,18)),.12,leagues[(i+4)%6])}
@@ -272,15 +284,23 @@ function cable(s,path){
  run(2,INK);run(1,ink('#39437a'));run(0,ink('#5a68b4'))
 }
 
-// plan: {W,H, stone, deep: where those layers begin, digs: the caves, quiet: boxes with text on bare ground, path}
+// plan: {W,H, stone, deep: where those layers begin, digs: the caves, quiet: boxes to leave empty, path}. Gives the canvas and
+// the places that may sparkle.
 export function paintEarth(plan){
  const s=sheet(plan.W,plan.H)
  paintGrounds(s,plan)
- bury(s,plan)
  const roll=dice(21)
  for(let i=0;i<plan.W/26;i++)root(s,roll(plan.W),LIP+9,roll(12,Math.min(120,(plan.stone-LIP)*.55)),roll(1,i%4?2.4:4.5),roll(-.5,.5),roll)
  for(let x=0;x<plan.W;x++)if(hash(x,1,22)>.42){const h=2+hash(x,2,22)*8;for(let j=0;j<h;j++)s.dot(x+(j>4?hash(x,3,22)>.5?1:-1:0),LIP+1-j,TURF[1+Math.floor(hash(x,4,22)*3)])}
- plan.digs.forEach((b,i)=>({stairs,home,vault})[b.kind](s,b,i))
+ bury(s,plan)
+ const paint={stairs,home,vault}
+ let gold // the treasure room comes last, and says how high its gold lies
+ for(const [i,b] of plan.digs.entries())gold=paint[b.kind](s,b,i)
+ const end=plan.path.at(-1)
+ end[1]=Math.round(gold(end[0]))-11
  cable(s,plan.path)
- return s.done()
+ s.stamp(RELICS.computer,BITS,Math.max(1,end[0]-8),end[1]-1)
+ const vaultAt=plan.digs.at(-1),spots=Array.from({length:Math.ceil(plan.W/30)},(_,i)=>{const x=Math.round(plan.W*hash(i,1,33));return [x,Math.round(gold(x)+hash(i,2,33)*vaultAt.h*.3)+2]})
+ for(const t of plan.digs[0].steps)spots.push([Math.round(t.x+9),Math.round(t.y+t.shield-6)],[Math.round(t.x+t.w*.32),Math.round(t.y+4)])
+ return {art:s.done(),spots}
 }

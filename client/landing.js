@@ -11,13 +11,14 @@ import {amount,bar,btn,count,mini,names,write} from './ui.js'
 import {WORDS} from './words.js'
 
 // What each step looks like in the game. The first two differ between an online game and one at home.
-const LOGIN=()=>'<span class="fake-login">Log in with GitHub</span>'
+const TEAM=()=>'<span aria-hidden="true">▸</span><span class="team-of-three">'+STARTERS.map(id=>mini(id)).join('')+'</span>'
+const LOGIN=()=>'<span class="fake-login">Log in with GitHub</span>'+TEAM()
 const LINE=()=>'<code>'+commandHtml(pasteOf('claude'),{game:location.origin,key:'x'},false)+'</code>'
-const NAME=()=>'<span class="fake-login">Ada_L</span>'
+const NAME=()=>'<span class="fake-login">Ada_L</span>'+TEAM()
 const TOOLS_BY_THEMSELVES=()=>TOOLS.map(t=>'<span class="pill">'+HARNESSES[t].name+' '+icon('tick')+'</span>').join('')
 const PLAY=[
  {title:'Fight for trophies',text:'Lead a team of three. Both sides pick in secret, so win by guessing what comes next. Wins lift you into higher leagues.',
-  thing:()=>'<span class="gain">+'+TROPHIES.stake+trophy()+'</span>'+shield('bronze')+'<span aria-hidden="true">▸</span>'+shield('silver')+'<span aria-hidden="true">▸</span>'+shield('gold')},
+  thing:()=>'<span class="bout">'+mini('courier')+mini('matcha')+'</span><span class="gain">+'+TROPHIES.stake+trophy()+'</span>'+shield('bronze')+'<span aria-hidden="true">▸</span>'+shield('silver')+'<span aria-hidden="true">▸</span>'+shield('gold')},
  {title:'Unlock and upgrade agents',text:'You start with '+STARTERS.length+'. The other '+(agents.length-STARTERS.length)+' need work in their own tool and a league. Coins from wins make every agent stronger.',
   thing:()=>mini('hardhat')+'<span class="demo-needs"><span>'+bar(.62,'An example: 62%')+'<small>'+amount(UNLOCKS[2].tokens)+' new tokens</small></span><span>'+bar(.4,'An example: 40%')+'<small>Reach Gold</small></span></span>'+coin()}
 ]
@@ -27,6 +28,7 @@ export function createLanding(root){
  $('.stairs').innerHTML=LEAGUES.map((l,i)=>'<li data-league="'+l.id+'" style="--n:'+(i+1)+'">'+shield(l.id)+'<b>'+l.name+'</b><small>'+(l.from?count(l.from)+' trophies':'Start')+'</small></li>').join('')
  $('.homes').innerHTML=Object.entries(FAMILIES).map(([k,f])=>'<div class="cave" data-family="'+k+'"><div class="sign" style="--tint:'+f.tint+'"><h3>'+f.name+'</h3><p>Unlocked by using '+HARNESSES[f.harness].name+'</p></div><ul class="family-row">'
   +agents.filter(a=>a.family===k).map(a=>'<li><a href="#agents/'+a.id+'">'+mini(a.id)+'<b>'+a.name+'</b></a></li>').join('')+'</ul></div>').join('')
+ $('.safe .note').insertAdjacentHTML('afterbegin',icon('lock'))
  $('.first-team').textContent=names(STARTERS)+' fight for you from the start.'
  $('.starters').innerHTML=STARTERS.map(id=>mini(id)).join('')
  return {

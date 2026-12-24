@@ -428,7 +428,7 @@ details[open] summary{margin-bottom:10px}
 /* Landing page */
 /* The header lies over the sky. */
 header:has(+#home:not([hidden])){position:absolute;left:0;right:0;background:none;border-color:transparent}
-.hero{position:relative;height:clamp(560px,100svh,1000px);overflow:hidden;isolation:isolate;background:#262e5a}
+.hero{position:relative;height:clamp(560px,100svh,1000px);overflow:clip;isolation:isolate;background:#262e5a}
 .hero canvas{inset:auto;width:auto;height:auto;max-width:none}
 .hero>*{position:absolute}
 .layer,.crowd,.duel,.air{inset:0;pointer-events:none}
@@ -438,7 +438,7 @@ header:has(+#home:not([hidden])){position:absolute;left:0;right:0;background:non
 .awake .drift{animation:drift linear infinite}
 @keyframes drift{to{transform:translateX(var(--loop))}}
 @supports(animation-timeline:scroll()){@media(prefers-reduced-motion:no-preference){
- .layer,.hero-text{animation:sink linear both;animation-timeline:scroll();animation-range:0 1000px}
+ .layer,.hero-text{animation:sink linear both;animation-timeline:scroll(root);animation-range:0 1000px}
  @keyframes sink{to{translate:0 calc(var(--lag)*1000px)}}
 }}
 .hero-text{--lag:.3;inset:0 0 auto;display:flex;flex-direction:column;align-items:center;text-align:center;padding:clamp(88px,12vh,130px) 12px 0}
@@ -457,7 +457,7 @@ header:has(+#home:not([hidden])){position:absolute;left:0;right:0;background:non
 /* Below the grass. One canvas draws the soil, the stone and the caves around these boxes. */
 #home{position:relative;z-index:1;margin-bottom:-70px}
 .earth{position:relative;z-index:1;isolation:isolate;padding-bottom:0}
-.depths{position:absolute;z-index:-1;inset:0;pointer-events:none}
+.depths{position:absolute;z-index:-1;inset:0;pointer-events:none;overflow-x:clip}
 .depths canvas{inset:auto;left:0;width:auto;height:auto;max-width:none}
 .earth h2{font-size:clamp(20px,2.6vw,34px);text-shadow:0 4px var(--deep)}
 .how-part{padding-top:clamp(74px,9vw,112px)}
@@ -467,7 +467,8 @@ header:has(+#home:not([hidden])){position:absolute;left:0;right:0;background:non
 .steps{list-style:none;counter-reset:step;display:grid;grid-template-columns:1fr 1fr;gap:30px 44px;padding:0;margin:0}
 .steps li{counter-increment:step;position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:14px;background:var(--white);border:4px solid var(--deep);box-shadow:var(--box);padding:22px 20px 20px}
 .steps h3{font-size:20px;padding-left:48px;min-height:30px;display:flex;align-items:center}
-.steps h3:before{content:counter(step);position:absolute;left:-14px;top:-14px;width:62px;height:62px;display:grid;place-items:center;font-size:28px;background:var(--gold);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.steps h3:before,.steps h3:after{content:'';position:absolute;left:-20px;top:-20px;width:72px;height:72px;background:var(--deep);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.steps h3:after{content:counter(step);display:grid;place-items:center;font-size:28px;background:linear-gradient(#fff3b0 13px,var(--gold) 13px 48px,#e2a42b 48px);transform:scale(.86)}
 .steps p{margin:10px 0 0;font-weight:normal}
 .thing{display:flex;align-items:center;gap:12px;background:var(--paper);border:3px solid #20263f2e;padding:12px 14px;min-height:88px}
 .thing:has(.pill){flex-wrap:wrap}
@@ -481,6 +482,11 @@ header:has(+#home:not([hidden])){position:absolute;left:0;right:0;background:non
 .thing .shield{height:42px}
 .thing canvas.mini{width:80px;height:80px;margin:-10px}
 .thing .coin{height:30px;margin-left:auto}
+.team-of-three,.bout{display:flex}
+.team-of-three canvas.mini{margin:-6px -12px}
+.team-of-three{margin-left:4px}
+.bout canvas.mini:last-child{transform:scaleX(-1)}
+.bout{gap:6px;margin-right:10px}
 .demo-needs{flex:1;max-width:240px;display:grid;gap:7px;margin-left:8px}
 .demo-needs small{font-weight:normal}
 .stairs{list-style:none;margin:0;padding:52px 26px 30px;display:grid;grid-template-columns:repeat(6,1fr);gap:0}
@@ -493,20 +499,27 @@ header:has(+#home:not([hidden])){position:absolute;left:0;right:0;background:non
 .sign{position:relative;display:inline-block;margin-left:10px;padding:9px 16px 11px;background:var(--tint);border:4px solid var(--deep);box-shadow:var(--box);color:var(--ink)}
 .sign h3{font-size:22px}
 .sign p{margin:3px 0 0;font-weight:normal;font-size:14px}
-.family-row{list-style:none;display:grid;grid-template-columns:repeat(6,1fr);margin:6px 0 0;padding:0;row-gap:18px}
+.family-row{list-style:none;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin:6px 0 0;padding:0;row-gap:18px}
 .family-row li{display:grid}
 .family-row a{display:flex;flex-direction:column;align-items:center;gap:12px;text-decoration:none}
 .family-row canvas.mini{width:160px;height:160px}
 .family-row b{font:15px bits}
+.family-row canvas.mini{transition:translate .12s}
+.family-row a:hover canvas.mini{translate:0 -8px}
 .family-row a:hover b,.family-row a:focus-visible b{color:var(--gold);text-decoration:underline}
 .safe{margin-top:clamp(70px,8vw,104px)}
-.safe .note{border-width:4px;padding:18px 22px}
+.safe .note{display:flex;align-items:center;gap:20px;border-width:4px;padding:18px 22px}
+.safe .note>svg{flex:none;width:56px;height:56px;padding:10px;background:var(--gold);border:4px solid var(--deep)}
 .vault{position:relative;margin-top:clamp(80px,9vw,120px);padding:clamp(70px,8vw,96px) 16px 34px;display:flex;flex-direction:column;align-items:center;text-align:center}
-.vault>p{margin:10px 0 24px}
+.vault .first-team{margin:12px 0 26px;padding:7px 14px;background:var(--deep)}
 .starters{display:flex;justify-content:center;margin-top:20px}
 .starters canvas.mini{width:160px;height:160px}
 .vault .source{margin:74px 0 0;background:var(--deep);padding:8px 14px}
 .pulse{position:absolute;left:0;top:0;width:var(--u);height:var(--u);background:#d9fff0;box-shadow:0 0 0 var(--u) #7df7c0}
+/* Sparks on the gold and the gems. */
+.glint{position:absolute;width:var(--u);height:var(--u);background:#fff;opacity:0;box-shadow:var(--u) 0 #fffbe2,calc(var(--u)*-1) 0 #fffbe2,0 var(--u) #fffbe2,0 calc(var(--u)*-1) #fffbe2,0 calc(var(--u)*2) #fff3b0,0 calc(var(--u)*-2) #fff3b0,calc(var(--u)*2) 0 #fff3b0,calc(var(--u)*-2) 0 #fff3b0}
+@media(prefers-reduced-motion:no-preference){.glint{animation:glint 4s steps(1) infinite}}
+@keyframes glint{0%{opacity:1}7%{opacity:0}}
 @media(max-width:1180px){
  .family-row canvas.mini{width:120px;height:120px}
  .stairs .shield{height:70px}
@@ -514,7 +527,7 @@ header:has(+#home:not([hidden])){position:absolute;left:0;right:0;background:non
 }
 @media(max-width:900px){
  .steps{grid-template-columns:minmax(0,1fr);gap:34px}
- .family-row{grid-template-columns:repeat(3,1fr)}
+ .family-row{grid-template-columns:repeat(3,minmax(0,1fr))}
  .stairs{grid-template-columns:repeat(3,1fr);row-gap:34px}
  .stairs li{margin-top:calc((3 - var(--n))*24px)}
  .stairs li:nth-child(n+4){margin-top:calc((6 - var(--n))*24px)}
@@ -522,13 +535,16 @@ header:has(+#home:not([hidden])){position:absolute;left:0;right:0;background:non
 @media(max-width:660px){
  .hero{height:clamp(700px,100svh,1000px)}
  .hero-text{padding-top:104px}
- .tagline{max-width:92%}
+ .tagline{max-width:19.5em}
  .play{font-size:18px;padding:13px 20px 17px}
  .hero-go{gap:12px}
  .steps li{padding:20px 14px 16px}
  .steps h3{font-size:17px;padding-left:44px}
- .steps h3:before{width:54px;height:54px;left:-8px;top:-14px;font-size:24px}
+ .steps h3:before,.steps h3:after{width:60px;height:60px;left:-10px;top:-18px;font-size:24px}
+ .bout{display:none}
  .thing{padding:10px;gap:8px}
+ .fake-login{white-space:nowrap}
+ .team-of-three canvas.mini{width:40px;height:40px;margin:0 -3px}
  .thing .gain{font-size:22px;margin-right:4px}
  .thing .shield{height:42px}
  .stairs{padding:44px 14px 26px}
@@ -537,12 +553,13 @@ header:has(+#home:not([hidden])){position:absolute;left:0;right:0;background:non
  .stairs small{font-size:13px}
  .cave{padding:20px 8px 20px}
  .family-row{row-gap:20px}
- .family-row canvas.mini{width:100px;height:100px}
  .family-row b{font-size:12px}
  .family-row a{gap:9px}
- .starters canvas.mini{width:120px;height:120px}
+ .starters canvas.mini{width:120px;height:120px;margin:0 -8px}
+ .safe .note{align-items:flex-start;gap:14px;padding:16px 14px}
+ .safe .note>svg{width:44px;height:44px;padding:7px}
 }
-@media(max-width:380px){.family-row canvas.mini{width:80px;height:80px}.stairs b{font-size:11px}}
+@media(max-width:380px){.stairs b{font-size:11px}.family-row b{font-size:11px}}
 
 /* Team fights. The tuning lab uses these too. */
 #reveal .hidden-pick{margin-left:auto}

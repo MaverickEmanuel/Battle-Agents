@@ -15,7 +15,7 @@ const LAYERS=[
  {id:'sun',lag:.56,sway:-3,paint:paintSun},
  {id:'high',lag:.46,sway:-5,clouds:{seed:4,y:.2,size:15,count:5},drift:260},
  {id:'far',lag:.38,sway:-7,paint:paintFar},
- {id:'low',lag:.34,sway:-10,clouds:{seed:9,y:.44,size:9,count:6},drift:170},
+ {id:'low',lag:.34,sway:-10,clouds:{seed:9,y:.4,size:7,count:4,glow:.24},drift:170},
  {id:'near',lag:.27,sway:-12,paint:paintNear},
  {id:'woods',lag:.18,sway:-16,paint:paintWoods},
  {id:'lake',lag:.1,sway:-20,paint:paintLake,water:true},
@@ -26,7 +26,7 @@ const LAYERS=[
 export function createHero(root,sized){
  const $=s=>root.querySelector(s),calm=matchMedia('(prefers-reduced-motion: reduce)')
  const crowd=$('.crowd'),duel=$('.duel'),air=$('.air'),sky=air.getContext('2d'),title=createTitle($('.title-art'),()=>calm.matches)
- let plan=null,water=null,run=0,raf=0,last=0,beat=0,open=false,seen=true,late=0,next=2,loser=0
+ let plan=null,water=null,shy=[],run=0,raf=0,last=0,beat=0,open=false,seen=true,late=0,next=2,loser=0
  const look={x:0,y:0,toX:0,toY:0}
  for(const l of LAYERS){
   l.el=document.createElement('div');l.el.className='layer '+l.id;l.el.style.setProperty('--lag',l.lag)
@@ -56,7 +56,10 @@ export function createHero(root,sized){
   title.layout(w<700)
   const {size}=title,t=Math.max(1,Math.floor(Math.min((w-20)/size.w,w<700?h/190:h/250,4)*dpr))/dpr
   Object.assign($('.title-art').style,{width:size.w*t+'px',height:size.h*t+'px',marginTop:-size.room*t+'px'})
-  plan=planValley(w,h,dpr,ROWS,$('.hero-text').offsetHeight)
+  const text=$('.hero-text').offsetHeight,head=$('.tagline').offsetTop
+  plan=planValley(w,h,dpr,ROWS,text)
+  // Petals and birds pass behind the title and the buttons.
+  shy=[[size.w*t/2,head],[Math.min(w*.46,220),text]].map(([half,low])=>[half/plan.u,low/plan.u])
   for(const l of LAYERS)hang(l)
   air.width=plan.W;air.height=plan.H;Object.assign(air.style,{width:plan.W*plan.u+'px',height:plan.H*plan.u+'px'})
   let n=0
@@ -65,6 +68,7 @@ export function createHero(root,sized){
    const f=fans[n++],x=side?w-d:d,y=t.y+(i%2?3:0)*plan.u
    Object.assign(f.style,{width:40*t.k+'px',height:40*t.k+'px',left:Math.round((x-20*t.k)*dpr)/dpr+'px',top:Math.round((y-39*t.k)*dpr)/dpr+'px'})
    f.classList.toggle('turned',!!side)
+   f.spot={x,y:y-18*t.k,r:15*t.k,hopped:0}
   }
   arena.layout()
   drawAir(0)
@@ -75,7 +79,7 @@ export function createHero(root,sized){
 
  // Fireflies over the meadow, petals from the blossom tree and now and then some birds.
  function drawAir(t){
-  const {W,H,horizon}=plan,dot=(x,y,c,w=1,h=1)=>{sky.fillStyle=c;sky.fillRect(Math.round(x),Math.round(y),w,h)}
+  const {W,H,horizon}=plan,dot=(x,y,c,w=1,h=1)=>{sky.fillStyle=c;sky.fillRect(Math.round(x),Math.round(y),w,h)},behind=(x,y)=>shy.some(([half,low])=>Math.abs(x-W/2)<half&&y<low)
   sky.clearRect(0,0,W,H)
   for(let i=0;i<22;i++){
    const on=Math.sin(t*(.0011+hash(i,1,7)*.0012)+i*2.1)
@@ -86,11 +90,12 @@ export function createHero(root,sized){
   }
   for(let i=0;i<16;i++){
    const long=15000+hash(i,4,7)*9000,u=(t/long+hash(i,5,7))%1,x=W*(.02+hash(i,6,7)*.12)+u*W*(.35+hash(i,7,7)*.6)+Math.sin(t*.0012+i)*5,y=H*(.38+hash(i,8,7)*.12)+u*H*.56+Math.sin(t*.0017+i*2)*4
-   dot(x,y,['#ffae9c','#ffd9b4','#ec7f8c'][i%3],Math.sin(t*.004+i)>0?2:1,Math.sin(t*.004+i)>0?1:2)
+   if(!behind(x,y))dot(x,y,['#ffae9c','#ffd9b4','#ec7f8c'][i%3],Math.sin(t*.004+i)>0?2:1,Math.sin(t*.004+i)>0?1:2)
   }
   const u=(t%34000)/21000
   if(u<1)for(let i=0;i<6;i++){
    const x=W*(1.1-u*1.25)+Math.abs(i-2)*8+hash(i,9,7)*3,y=horizon*(.5+Math.sin(u*5)*.05)+(i-2)*4.5+hash(i,8,7)*3,up=Math.floor(t/140+i)%4
+   if(behind(x,y))continue
    dot(x-2,y-(up<2?1:0),'#2b2a5a',2);dot(x,y,'#2b2a5a');dot(x+1,y-(up<2?1:0),'#2b2a5a',2)
   }
  }
@@ -110,7 +115,12 @@ export function createHero(root,sized){
   title.frame(now);sway();drawAir(now)
   if(beat%3===0)drawWater(water,plan,beat/3)
  }
- root.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){look.toX=e.clientX/innerWidth*2-1;look.toY=e.clientY/innerHeight*2-1}})
+ root.addEventListener('pointermove',e=>{
+  if(e.pointerType!=='mouse'||!raf)return
+  look.toX=e.clientX/innerWidth*2-1;look.toY=e.clientY/innerHeight*2-1
+  // Fans jump when the mouse comes by.
+  for(const f of fans)if(Math.hypot(e.pageX-f.spot.x,e.pageY-f.spot.y)<f.spot.r&&e.timeStamp-f.spot.hopped>600){f.spot.hopped=e.timeStamp;hop(f,f.spot.r*.8)}
+ })
  root.addEventListener('pointerleave',()=>{look.toX=look.toY=0})
 
  const wait=ms=>new Promise(done=>setTimeout(done,ms))

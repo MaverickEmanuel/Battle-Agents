@@ -22,11 +22,11 @@ export function planValley(w,h,dpr,rows,clear){
  const room=w/2-88*s,wide=room>=250,floor=Math.round(h*(wide?.875:.89)),gap=clamp((floor-clear-56*s)/2,18,25*s)
  // The hills, back to front: how high, how far they reach in from the side, how many fans and how large.
  const tiers=wide
-  ?[{y:h*.575,len:room*.84,n:3,k:.52},{y:h*.69,len:room*1.02,n:3,k:.64},{y:h*.815,len:room*1.04,n:2,k:.76}]
+  ?[{y:h*.575,len:room*.84,n:3,k:.49},{y:h*.69,len:room*1.02,n:3,k:.6},{y:h*.815,len:room*1.04,n:2,k:.76}]
   :[{y:floor-26*s-gap*2,len:w*.33,n:2,k:.6},{y:floor-26*s-gap,len:w*.42,n:3,k:.7},{y:floor-26*s,len:w*.5,n:3,k:.8}]
  for(const [i,t] of tiers.entries()){
-  t.k=whole(Math.min(t.k*s,t.len/t.n/28));t.y=Math.round(t.y)
-  const edge=17*t.k+(i%2)*6*s,far=t.len-(wide?17:14)*t.k
+  t.k=Math.min(Math.max(Math.ceil(1.2*dpr),Math.round(t.k*s*dpr))/dpr,whole(t.len/t.n/28));t.y=Math.round(t.y)
+  const edge=22*t.k+(i%2)*5*s,far=t.len-(wide?17:14)*t.k
   t.spots=Array.from({length:t.n},(_,i)=>Math.round(edge+(far-edge)*i/(t.n-1)))
  }
  return {w,h,u,s,dpr,floor,wide,tiers,W:Math.ceil(w/u),H:Math.ceil(h/u),horizon:Math.round(h/u*(wide?.56:.6)),
@@ -59,14 +59,14 @@ export const paintSun=p=>layer(p,s=>{
  },sx-r-1,sy-r-1,sx+r+2,sy+r+2)
 })
 // One band of clouds, as wide as the banner twice over, so that it can drift around for ever.
-export function paintClouds(p,{seed,y,size,count}){
+export function paintClouds(p,{seed,y,size,count,glow=0}){
  const s=sheet(p.W*2,p.H),roll=dice(seed)
  for(let i=0;i<count;i++){
   const cx=(i+roll(.15,.85))*p.W/count,base=p.H*(y+roll(-.09,.09)),r=size*roll(.7,1.25),list=[]
   const n=Math.round(9+r*.9),long=r*roll(2.4,3.6),toSun=cx<p.sun.x?1:-1
   for(let k=0;k<n;k++){
    const t=roll(-1,1),hill=1-t*t,dy=-hill*r*roll(.1,1.15)
-   list.push([t*long,dy,r*(.26+hill*roll(.2,.5)),t*toSun*.2-dy/r*.12-.06])
+   list.push([t*long,dy,r*(.26+hill*roll(.2,.5)),t*toSun*.2-dy/r*.12-.06+glow])
   }
   list.sort((a,b)=>a[1]-b[1])
   // Lit from the side of the sun and from below, where it stands.
@@ -106,7 +106,7 @@ function pine(s,x,y,h,body,rim,side){
  for(let j=0;j<h;j++){
   const r=Math.floor(j*.2+(j%4)*.55)
   s.box(x-r,y-h+j,2*r+1,1,body)
-  if(rim&&r&&j%4>1&&j<h*.6)s.dot(x+side*r,y-h+j,rim)
+  if(rim&&j<h*.4)s.dot(x+side*r,y-h+j,rim)
  }
 }
 const WOODS=[{back:4,tall:.075,body:ink('#8a5590'),rim:ink('#e98a80')},{back:0,tall:.1,body:ink('#5a4684'),rim:ink('#d97a80')},{back:-6,tall:.13,body:ink('#36396e'),rim:ink('#c5707c')}]
@@ -267,15 +267,18 @@ export const paintGround=p=>layer(p,s=>{
 export const paintFront=p=>{
  const deep=Math.ceil(130/p.u),tall=p.H+deep,dark=inks('#11223c','#143145','#1b4a4c','#2c6a4d')
  const s=sheet(p.W+OVER*2,tall),{w}=s,roll=dice(90)
- for(let k=0;k<3;k++)for(let i=0;i<w*.34;i++){
-  // Blades grow in clumps that are tallest in the corners, and lean away from the middle.
-  const x=roll(w),d=Math.abs(x-w/2)/w*2,h=(4+roll(9))*(.5+d**3*2.3)*(.55+noise(x*.07,k,92))*(1.25-k*.25),lean=(x<w/2?-1:1)*roll(-.1,.5)
-  for(let j=0;j<h;j++)s.box(x+lean*j*j/h,p.H-j,h>9&&j<h*.6?2:1,1,dark[2-k])
- }
+ // Blades grow in clumps that are tallest in the corners, and lean away from the middle.
+ const blades=(base,n,c,tall)=>{for(let i=0;i<w*n;i++){
+  const x=roll(w),d=Math.abs(x-w/2)/w*2,h=(4+roll(9))*(.5+d**3*2.3*tall)*(.55+noise(x*.07,base,92)),lean=(x<w/2?-1:1)*roll(-.1,.5)
+  for(let j=0;j<h;j++)s.box(x+lean*j*j/h,base-j,h>9&&j<h*.6?2:1,1,c)
+ }}
+ for(let k=0;k<3;k++)blades(p.H,.34,dark[2-k],1.25-k*.25)
+ s.box(0,p.H-1,w,deep+1,dark[0])
+ // Scrolling lifts this layer, so there is more grass below it, greener towards the edge.
+ for(let y=p.H+5,k=0;y<tall+8;y+=4,k++)blades(y,.5,[dark[1],dark[2],GRASS[1],dark[3],GRASS[2]][Math.min(4,k>>1)],0)
  for(let i=0;i<w*.04;i++){
   const x=Math.floor(roll(w)),d=Math.abs(x-w/2)/w*2,h=Math.floor((7+roll(6))*(.5+d**3*1.7))
   s.box(x,p.H-h,1,h,dark[3]);s.box(x-1,p.H-h-2,3,3,BLOOMS[i%4]);s.dot(x,p.H-h-1,SUN[1])
  }
- s.box(0,p.H-1,w,deep+1,dark[0])
  return s.done()
 }
