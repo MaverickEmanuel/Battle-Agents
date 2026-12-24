@@ -268,7 +268,7 @@ canvas,#stage{position:absolute;inset:0;width:100%;height:100%;image-rendering:p
 .card{--stage:134px;--floor:color-mix(in srgb,var(--tint) 80%,#8a6a4a);flex-direction:column;justify-content:start;position:relative;min-width:0;padding:11px 6px 14px;gap:6px;
  background:linear-gradient(var(--tint) calc(var(--stage) - 32px),var(--floor) 0 var(--stage),var(--deep) 0 calc(var(--stage) + 4px),var(--white) 0)}
 .card b{margin-top:10px}
-.card:hover canvas.mini{animation:hop .45s var(--snap)}
+@media(prefers-reduced-motion:no-preference){.card:hover canvas.mini{animation:hop .45s var(--snap)}}
 @keyframes hop{40%{transform:translateY(-9px)}}
 .card canvas.mini{width:120px;height:120px}
 .card b{font-size:clamp(10px,1.17vw,15px)}

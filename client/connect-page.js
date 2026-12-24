@@ -13,15 +13,15 @@ export const SETUP={
  claude:{atOnce:false,next:'The next reply counts.',steps:[
   open('Claude Code'),
   {text:'Paste this line and press Enter.',paste:(game,key)=>'claude plugin install '+PLUGIN+' --marketplace '+FROM+' --config key='+key+' --config game='+game},
-  {text:'Start Claude Code again, also where it is already open, and send it a message.'}]},
+  {text:'Restart Claude Code everywhere it is open, then send it a message.'}]},
  codex:{atOnce:true,next:'Now do step 3. Codex counts nothing before that.',steps:[
   open('Codex'),
   {text:'Paste this line and press Enter.',paste:(game,key)=>'codex plugin marketplace add '+FROM+'; codex plugin add '+PLUGIN+'@'+PLUGIN+'; node "$HOME/.codex/.tmp/marketplaces/'+PLUGIN+'/plugin/bin/connect.js" '+game+' '+key},
-  {text:'Start Codex again, also where it is already open. Type <code>/hooks</code> and allow the two SwarmBrawl hooks.'}]},
+  {text:'Restart Codex everywhere it is open. Then type <code>/hooks</code> and allow the two SwarmBrawl hooks.'}]},
  antigravity:{atOnce:true,next:'The next reply counts.',steps:[
   open('Antigravity'),
   {text:'Paste this line and press Enter.',paste:(game,key)=>'agy plugin install https://github.com/'+FROM+'/tree/main/plugin; node "$HOME/.gemini/config/plugins/'+PLUGIN+'/bin/connect.js" '+game+' '+key},
-  {text:'Start Antigravity again, also where it is already open.'}]}
+  {text:'Restart Antigravity everywhere it is open.'}]}
 }
 export const WATCH=(game,key)=>'node plugin/bin/watch.js '+game+' '+key
 export const pasteOf=which=>which==='watch'?WATCH:SETUP[which].steps.find(s=>s.paste).paste
