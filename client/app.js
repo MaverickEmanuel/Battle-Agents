@@ -2,6 +2,7 @@ import {createPractice} from './practice.js'
 import {bindVolume,createMusic,cue,effect,quiet} from './audio/cues.js'
 import {attackSounds} from './audio/attack-sounds.js'
 import './art/minis.js'
+import {hangBackdrop} from './art/backdrop.js'
 import {agent} from '../shared/agents.js'
 import {isTeam} from '../shared/fight.js'
 import {createAgentsPage} from './agents-page.js'
@@ -29,6 +30,7 @@ const practiceMode=typeof OFFLINE_BUILD!=='undefined'&&OFFLINE_BUILD
 const $=s=>document.querySelector(s),scene=$('#arena-view .scene'),field=$('#arena-view canvas')
 const music=createMusic()
 bindVolume()
+hangBackdrop()
 let state,sound=store.get('mute')!=='1',musicStarted=false,lost=false,say=null
 draw(field)
 function play(...args){if(sound)effect(...args)}
