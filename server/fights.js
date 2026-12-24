@@ -1,9 +1,10 @@
 // Rooms, fights in progress and the clock. It is told who does what, and knows nothing about HTTP.
 import {randomBytes} from 'node:crypto'
-import {award,hasAgent,recordWin} from '../shared/achievements.js'
 import {isLegal,isTeam} from '../shared/fight.js'
 import {knockoutsBy,lockIn,movesOf,newMatch,randomPick,viewFor} from '../shared/match.js'
 import {chooseCpu,cpuTeam,isLevel} from '../shared/cpu.js'
+import {settle} from '../shared/rewards.js'
+import {hasAgent} from '../shared/unlocks.js'
 
 // Picks against another player have a time limit. It starts once both pages have shown the last round, or after SHOW
 // at the latest. LATE allows for a pick already on its way.
@@ -41,16 +42,18 @@ export function createFights({store,listed,here,tell}){
  const pointsFor=g=>g.solo?10:!listed&&g.ended&&g.log.length<SHORT?0:30
  function finish(g,w){
   g.winner=w
-  const winner=g.keys[w],loser=w===2?null:g.keys[1-w]
-  store.transaction(()=>{
-   if(winner&&pointsFor(g))store.update(winner,u=>{
-    u.score+=pointsFor(g);u.wins++;u.streak++
-    u.bestStreak=Math.max(u.bestStreak,u.streak)
-    recordWin(u,{solo:g.solo,difficulty:g.difficulty,foes:g.p[1-w].team.map(a=>a.id),knockouts:knockoutsBy(g,w)})
-    award(u)
+  const now=Date.now(),foes=g.keys.map((k,s)=>g.keys[1-s]?store.player(g.keys[1-s]).trophies:null)
+  g.results=store.transaction(()=>{
+   const results=g.keys.map((k,s)=>{
+    let result=null
+    if(k)store.update(k,u=>{
+     if(s===w)u.score+=pointsFor(g)
+     result=settle(u,{kind:g.kind,difficulty:g.difficulty,won:w===2?null:s===w,foe:foes[s],rounds:g.round,ended:g.ended,foes:g.p[1-s].team.map(a=>a.id),knockouts:knockoutsBy(g,s)},now)
+    })
+    return result
    })
-   if(loser)store.update(loser,u=>{u.streak=0})
    store.dropFight(g.code)
+   return results
   })
   fights.delete(g.code)
  }
@@ -87,11 +90,11 @@ export function createFights({store,listed,here,tell}){
   tell(audience(g.keys[0]),by)
  }
  function beginSolo(id,team,cpu,difficulty,by){
-  const g={...newMatch([team,cpuTeam(cpu,store.player(id).progress.cpuWins,team)]),code:newCode(),keys:[id,null],solo:true,difficulty}
+  const g={...newMatch([team,cpuTeam(cpu,store.player(id).progress.cpuWins,team)]),code:newCode(),kind:'practice',keys:[id,null],solo:true,difficulty}
   openRound(g)
   begin(g,by)
  }
- const beginRoom=(id,team,quick,by)=>begin({...newMatch([team]),code:newCode(),keys:[id],solo:false,quick,missed:[false,false]},by)
+ const beginRoom=(id,team,kind,by)=>begin({...newMatch([team]),code:newCode(),kind,keys:[id],solo:false,missed:[false,false]},by)
  function join(g,id,team,by){
   Object.assign(g,newMatch([g.p[0].team.map(a=>a.id),team]),{keys:[g.keys[0],id]})
   openRound(g)
@@ -110,10 +113,10 @@ export function createFights({store,listed,here,tell}){
   tell(others,by)
  }
  // Someone else who wants a fight now and has a page open. Private rooms are only for whoever has the code.
- const opponentFor=id=>[...fights.values()].find(g=>waiting(g)&&(g.quick||listed)&&g.keys[0]!==id&&here(g.keys[0]))
+ const opponentFor=id=>[...fights.values()].find(g=>waiting(g)&&(g.kind==='ranked'||listed)&&g.keys[0]!==id&&here(g.keys[0]))
  function back(id){
   const mine=active.get(id)
-  if(!mine?.quick||!waiting(mine))return
+  if(mine?.kind!=='ranked'||!waiting(mine))return
   const g=opponentFor(id)
   if(!g)return
   leave(id)
@@ -136,13 +139,13 @@ export function createFights({store,listed,here,tell}){
   },
   create(id,b,by){
    checkFree(id)
-   beginRoom(id,checkTeam(id,b.team),false,by)
+   beginRoom(id,checkTeam(id,b.team),'room',by)
   },
-  quick(id,b,by){
+  ranked(id,b,by){
    checkFree(id)
    const team=checkTeam(id,b.team),g=opponentFor(id)
    if(g)join(g,id,team,by)
-   else beginRoom(id,team,true,by)
+   else beginRoom(id,team,'ranked',by)
   },
   join(id,b,by){
    checkFree(id)
@@ -198,7 +201,7 @@ export function createFights({store,listed,here,tell}){
  // Everything one player may see of a fight. Never the other side's pick, and never anyone's key.
  function gameFor(g,i){
   const view=viewFor(g,i)
-  return {...view,code:g.code,solo:g.solo,quick:g.quick,difficulty:g.difficulty,ended:g.ended,points:pointsFor(g),
+  return {...view,code:g.code,kind:g.kind,solo:g.solo,difficulty:g.difficulty,ended:g.ended,result:g.results?.[i],points:pointsFor(g),
    p:view.p.map((p,s)=>{const k=g.keys[i?1-s:s],{name,title}=k?store.player(k):{name:'CPU',title:''};return {...p,name,title}})}
  }
  function view(id){

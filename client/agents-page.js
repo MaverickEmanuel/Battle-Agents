@@ -1,13 +1,12 @@
 // The Agents page: every fighter, owned or not, with a stage that plays its real attacks.
 import {agents,agent,FAMILIES,isAgent,STARTERS,TYPES} from '../shared/agents.js'
-import {unlockFor} from '../shared/achievements.js'
 import {damageOf,QUICK,SHIELD,smashOf} from '../shared/fight.js'
 import {createArena} from './art/arena.js'
 import {answerTurn,demoTurn} from './art/demo.js'
 import {draw} from './art/field.js'
 import {mini} from './art/minis.js'
 import {moveOf,ready} from './art/sheets.js'
-import {bar,progress,tag} from './ui.js'
+import {bar,tag,unlocking} from './ui.js'
 
 const SLOTS=['Quick','Power','Shield']
 const MODES=[['plain','On its own'],['shield','Into a shield']]
@@ -65,10 +64,10 @@ export function createAgentsPage(root,{has,sounds}){
  }
  function renderInfo(){
   if(!state)return
-  const {me,game}=state,x=agent(current),mine=has(me,x.id),goal=!mine&&unlockFor(x.id),p=goal&&progress(me,goal)
+  const {me,game}=state,x=agent(current),mine=has(me,x.id),p=!mine&&unlocking(me,x.id)
   const fighting=!!game
   write($('.dex-info'),'<div class="dex-name"><h2>'+x.name+'</h2>'+tag(x.id)+'<span class="lock '+(mine?'open':'')+'">'+(mine?'Unlocked':'Locked')+'</span></div>'
-   +(goal?'<div class="goal"><b>To unlock:</b> '+goal.rule+bar(p.part,p.text)+'<small>'+p.text+'</small></div>':'')
+   +(p?'<div class="goal"><b>To unlock:</b> '+p.rule+bar(p.part,p.text)+'<small>'+p.text+'</small></div>':'')
    +'<dl><dt>Element</dt><dd>'+x.type+'</dd><dt>Quick</dt><dd>'+damageOf(x.id,0)+' damage, or '+smashOf(x.id)+' into a shield</dd>'
    +'<dt>Power</dt><dd>'+damageOf(x.id,1)+' damage</dd><dt>Shield</dt><dd>Stops a power and hits back for '+damageOf(x.id,2)+'</dd></dl>'
    +'<div class="dex-go">'+(mine?'<button class="gold" data-do="use:'+x.id+'"'+(fighting?' disabled':'')+'>Add to my team</button>':'')
@@ -79,7 +78,7 @@ export function createAgentsPage(root,{has,sounds}){
   const {me}=state,list=agents.filter(x=>(!filters.family||x.family===filters.family)&&(!filters.type||x.type===filters.type)&&(!filters.owned||has(me,x.id)===(filters.owned==='yes')))
   $('.dex-count').textContent=agents.filter(x=>has(me,x.id)).length+' / '+agents.length+' unlocked'
   write($('#dex-grid'),list.map(x=>{
-   const mine=has(me,x.id),p=!mine&&progress(me,unlockFor(x.id))
+   const mine=has(me,x.id),p=!mine&&unlocking(me,x.id)
    return '<button data-do="agent:'+x.id+'" style="--tint:'+FAMILIES[x.family].tint+'" class="card'+(mine?'':' unowned')+(x.id===current?' selected':'')+'">'+mini(x.id)+'<b>'+x.name+'</b>'+tag(x.id)+'<small>'+x.type+'</small>'
     +(mine?'<span class="need">Unlocked</span>':bar(p.part,p.text)+'<span class="need">'+p.text+'</span>')+'</button>'
   }).join('')||'<p class="none">No agents match these filters.</p>')

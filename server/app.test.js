@@ -50,14 +50,14 @@ test('Wi-Fi: guest tracking, secret picks and a leaderboard that is saved', asyn
   const token = visitor.me.tracker
   for (const reports of [undefined,[],[report('claude',-1)],[report('other',1)],Array(21).fill(report('claude',1))]) await guest('track',{token,reports},400)
   await guest('track',{token,n:3},400)
-  assert.deepEqual((await guest('track',{token,reports:[report('claude',24e6)]})).earned,['claude-first'])
+  assert.deepEqual((await guest('track',{token,reports:[report('claude',9e5)]})).earned,['claude-first'])
   await guest('join',{code,team:mine},400)
-  assert.deepEqual((await guest('track',{token,reports:[report('claude',1e6,2)]})).earned,['claude-25m'])
+  assert.deepEqual((await guest('track',{token,reports:[report('claude',41e5,2)]})).earned,['claude-25m'])
   const {me,openRooms} = await guest('state')
-  assert.equal(me.count,3)
-  assert.equal(me.progress.tools.claude.tokens,25e6)
+  assert.equal(me.progress.tools.claude.prompts,3)
+  assert.equal(me.progress.tools.claude.tokens,5e6)
   assert.deepEqual(openRooms,[{code,host:'Host',title:''}])
-  assert.equal((await host('state')).me.count,0)
+  assert.equal((await host('state')).me.progress.tools.claude.prompts,0)
   await guest('name',{name:'Guest',title:'centurion'},400)
   assert.equal((await guest('name',{name:'Guest',title:'claude-25m'})).me.title,'claude-25m')
   let theirs = (await guest('join',{code,team:mine})).game
@@ -97,7 +97,7 @@ test('a batch that is sent again counts once, and older trackers keep working', 
   const guest = client(lan), token = (await guest('state')).me.tracker
   const [from,laptop,one,two] = ['a','b','c','d'].map(x => x.repeat(32))
   const send = (data,status) => guest('track',{token,reports:[report('claude',5)],...data},status)
-  const prompts = async () => (await guest('state')).me.count
+  const prompts = async () => (await guest('state')).me.progress.tools.claude.prompts
   // Asking about a batch counts nothing, needs a valid key, and isn't something older servers accept.
   assert.deepEqual(await send({from,batch:one,reports:undefined}),{earned:[]})
   await guest('track',{token:'nope',from,batch:one},400)
@@ -119,7 +119,7 @@ test('a batch that is sent again counts once, and older trackers keep working', 
   assert.equal(await prompts(),6)
   await send({from:'__proto__',batch:one})
   assert.equal(await prompts(),7)
-  assert.equal((await host('state')).me.count,0)
+  assert.equal((await host('state')).me.progress.tools.claude.prompts,0)
 })
 
 test('Wi-Fi: picks have 20 seconds, one miss plays a random move and a second in a row forfeits', async t => {
@@ -163,7 +163,7 @@ test('Wi-Fi: leaving mid-fight gives the other player the win', async t => {
   await guest('join',{code,team:TEAM})
   assert.equal((await guest('leave')).game,undefined)
   const {game,me} = await host('state')
-  assert.deepEqual([game.winner,game.ended,me.wins],[0,'left',1])
+  assert.deepEqual([game.winner,game.ended,me.wins,game.result.coins],[0,'left',0,0])
 })
 
 test('serves the game and the fighters\' art, and nothing else',async t=>{

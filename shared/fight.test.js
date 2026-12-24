@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {agents,FAMILIES,STARTERS,TYPES} from './agents.js'
-import {RULES,POWER,QUICK,SHIELD,isLegal,isTeam,newFight,options,outcome,resolve} from './fight.js'
+import {RULES,POWER,QUICK,SHIELD,damageOf,hpOf,isLegal,isTeam,newFight,options,outcome,powerOf,resolve,smashOf} from './fight.js'
 
 const pick=(agent,move)=>({agent,move})
 const play=(g,a,b,R=RULES)=>resolve(g,[a,b],R)
@@ -101,4 +101,18 @@ test('resolving leaves the old state alone, and someone can always fight',()=>{
   }
   assert(g.round<=RULES.maxRounds)
  }
+})
+test('a level adds HP and damage, to the attack, the smash and the hit back',()=>{
+ const R={...RULES,growth:.05}
+ assert.deepEqual([powerOf(1,R),powerOf(3,R),hpOf(1,R),hpOf(3,R),hpOf(10,R)],[1,1.1,100,110,145])
+ assert.deepEqual([0,1,2].map(m=>damageOf('barista',m,10,R)),[23,46,19])
+ assert.deepEqual([smashOf('barista',1,R),smashOf('barista',10,R)],[20,29])
+ const g=newFight(undefined,R,[[10,1,1],[1,1,3]])
+ assert.deepEqual(g.p.map(p=>p.team.map(a=>[a.level,a.hp])),[[[10,145],[1,100],[1,100]],[[1,100],[1,100],[3,110]]])
+ const {next,events}=play(g,pick(0,POWER),pick(2,QUICK),R)
+ assert.deepEqual(events.map(e=>e.dmg),[46,20])
+ assert.deepEqual([next.p[0].team[0].hp,next.p[1].team[2].hp],[125,64])
+ // The shield of a level 3 agent stops any power, and hits back with its own strength.
+ assert.deepEqual(play(g,pick(0,POWER),pick(2,SHIELD),R).events.map(e=>[e.dmg,e.counter.dmg]),[[0,13]])
+ assert.equal(play(g,pick(0,QUICK),pick(2,SHIELD),R).next.p[1].team[2].hp,81)
 })

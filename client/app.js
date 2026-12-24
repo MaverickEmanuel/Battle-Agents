@@ -5,7 +5,9 @@ import {attackSounds} from './audio/attack-sounds.js'
 const music=createMusic()
 bindVolume()
 import {agents,agent,FAMILIES,STARTERS} from '../shared/agents.js'
-import {achievements,elementsLeft,hasAgent,owned,TOOLS} from '../shared/achievements.js'
+import {achievements,elementsLeft} from '../shared/achievements.js'
+import {HARNESSES,TOOLS} from '../shared/harnesses.js'
+import {hasAgent,owned} from '../shared/unlocks.js'
 import {amount,bar,btn,icon,progress,tag,titleOf} from './ui.js'
 import {boardDialog,boardFailed,boardList,inviteDialog,joinDialog,loginEndedDialog,loginFailedDialog,nameDialog} from './dialogs.js'
 import {WORDS} from './words.js'
@@ -69,7 +71,7 @@ const foes=me=>cpuTeam(rivals,wins(me),team)
 const names=ids=>ids.map(id=>agent(id).name).join(', ').replace(/, ([^,]*)$/,' and $1')
 const fighting=g=>!!g&&g.p.length===2&&g.winner==null
 const duelling=g=>fighting(g)&&!g.solo
-const fresh=id=>({id,hp:RULES.hp,context:0,compacting:false,compacted:0})
+const fresh=id=>({id,level:1,hp:RULES.hp,context:0,compacting:false,compacted:0})
 // Tapping an agent adds it, or takes it out. With three already in, the one chosen first makes room.
 function toggle(id){
  const list=choosing==='mine'?team:rivals||[]
@@ -122,19 +124,19 @@ function render(){
   vfx.setMatchup(...front.map(id=>id&&agent(id).type))
   $('#teams').innerHTML=sides.map((ids,s)=>'<div class="side"><h2>'+(s?g?'…':'CPU':'You')+'</h2><div class="team">'+ids.map(id=>teamCard(fresh(id),false)).join('')+'</div></div>').join('')
  }
- $('#stage').innerHTML=done?'<div class=result>'+resultText(g,me)+'</div>':g&&!two?'<div class=vs>'+(g.quick?'Looking…':'Waiting…')+'</div>':two?'':'<div class=vs>VS</div>'
+ $('#stage').innerHTML=done?'<div class=result>'+resultText(g,me)+'</div>':g&&!two?'<div class=vs>'+(g.kind==='ranked'?'Looking…':'Waiting…')+'</div>':two?'':'<div class=vs>VS</div>'
  const openCount=state.openRooms?.length||0,short=need(team,''),cpuShort=rivals?need(rivals,' for the CPU'):''
  const start=(act,label,cls,missing)=>missing?'<button disabled>'+missing+'</button>':btn(act,label,cls)
  const hosted=mode==='online'||mode==='visitor',fightCpu=cls=>start('solo','Solo Battle',cls,short||cpuShort)
  let buttons=practiceMode?fightCpu('gold')+btn('details','Wi-Fi setup')
-  :(hosted?start('quick','Find a fight',mode==='online'?'gold':'',short):'')+fightCpu(mode==='online'?'':'gold')+(room?btn('joinroom','Join room '+room,'gold'):'')
+  :(hosted?start('ranked','Find a fight',mode==='online'?'gold':'',short):'')+fightCpu(mode==='online'?'':'gold')+(room?btn('joinroom','Join room '+room,'gold'):'')
    +start('create','Create Room','',short)+btn('join','Join Room'+(openCount?' ('+openCount+')':''))
    +(mode==='visitor'?'<small class=why>Log in to fight other players.</small>':'')
  if(g){
   const leave=btn('leave',done?'Back to arena':g.tutorial?'Skip tutorial':two?'Forfeit':'Cancel',done?'gold':'exit')
   if(done&&g.tutorial)buttons=(g.winner?btn('tutorial','Try again','gold'):fightCpu('gold'))+leave
   else if(done)buttons=(g.solo?btn('rematch',rivals?'Rematch':g.winner===0?'Next challengers':'Try again','gold'):'')+leave
-  else if(g.quick&&!two)buttons='<span class=invite>Looking for someone to fight…<br><small>Keep this page open. The fight starts as soon as someone is found.</small></span>'+leave
+  else if(g.kind==='ranked'&&!two)buttons='<span class=invite>Looking for someone to fight…<br><small>Keep this page open. The fight starts as soon as someone is found.</small></span>'+leave
   else if(!two)buttons='<span class=invite>'+say.room+' <b>'+g.code+'</b><br><code>'+invite(g)+'</code></span>'+btn('copy','Copy invite','gold')+leave
   else buttons=fight.controls()+leave
  }
@@ -180,14 +182,14 @@ function showNext(){
 function renderProgress(){
  const {me}=state,items=achievements.map(a=>({a,...progress(me,a)}))
  const tile=({a,done,part,text})=>'<div class="tile'+(done?' done':'')+'">'+(a.agent?mini(a.agent,{asleep:!done}):'')+'<div><b>'+a.name+'</b><p>'+a.rule+'</p>'+(a.agent?'<p class="reward">Unlocks '+agent(a.agent).name+'</p>':'')
-  +(a.id.endsWith('gauntlet')&&!done?'<p class="left">Still to beat: '+(elementsLeft(me.progress.gauntlet[a.family]).join(', ')||'none, send one prompt')+'</p>':'')+bar(part,text)+'<small>'+(done?'Earned ✓':text)+'</small></div></div>'
+  +(a.id.endsWith('gauntlet')&&!done?'<p class="left">Still to beat: '+elementsLeft(me.progress.gauntlet[a.family]).join(', ')+'</p>':'')+bar(part,text)+'<small>'+(done?'Earned ✓':text)+'</small></div></div>'
  const group=(name,list)=>'<h2>'+name+' <span>'+list.filter(x=>x.done).length+' / '+list.length+'</span></h2><div class="tiles">'+list.map(tile).join('')+'</div>'
  const next=items.filter(x=>!x.done).sort((x,y)=>y.part-x.part).slice(0,3)
  const html='<div class="row title"><h1>Progress</h1><span class="pill">'+items.filter(x=>x.done).length+' / '+items.length+' achievements</span><span class="pill">'+me.count+' prompts</span></div>'
   +(inPage?say.progress()
-  :'<div class="tools">'+TOOLS.map(t=>{const x=me.progress.tools[t];return '<div class="tool" style="--tint:'+FAMILIES[t].tint+'"><b>'+FAMILIES[t].tool+'</b><strong>'+amount(x.tokens,'tokens')+' tokens</strong><small>'+x.prompts+' prompts · '+x.days.length+(x.days.length===1?' day':' days')+' used</small></div>'}).join('')+'</div>')
+  :'<div class="tools">'+TOOLS.map(t=>{const x=me.progress.tools[t];return '<div class="tool" style="--tint:'+FAMILIES[HARNESSES[t].family].tint+'"><b>'+HARNESSES[t].name+'</b><strong>'+amount(x.tokens,'tokens')+' tokens</strong><small>'+x.prompts+' prompts · '+x.days.length+(x.days.length===1?' day':' days')+' used</small></div>'}).join('')+'</div>')
   +(next.length&&!inPage?group('Next up',next):'')
-  +TOOLS.map(t=>group(FAMILIES[t].name,items.filter(x=>x.a.family===t))).join('')
+  +Object.entries(FAMILIES).map(([f,{name}])=>group(name,items.filter(x=>x.a.family===f))).join('')
   +[['tokens','All tools'],['habits','Habits'],['battles','Battles']].map(([k,n])=>group(n,items.filter(x=>x.a.track===k))).join('')
   +(inPage?'':say.progress(state,location.origin))
  const page=$('#progress')
@@ -332,7 +334,7 @@ function send(move){
  if(pick)call('pick',{...pick,round:g.round,code:g.code})
 }
 // Buttons that commit to something. The rest just tap.
-const CONFIRMS=/^(solo|tutorial|rematch|quick|create|connect|save|joinroom|login|(quickjoin|move|agentin):.*)$/
+const CONFIRMS=/^(solo|tutorial|rematch|ranked|create|connect|save|joinroom|login|(quickjoin|move|agentin):.*)$/
 document.addEventListener('click',e=>{
  const el=e.target.closest('button,a[href^="#"]'),k=el?.dataset.do||(el?.href?'link':'')
  if(!state||!k||occupied()&&/^(move|agentin|change|keep)/.test(k))return
@@ -342,7 +344,7 @@ document.addEventListener('click',e=>{
  musicStarted=true
  if(k==='sound'){sound=!sound;store.set('mute',sound?'0':'1');quiet();render()}
  play(k==='leave'?'back':CONFIRMS.test(k)?'confirm':'tap')
- if(k==='login'||mode==='visitor'&&/^(quick|create|join|joinroom)$/.test(k))return location.assign(loginUrl())
+ if(k==='login'||mode==='visitor'&&/^(ranked|create|join|joinroom)$/.test(k))return location.assign(loginUrl())
  if(k==='copy'){
  const fallback=()=>modal(say.share,'<p>Send this link to your opponent.</p><input readonly value="'+invite(g)+'">')
  if(navigator.clipboard)navigator.clipboard.writeText(invite(g)).then(()=>toast('Invite copied'),fallback)
@@ -392,7 +394,7 @@ document.addEventListener('click',e=>{
  if(k==='solo')solo()
  if(k==='tutorial')call('tutorial')
  if(k==='rematch')call('rematch',soloPayload())
- if(k==='quick')call('quick',{team})
+ if(k==='ranked')call('ranked',{team})
  if(k==='create')call('create',{team})
  if(k==='leave')leave(g)
  if(k.startsWith('move:'))send(+k.slice(5))

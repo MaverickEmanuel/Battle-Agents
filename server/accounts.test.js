@@ -121,8 +121,8 @@ test('names from GitHub are cut to fit, and no two accounts share one', async t 
 
 test('without an account you can look at the leaderboard, and nothing you do is kept', async t => {
   const game = await online(t), ada = await game.player('ada'), visitor = game.browser()
-  await ada('quick', {team:TEAM})
-  for (const act of ['solo','quick','create','join','pick','leave','name','tutored','logout','nonsense']) assert.deepEqual(await visitor(act, {team:TEAM}, 401), {error:'Log in to do that'})
+  await ada('ranked', {team:TEAM})
+  for (const act of ['solo','ranked','create','join','pick','leave','name','tutored','logout','nonsense']) assert.deepEqual(await visitor(act, {team:TEAM}, 401), {error:'Log in to do that'})
   assert.deepEqual(await visitor('board'), {board:[],rank:null})
   assert.equal((await visitor.visit('/events?tab=one')).status, 401)
   assert.equal(visitor.jar.size, 0)

@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import {mkdtempSync,readdirSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {loadSave,writeSave} from './save.js'
-import {hasAgent,owned} from '../shared/achievements.js'
+import {loadSave} from './save.js'
+import {hasAgent,owned} from '../shared/unlocks.js'
 import {STARTERS} from '../shared/agents.js'
 
 const A='a'.repeat(32),B='b'.repeat(32),C='c'.repeat(32),KEY='1'.repeat(32)
@@ -23,7 +23,7 @@ test('an old save keeps the player and drops the old fighters',t=>{
   const s=box(t,old),db=s.load(),u=db.users[A]
   assert.equal(db.host,A)
   assert.deepEqual([u.name,u.score,u.wins,u.count,u.streak,u.bestStreak,u.tracker],['Maker',420,31,512,3,9,KEY])
-  assert(!('unlocked' in u)&&!('recentCatches' in u))
+  assert.deepEqual([u.unlocked,'recentCatches' in u],[{},false])
   assert.deepEqual(owned(u).sort(),[...STARTERS].sort())
   assert(!hasAgent(u,0)&&!hasAgent(u,7))
   assert.equal(db.users[B].name,'Friend')
@@ -32,15 +32,12 @@ test('an old save keeps the player and drops the old fighters',t=>{
   assert.deepEqual(s.files(),['save.json'])
 })
 
-test('an upgraded save keeps its new progress when it is loaded again',t=>{
-  const s=box(t,old),db=s.load()
-  db.users[A].earned['claude-25m']=99
-  db.users[A].progress.tools.claude.tokens=3e7
-  db.trackedAt=1234
-  writeSave(s.file,db)
-  const again=s.load()
-  assert.deepEqual(again,db)
-  assert(hasAgent(again.users[A],'headphones'))
+test('agents that a badge used to unlock stay unlocked',t=>{
+  const earned={'claude-25m':1,'claude-days':2,'claude-100m':3,'claude-gauntlet':4,'claude-300m':5,'codex-days':6,'antigravity-first':7}
+  const u=box(t,{version:2,host:A,users:{[A]:{name:'Maker',tracker:KEY,earned}}}).load().users[A]
+  assert.deepEqual(u.unlocked,{headphones:1,detective:2,hardhat:3,rocket:4,scholar:5,nightshift:6})
+  assert.equal(owned(u).length,9)
+  assert.deepEqual(u.earned,earned)
 })
 
 test('an empty save and a partly filled one both give a playable game',t=>{
@@ -60,8 +57,8 @@ test('a damaged version 2 profile is repaired without losing the rest',t=>{
   assert.equal(db.trackedAt,undefined)
   assert.deepEqual(u.earned,{'claude-25m':7})
   assert.equal(u.title,'')
-  assert.deepEqual(u.progress.tools.claude,{tokens:9,prompts:0,days:['2026-12-01']})
-  assert.deepEqual(u.progress.tools.codex,{tokens:0,prompts:0,days:[]})
+  assert.deepEqual(u.progress.tools.claude,{tokens:9,prompts:0,counted:0,days:['2026-12-01'],recent:{}})
+  assert.deepEqual(u.progress.tools.codex,{tokens:0,prompts:0,counted:0,days:[],recent:{}})
   assert.deepEqual(u.progress.cleared,{spar:[],rival:['Ship'],boss:[]})
   assert.deepEqual(s.files(),['save.json'])
 })
@@ -90,7 +87,4 @@ test('having seen the tutorial is remembered, and saves from before it start as 
   const db=s.load()
   assert.deepEqual([A,B,C].map(k=>db.users[k].tutored),[false,true,false])
   assert.deepEqual([db.users[A].score,db.users[A].wins],[5,2])
-  db.users[A].tutored=true
-  writeSave(s.file,db)
-  assert.equal(s.load().users[A].tutored,true)
 })

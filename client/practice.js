@@ -1,14 +1,14 @@
 // Solo fights inside the browser: the offline build, the tutorial, and an online game before logging in.
 // Answers the same calls as play() in server/app.js.
-import {newProgress} from '../shared/achievements.js'
 import {STARTERS} from '../shared/agents.js'
 import {chooseCpu,cpuTeam,isLevel} from '../shared/cpu.js'
 import {isTeam} from '../shared/fight.js'
 import {lockIn,movesOf,newMatch,viewFor} from '../shared/match.js'
+import {newPlayer} from '../shared/player.js'
 
 // cpu(match, level) returns the CPU's next pick. The tutorial passes its own, and sets up its match.
 export function createPractice({cpu=(g,level)=>chooseCpu(g,1,movesOf(g,0),{level}),setUp,foe='CPU'}={}){
- const me={name:'Player',score:0,count:0,wins:0,streak:0,bestStreak:0,title:'',earned:{},progress:newProgress()}
+ const me={...newPlayer(),name:'Player',score:0,count:0}
  let g=null,seq=0
  return function practice(b){
   if(b.act==='name'){

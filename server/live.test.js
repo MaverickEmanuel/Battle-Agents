@@ -86,14 +86,14 @@ test('a stream needs a known player, and each has at most four', async t => {
 
 test('Find a fight pairs two players who both have the game open', async t => {
   const {host,guest,theirs} = await players(t)
-  const waiting = (await host('quick', {team:TEAM,tab:'one'})).game
-  assert.deepEqual([waiting.p.length,waiting.quick], [1,true])
-  await host('quick', {team:TEAM}, 400)
+  const waiting = (await host('ranked', {team:TEAM,tab:'one'})).game
+  assert.deepEqual([waiting.p.length,waiting.kind], [1,'ranked'])
+  await host('ranked', {team:TEAM}, 400)
   await host.listen('three')
   assert.equal((await host('state')).game.p.length, 1)
-  await guest('quick', {team:['barista']}, 400)
+  await guest('ranked', {team:['barista']}, 400)
   theirs.news()
-  const {game} = await guest('quick', {team:['tracer','barista','astronomer'],tab:'one'})
+  const {game} = await guest('ranked', {team:['tracer','barista','astronomer'],tab:'one'})
   assert.deepEqual([game.code,game.p.length,game.p[0].team[0].id], [waiting.code,2,'tracer'])
   assert.equal(theirs.news(), 0)
   assert.equal((await host('state')).game.p[1].team[0].id, 'tracer')
@@ -103,22 +103,22 @@ test('Find a fight takes whoever has waited longest', async t => {
   const {host,guest,client} = await players(t)
   const {code} = (await host('create', {team:TEAM})).game
   await guest('create', {team:TEAM})
-  assert.equal((await client(other)('quick', {team:TEAM})).game.code, code)
+  assert.equal((await client(other)('ranked', {team:TEAM})).game.code, code)
 })
 
 test('Find a fight never picks someone whose page is gone, and tries again when they come back', async t => {
   const {host,guest,client,mine,mine2} = await players(t)
-  const first = (await host('quick', {team:TEAM})).game
+  const first = (await host('ranked', {team:TEAM})).game
   mine.close()
   mine2.close()
-  const second = (await guest('quick', {team:TEAM})).game
+  const second = (await guest('ranked', {team:TEAM})).game
   assert.notEqual(second.code, first.code)
   assert.equal(second.p.length, 1)
   await host.listen('one')
   const {game} = await host('state')
   assert.deepEqual([game.code,game.p.length], [second.code,2])
   assert.equal((await guest('state')).game.p.length, 2)
-  assert.equal((await client(other)('quick', {team:TEAM})).game.p.length, 1)
+  assert.equal((await client(other)('ranked', {team:TEAM})).game.p.length, 1)
 })
 
 test('a stream only ever says that something changed', async t => {

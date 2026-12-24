@@ -1,5 +1,6 @@
 // The landing page: a silent battle on a loop, and the three families.
 import {agents,FAMILIES} from '../shared/agents.js'
+import {HARNESSES} from '../shared/harnesses.js'
 import {createArena} from './art/arena.js'
 import {demoTurn} from './art/demo.js'
 import {draw} from './art/field.js'
@@ -12,7 +13,7 @@ export function createLanding(root){
  const arena=createArena(scene,field),calm=matchMedia('(prefers-reduced-motion: reduce)')
  let run=0,at=0
  arena.set(PAIRS[0],[false,false])
- root.querySelector('.families').innerHTML=Object.entries(FAMILIES).map(([k,f])=>'<div class="crew" style="--tint:'+f.tint+'"><h3>'+f.name+'</h3><p>Earned by using '+f.tool+'</p><div>'
+ root.querySelector('.families').innerHTML=Object.entries(FAMILIES).map(([k,f])=>'<div class="crew" style="--tint:'+f.tint+'"><h3>'+f.name+'</h3><p>Earned by using '+HARNESSES[f.harness].name+'</p><div>'
   +agents.filter(a=>a.family===k).map(a=>'<a href="#agents/'+a.id+'" title="'+a.name+'" aria-label="'+a.name+'">'+mini(a.id)+'</a>').join('')+'</div></div>').join('')
  const wait=ms=>new Promise(done=>setTimeout(done,ms))
  async function battle(){

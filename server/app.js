@@ -1,7 +1,8 @@
 // The game over HTTP: pages and art, who is asking, and what they get back. It opens no port: server.js does that.
 import fs from 'node:fs'
 import {extname,join,resolve} from 'node:path'
-import {award,recordReport,validReport} from '../shared/achievements.js'
+import {validReport} from '../shared/harnesses.js'
+import {recordReport} from '../shared/rewards.js'
 import {createAccounts} from './accounts.js'
 import {check,createFights} from './fights.js'
 import {createLimiter,networkOf} from './limits.js'
@@ -31,8 +32,6 @@ function load(file){
  if(files.get(file)?.tag!==tag)files.set(file,{tag,body:fs.readFileSync(file)})
  return files.get(file)
 }
-// Trackers catch up after a long break, but not on days nobody can have worked. Each day is kept, so that caps the list.
-const isRecent=(day,now=Date.now())=>day<=new Date(now+864e5).toISOString().slice(0,10)&&day>=new Date(now-366*864e5).toISOString().slice(0,10)
 async function readBody(req){
  let body=''
  for await(const c of req){body+=c;check(body.length<4096,'Too large')}
@@ -130,8 +129,7 @@ export function createApp({save,url,github,ipHeader,log=console}){
   check(Array.isArray(b.reports)&&b.reports.length&&b.reports.length<=20&&b.reports.every(validReport),'Update SwarmBrawl on this computer, then start the tracker again')
   let earned
   store.update(key,u=>{
-   b.reports.filter(r=>isRecent(r.day)).forEach(r=>recordReport(u,r))
-   earned=award(u).map(a=>a.id)
+   earned=b.reports.flatMap(r=>recordReport(u,r,Date.now())?.badges??[])
    if(named)u.batches=Object.fromEntries([...Object.entries(u.batches).filter(([k])=>k!==b.from),[b.from,b.batch]].slice(-20))
   })
   live.nudge([key])
@@ -203,10 +201,7 @@ export function createApp({save,url,github,ipHeader,log=console}){
  }
  function credit(reports,at){
   store.transaction(()=>{
-   store.update(store.host,u=>{
-    reports.forEach(r=>recordReport(u,r))
-    award(u)
-   })
+   store.update(store.host,u=>{reports.forEach(r=>recordReport(u,r,Date.now()))})
    store.setMeta('trackedAt',at)
   })
   live.nudge([store.host])

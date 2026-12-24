@@ -263,9 +263,9 @@ test('two pages finish a fight on what their streams tell them',async t=>{
   return {live,over,get asked(){return asked},leave(){live.rest()}}
  }
  const a=sit(ada,'a',0,25),b=sit(bob,'b',2,5)
- await Promise.all([a.live.call('quick',{team:TEAM}),b.live.call()])
+ await Promise.all([a.live.call('ranked',{team:TEAM}),b.live.call()])
  await new Promise(done=>setTimeout(done,100))
- b.live.call('quick',{team:TEAM})
+ b.live.call('ranked',{team:TEAM})
  const ends=await Promise.race([Promise.all([a.over,b.over]),new Promise((_,fail)=>setTimeout(fail,4000,Error('the fight froze')).unref())])
  while(a.live.busy||b.live.busy)await settle()
  a.leave();b.leave()

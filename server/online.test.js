@@ -16,7 +16,7 @@ test('two accounts finish a fight by room code, told by their streams when to lo
   }
   const {code} = (await see(ada, 'create', {team:TEAM,tab:'a'})).game
   assert.deepEqual((await see(bob, 'state')).openRooms, [])
-  assert.notEqual((await see(bob, 'quick', {team:TEAM,tab:'b'})).game.code, code)
+  assert.notEqual((await see(bob, 'ranked', {team:TEAM,tab:'b'})).game.code, code)
   await see(bob, 'leave', {tab:'b'})
   let theirs = (await see(bob, 'join', {code,team:TEAM,tab:'b'})).game, mine
   await adas.told()
@@ -49,11 +49,11 @@ test('two accounts finish a fight by room code, told by their streams when to lo
 test('Find a fight pairs strangers, and skips someone whose page is gone', async t => {
   const game = await online(t), [ada,bob,cy] = await Promise.all(['ada','bob','cy'].map(game.player))
   const adas = await ada.listen('a'), bobs = await bob.listen('b')
-  const {code} = (await ada('quick', {team:TEAM,tab:'a'})).game
+  const {code} = (await ada('ranked', {team:TEAM,tab:'a'})).game
   await adas.close()
-  const {game:second} = await bob('quick', {team:TEAM,tab:'b'})
+  const {game:second} = await bob('ranked', {team:TEAM,tab:'b'})
   assert.notEqual(second.code, code)
-  const {game:fight} = await cy('quick', {team:TEAM})
+  const {game:fight} = await cy('ranked', {team:TEAM})
   assert.deepEqual([fight.code,fight.p.map(p => p.name)], [second.code,['cy','bob']])
   await bobs.told()
   assert.deepEqual((await bob('state')).game.p.map(p => p.name), ['bob','cy'])
@@ -96,9 +96,9 @@ test('only the game\'s own pages may ask, and its cookies stay on https', async 
 test('a tracker counts for its account, whichever computer it runs on', async t => {
   const game = await online(t), ada = await game.player('ada'), page = await ada.listen('a')
   const {me} = await ada('state'), tracker = game.browser()
-  assert.deepEqual(await tracker('track', {token:me.tracker,reports:[report('claude',25e6)]}), {earned:['claude-first','claude-25m']})
+  assert.deepEqual(await tracker('track', {token:me.tracker,reports:[report('claude',5e6)]}), {earned:['claude-first','claude-25m']})
   await page.told()
-  assert.equal((await ada('state')).me.count, 1)
+  assert.equal((await ada('state')).me.progress.tools.claude.prompts, 1)
   for (const token of ['0'.repeat(32),{},undefined]) await tracker('track', {token,reports:[report('claude',5)]}, 400)
   await page.close()
 })
@@ -158,7 +158,7 @@ test('days nobody can have worked are not counted', async t => {
   const game = await online(t), ada = await game.player('ada'), {me} = await ada('state'), tracker = game.browser()
   const on = day => ({...report('claude', 1000),day})
   await tracker('track', {token:me.tracker,reports:[on('0001-01-01'),on('9999-12-31'),on('2020-05-05')]})
-  assert.deepEqual((await ada('state')).me.progress.tools.claude, {tokens:0,prompts:0,days:[]})
+  assert.deepEqual((await ada('state')).me.progress.tools.claude, {tokens:0,prompts:0,counted:0,days:[],recent:{}})
   await tracker('track', {token:me.tracker,reports:[report('claude', 1000),on('2020-05-05')]})
   const {tokens,days} = (await ada('state')).me.progress.tools.claude
   assert.deepEqual([tokens,days.length], [1000,1])

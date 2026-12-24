@@ -11,7 +11,7 @@ import {openStore} from './store.js'
 const A='a'.repeat(32),B='b'.repeat(32),C='c'.repeat(32),KEY='1'.repeat(32)
 const v2={version:2,host:A,trackedAt:1234,users:{
   [A]:{name:'Maker',score:420,wins:31,count:512,tracker:KEY,streak:3,bestStreak:9,tutored:true,title:'claude-25m',earned:{'claude-25m':7},batches:{[B]:C},
-    progress:{tools:{claude:{tokens:3e7,prompts:500,days:['2026-12-01']}},cpuWins:30,lanWins:1}},
+    progress:{tools:{claude:{tokens:3e7,prompts:500,counted:0,days:['2026-12-01'],recent:{}}},cpuWins:30,lanWins:1}},
   [B]:{name:'Friend',score:30,wins:1,count:4,tracker:'2'.repeat(32)}
 }}
 const v1={host:A,users:{[A]:{name:'Maker',score:420,wins:31,count:512,tracker:KEY,streak:3,bestStreak:9,unlocked:[0,1,7]}}}
@@ -36,7 +36,7 @@ test('the first start copies everything from save.json, and later ones never do 
   const u=db.player(A)
   assert.deepEqual([u.name,u.title,u.score,u.wins,u.count,u.tracker,u.streak,u.bestStreak,u.tutored],['Maker','claude-25m',420,31,512,KEY,3,9,true])
   assert.deepEqual([u.earned,u.batches],[{'claude-25m':7},{[B]:C}])
-  assert.deepEqual(u.progress.tools.claude,{tokens:3e7,prompts:500,days:['2026-12-01']})
+  assert.deepEqual(u.progress.tools.claude,{tokens:3e7,prompts:500,counted:0,days:['2026-12-01'],recent:{}})
   assert.deepEqual([u.progress.cpuWins,u.progress.lanWins],[30,1])
   assert.equal(db.player(B).name,'Friend')
   assert.equal(db.byTracker('2'.repeat(32)),B)
@@ -55,7 +55,7 @@ test('a version 1 save is upgraded on the way in, and the file itself is left al
   const s=box(t,v1),u=s.open().player(A)
   assert.deepEqual([u.name,u.score,u.wins,u.count,u.bestStreak,u.tracker],['Maker',420,31,512,9,KEY])
   assert.deepEqual(u.earned,{})
-  assert(!('unlocked' in u))
+  assert.deepEqual(u.unlocked,{})
   assert.equal(readFileSync(s.old,'utf8'),JSON.stringify(v1))
 })
 

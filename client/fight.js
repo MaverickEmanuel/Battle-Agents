@@ -1,14 +1,14 @@
 // The fight screen: both teams' bars, choosing a move or another agent, the reveal, and playing each round.
 // app.js owns the server calls. Here, side 0 is always the player. Nothing in this file decides a result.
 import {agent} from '../shared/agents.js'
-import {alive,damageOf,fillOf,MOVES,options,POWER,QUICK,ready,RULES,SHIELD,smashOf,wearOf} from '../shared/fight.js'
+import {alive,damageOf,fillOf,hpOf,MOVES,options,POWER,QUICK,ready,RULES,SHIELD,smashOf,wearOf} from '../shared/fight.js'
 import {mini} from './art/minis.js'
 
-const HP=RULES.hp,BLOCKS=RULES.blocks,LOW=HP/4
+const BLOCKS=RULES.blocks,LOW=.25
 const name=id=>agent(id).name
 const blocks=a=>'<span class="ctx" role="img" aria-label="Context '+a.context+' of '+BLOCKS+'">'+
  Array.from({length:BLOCKS},(_,i)=>'<i class="'+(a.compacting||i<a.context?'full':'')+'"></i>').join('')+'</span>'
-const hpBar=a=>'<span class="bar" role="img" aria-label="'+a.hp+' of '+HP+' HP"><i style="width:'+a.hp/HP*100+'%"></i></span>'
+const hpBar=a=>'<span class="bar" role="img" aria-label="'+a.hp+' of '+hpOf(a.level)+' HP"><i style="width:'+a.hp/hpOf(a.level)*100+'%"></i></span>'
 const looks=(a,on)=>'fighter'+(!a.hp?' down':a.compacting?' compacting':'')+(on?' on':'')
 const extra=a=>Math.round((wearOf(a)-1)*100)
 // A small card, always on screen: portrait, name, HP, context, and the extra damage it takes.
@@ -22,9 +22,9 @@ function choice(a,i,on){
 }
 // The cost is drawn as the blocks a move fills. A move that fills the last one says so.
 function moveButton(a,m,{off,alone}){
- const fill=fillOf(m),full=a&&a.context+fill>=BLOCKS&&!alone,hit=a?damageOf(a.id,m):0
+ const fill=fillOf(m),full=a&&a.context+fill>=BLOCKS&&!alone,hit=a?damageOf(a.id,m,a.level):0
  const cost=full?'<span class="cost full">Compacts</span>':'<span class="cost" role="img" aria-label="Fills '+fill+' context">'+'<i></i>'.repeat(fill)+'</span>'
- const note=m===QUICK?'Smashes Shield'+(a?' for '+smashOf(a.id):''):m===POWER?'Hits hardest, stopped by Shield':'Stops Power'+(a?', hits back '+hit:'')+', loses to Quick'
+ const note=m===QUICK?'Smashes Shield'+(a?' for '+smashOf(a.id,a.level):''):m===POWER?'Hits hardest, stopped by Shield':'Stops Power'+(a?', hits back '+hit:'')+', loses to Quick'
  return '<button class="pick'+(m===POWER?' gold':'')+'" data-do="move:'+m+'"'+(off?' disabled':'')+'><span class="line"><kbd>'+'QWE'[m]+'</kbd> '+(a?agent(a.id).moves[m].name:MOVES[m])+(a&&m!==SHIELD?' '+hit:'')+cost+'</span><small><b>'+MOVES[m]+'.</b> '+note+'</small></button>'
 }
 export function describe({picks,events}){
@@ -138,10 +138,10 @@ export function createFight(root,{arena,vfx,play,sounds}){
    if(!ok())return
    say(describe(r))
    const hurt=(s,n)=>{
-    const a=team(s)[r.active[s]],was=a.hp
+    const a=team(s)[r.active[s]],was=a.hp,low=hpOf(a.level)*LOW
     a.hp=Math.max(0,was-n)
     if(was&&!a.hp)play('ko',{delay:.14})
-    else if(!s&&was>LOW&&a.hp<=LOW)play('low',{delay:.42})
+    else if(!s&&was>low&&a.hp<=low)play('low',{delay:.42})
     teams()
    }
    // If both attack and someone is knocked out, that hit plays first, and the fallen agent makes a last stand.

@@ -57,10 +57,10 @@ test('cancelling just as someone joins does not give up the fight', async t => {
 test('a finished fight pays once, and is not brought back', async t => {
   const {host,guest,restart,saved} = await duel(t)
   await guest('leave')
-  assert.deepEqual(points(saved), {Host:[30,1,1],Guest:[0,0,0]})
+  assert.deepEqual(points(saved), {Host:[30,0,0],Guest:[0,0,0]})
   restart()
   assert.equal((await host('state')).game, undefined)
-  assert.deepEqual(points(saved), {Host:[30,1,1],Guest:[0,0,0]})
+  assert.deepEqual(points(saved), {Host:[30,0,0],Guest:[0,0,0]})
 })
 
 test('a fight nobody watches still ends', async t => {
@@ -70,11 +70,11 @@ test('a fight nobody watches still ends', async t => {
   assert.deepEqual(points(saved), {Host:[0,0,0],Guest:[0,0,0]})
   tick(2000)
   tick(37000)
-  assert.deepEqual(points(saved), {Host:[30,1,1],Guest:[0,0,0]})
+  assert.deepEqual(points(saved), {Host:[30,0,0],Guest:[0,0,0]})
   const end = (await guest('state')).game
   assert.deepEqual([end.winner,end.ended,end.round], [1,'time',1])
   tick(HOUR / 2)
-  assert.deepEqual(points(saved), {Host:[30,1,1],Guest:[0,0,0]})
+  assert.deepEqual(points(saved), {Host:[30,0,0],Guest:[0,0,0]})
   assert.equal((await host('state')).game.winner, 0)
 })
 

@@ -86,11 +86,11 @@ test('the host\'s own work counts, also what was done while the game was closed'
   const prompt = () => appendFileSync(join(claude, 'history.jsonl'), JSON.stringify({display:'secret',timestamp:Date.now(),sessionId:'s' + sent++}) + '\n')
   const counted = async (game, n) => {
     let me
-    for (let i = 0; i < 100 && me?.count !== n; i++) {
+    for (let i = 0; i < 100 && me?.progress.tools.claude.prompts !== n; i++) {
       await wait(50)
       me = (await ask(game, {act:'state'})).me
     }
-    assert.deepEqual([me.count,me.progress.tools.claude.prompts,Object.keys(me.earned)], [n,n,['claude-first']])
+    assert.deepEqual([me.progress.tools.claude.prompts,Object.keys(me.earned)], [n,['claude-first']])
   }
   mkdirSync(claude)
   prompt()
