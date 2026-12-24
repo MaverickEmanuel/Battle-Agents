@@ -72,21 +72,28 @@
       <sub><strong>Agents.</strong> What each one can do, what it needs to unlock, and what the next level adds.</sub>
     </td>
     <td width="50%" align="center">
-      <img src="assets/screenshot-leagues.png" alt="The six leagues with their rewards, and the leaderboard" width="100%" />
+      <img src="assets/screenshot-leagues.png" alt="The six leagues, each with its own arena and rewards" width="100%" />
       <br />
-      <sub><strong>Leagues.</strong> What each league pays and opens, and who leads the world or your country.</sub>
+      <sub><strong>Leagues.</strong> Each has its own arena, pays more than the last, and opens new agents.</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <img src="assets/screenshot-progress.png" alt="The Progress page with counted tokens, connected computers and next goals" width="100%" />
+      <img src="assets/screenshot-leaderboard.png" alt="The Leaderboard page with the best three on a podium" width="100%" />
       <br />
-      <sub><strong>Progress.</strong> What your coding tools have counted, and what comes next.</sub>
+      <sub><strong>Leaderboard.</strong> The best three on a podium, for the world and for each country.</sub>
     </td>
     <td width="50%" align="center">
-      <img src="assets/screenshot-landing.png" alt="The landing page with two agents behind the Play button" width="100%" />
+      <img src="assets/screenshot-guide.png" alt="The How to play page with four steps and a stage to try moves" width="100%" />
       <br />
-      <sub><strong>Landing page.</strong> A live battle and one big Play button.</sub>
+      <sub><strong>How to play.</strong> The rules in pictures, and a stage where you can try every pair of moves.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">
+      <img src="assets/screenshot-progress.png" alt="The Progress page with counted tokens, connected computers and next goals" width="50%" />
+      <br />
+      <sub><strong>Progress.</strong> What your coding tools have counted, and what comes next.</sub>
     </td>
   </tr>
 </table>
