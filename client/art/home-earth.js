@@ -23,7 +23,7 @@ export function createEarth(root){
   // The cable goes down between the steps, along the edge of the page, and into the gold.
   const roomy=road.x>20,edge=roomy?Math.round(road.x-14):2,drop=edge+(roomy?30:0),down=Math.round(W/2),last=steps.at(-1),turn=Math.round((last.y+last.h+road.y)/2-6),bend=8
   const team=box($('.starters')),go=box($('.vault-go'))
-  digs.push({kind:'vault',seed:70,keep:drop,round:26,open:60,...vault,h:vault.h+30,floor:team.y+team.h*.985,mid:go.y+go.h/2})
+  digs.push({kind:'vault',seed:70,keep:drop,round:26,open:60,...vault,h:vault.h+30,floor:team.y+team.h*.985,go})
   const path=[[down,LIP+4],[down,turn-bend],[down-bend,turn],[edge+bend,turn],[edge,turn+bend],[edge,Math.round(vault.y-10)],[drop,Math.round(vault.y+20)],[drop,Math.round(vault.y+vault.h*.6)]]
   const along=path.slice(1).map(([x,y],i)=>{const [a,b]=path[i];return {x:Math.min(a,x)-4,y:Math.min(b,y)-4,w:Math.abs(a-x)+8,h:Math.abs(b-y)+8}})
   return {W,H,digs,path,stone:road.y-26,deep:caves.at(-1).y+caves.at(-1).h+14,quiet:[...$$('.bare,.safe,.steps li').map(box),...along]}
@@ -54,8 +54,8 @@ export function createEarth(root){
    return run
   })
  }
- // At once for the first picture. After that only when the size has settled.
- const later=()=>{clearTimeout(late);if(size)late=setTimeout(draw,140);else if(u)draw()}
+ // First the banner gets its picture, because this one is out of view. After that only when the size has settled.
+ const later=()=>{clearTimeout(late);if(u)late=setTimeout(draw,size?140:20)}
  new ResizeObserver(later).observe(root)
  return {
   layout(pixel,ratio){u=pixel;dpr=ratio;later()},

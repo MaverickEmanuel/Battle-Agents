@@ -32,7 +32,6 @@ export function sheet(w,h){
  const g=canvas.getContext('2d'),data=g.createImageData(w,h),px=new Uint32Array(data.data.buffer)
  const s={w,h,canvas,
   dot(x,y,c){x=Math.floor(x);y=Math.floor(y);if(x>=0&&y>=0&&x<w&&y<h)px[y*w+x]=c},
-  at(x,y){return x>=0&&y>=0&&x<w&&y<h?px[y*w+x]:0},
   box(x,y,a,b,c){
    x=Math.round(x);y=Math.round(y)
    const r=Math.min(w,x+Math.round(a)),e=Math.min(h,y+Math.round(b))

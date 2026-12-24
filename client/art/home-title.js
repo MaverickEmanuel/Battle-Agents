@@ -34,7 +34,7 @@ function letter(ch,look){
 }
 // words: one row on a wide screen, or two on a phone. The canvas is drawn in the valley's own pixels.
 export function createTitle(canvas,calm){
- const g=canvas.getContext('2d'),ROOM=16
+ const g=canvas.getContext('2d'),ROOM=44 // the letters fall in from above the banner
  let letters=[],w=0,h=0,shown=''
  function layout(stacked){
   if(shown===String(stacked))return
@@ -52,7 +52,7 @@ export function createTitle(canvas,calm){
   canvas.width=w;canvas.height=h
   draw(calm()?null:0)
  }
- const FALL=300,GAP=70,LAND=letters=>FALL+letters*GAP
+ const FALL=300,GAP=70,landed=FALL+GAP*10+200
  // t: ms since the title appeared, or null for a still picture. hops: when the last hit was. gleam: how far the shine has moved.
  function draw(t,hop=1e9,gleam=-1){
   g.clearRect(0,0,w,h)
@@ -75,13 +75,11 @@ export function createTitle(canvas,calm){
    }
   })
  }
- const landed=LAND(10)+200
  let born=null,hit=-1e9,shine=0,busy=true
  return {
   layout,
   get size(){return {w,h,room:ROOM}},
   hop(now){hit=now},
-  restart(){born=null;busy=true},
   // Draws only while something moves.
   frame(now){
    born??=now

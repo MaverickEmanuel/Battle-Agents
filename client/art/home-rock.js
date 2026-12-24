@@ -65,7 +65,7 @@ const RELICS={
  clip:['..kkkkkk..','.kbbbbbbk.','kbbkkkkbbk','kbkkkkkkbk','kbkkbbkkbk','kbkkbbbkbk','kbkkbkbkbk','kbkkbkbkbk','kbkkbkbkbk','kbkkbkbkbk','kbkkbkbkbk','kkkkbkbkbk','...kbkbkbk','...kbbbkbk','...kkbkkbk','....kkkbbk','.....kbbk.','......kk..'],
  mouse:['....kk....','..kkkkkk..','.kwwkggk.','kwwwkgggk','kwwwkgggk','kkkkkkkkk','kwwwwwggk','kwwwwwggk','kwwwwwggk','.kwwwggk.','..kkkkk..']
 }
-export function crystal(s,x,y,h,lean,c){
+function crystal(s,x,y,h,lean,c){
  const w=Math.max(2,Math.round(h*.24))
  for(let j=-1;j<=h;j++){
   const tip=j>h-w*1.6?(h-j)/1.6:w,cx=x+lean*j
@@ -237,7 +237,7 @@ function stairs(s,b){
 }
 // The bottom of the world: a hall of honeycomb with a heap of gold.
 function vault(s,b){
- const {x,w,h,floor,mid}=b,cx=x+w/2,top=X=>{
+ const {x,w,h,floor,go}=b,mid=go.y+go.h/2,cx=x+w/2,top=X=>{
   const d=Math.abs(X-cx)/Math.max(110,w*.5)
   return floor-(d**1.6)*h*.4-Math.max(0,1-Math.abs(d-.62)/.3)**2*h*.1-(noise(X*.05,0,71)-.5)*9
  }
@@ -265,7 +265,7 @@ function vault(s,b){
  const leagues=Object.values(JEWELS)
  for(let i=0;i<Math.max(5,w/34);i++){
   const side=i%2?1:-1,X=Math.round(cx+side*w*(.2+.29*((i+.5)/Math.max(5,w/34)))+roll(-5,5)),Y=Math.round(top(X)+5)
-  if(Math.abs(X-b.keep)<18)continue
+  if(Math.abs(X-b.keep)<18||X+9>go.x&&X-9<go.x+go.w&&Y>go.y&&Y-18<go.y+go.h)continue
   if(i%5===1)s.stamp(RELICS.computer,BITS,X-8,Y-11,side<0)
   else if(i%5===3)trophyAt(s,X,Y)
   else{crystal(s,X-4,Y,Math.round(roll(8,13)),-.2,leagues[(i+2)%6]);crystal(s,X+3,Y,Math.round(roll(11,18)),.12,leagues[(i+4)%6])}

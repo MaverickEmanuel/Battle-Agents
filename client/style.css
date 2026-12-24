@@ -53,7 +53,7 @@ a.link:hover{color:var(--gold)}
 .pill{white-space:nowrap;font:bold 13px var(--text);background:#e4e1ce;color:var(--ink);padding:5px 8px;text-shadow:none}
 .title .pill,h2 .pill,.group .pill{background:var(--deep);color:var(--gold)}
 /* Everything with a cream or tinted ground of its own. */
-.strip,.start,dialog,.dex-info,.setup,.note,.box,.goal,.log-box,.tool,.tile,.crew,.road li,.steps li,.small-road,.teams,#result,#turn,.arrival,.tab,#coach,.open-rooms,.unlocked,#reveal span{color:var(--ink)}
+.strip,.start,dialog,.dex-info,.setup,.note,.box,.goal,.log-box,.tool,.tile,.road li,.steps li,.teams,#result,#turn,.arrival,.tab,#coach,.open-rooms,.unlocked,#reveal span{color:var(--ink)}
 .ring,.start,dialog,.dex-info,.setup,.strip{border:4px solid var(--deep);box-shadow:var(--box)}
 .ring{overflow:hidden}
 .note,.box,.goal{background:var(--paper);border:3px solid var(--deep);padding:14px 18px}
@@ -355,8 +355,8 @@ td small{display:block;color:var(--quiet);font-size:12px}
 .total{font-weight:normal;font-size:13px}
 
 /* Progress page */
-.tools,.tiles,.families{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-.tool,.tile,.crew{border:3px solid var(--ink);background:var(--white);padding:14px 16px}
+.tools,.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.tool,.tile{border:3px solid var(--ink);background:var(--white);padding:14px 16px}
 .tool{background:var(--tint);display:flex;flex-direction:column;gap:12px}
 .tool p{margin:0;font-weight:normal}
 .tool .link{margin:auto 0 0}
@@ -433,7 +433,13 @@ header:has(+#home:not([hidden])){position:absolute;left:0;right:0;background:non
 .hero>*{position:absolute}
 .layer,.crowd,.duel,.air{inset:0;pointer-events:none}
 .layer canvas{top:0}
-.sky{z-index:0}.sun{z-index:1}.high{z-index:2}.far{z-index:3}.low{z-index:4}.near{z-index:5}.woods{z-index:6}.lake{z-index:7}.hero-text{z-index:8}.ground{z-index:9}.crowd{z-index:10}.duel{z-index:11}.front{z-index:12}.air{z-index:13}
+/* The layers up to the lake lie in the order of the page, behind the text. */
+.hero-text{z-index:1}
+.hero>.ground{z-index:2}
+.crowd{z-index:3}
+.hero>.duel{z-index:4}
+.hero>.front{z-index:5}
+.air{z-index:6}
 .hero .duel{aspect-ratio:auto;width:100%;height:100%;background:none;overflow:visible}
 .awake .drift{animation:drift linear infinite}
 @keyframes drift{to{transform:translateX(var(--loop))}}
@@ -464,7 +470,7 @@ header:has(+#home:not([hidden])){position:absolute;left:0;right:0;background:non
 .how-part h2{margin-bottom:24px}
 .heading{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 20px;margin:clamp(84px,10vw,128px) 0 22px}
 .heading a:hover{color:var(--gold)}
-.steps{list-style:none;counter-reset:step;display:grid;grid-template-columns:1fr 1fr;gap:30px 44px;padding:0;margin:0}
+.steps{list-style:none;counter-reset:step;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 44px;padding:0;margin:0}
 .steps li{counter-increment:step;position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:14px;background:var(--white);border:4px solid var(--deep);box-shadow:var(--box);padding:22px 20px 20px}
 .steps h3{font-size:20px;padding-left:48px;min-height:30px;display:flex;align-items:center}
 .steps h3:before,.steps h3:after{content:'';position:absolute;left:-20px;top:-20px;width:72px;height:72px;background:var(--deep);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}

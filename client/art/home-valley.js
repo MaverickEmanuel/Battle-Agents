@@ -19,15 +19,18 @@ const STAR=ink('#ffe9c4')
 export function planValley(w,h,dpr,rows,clear){
  const whole=n=>Math.max(1,Math.floor(n*dpr+.01))/dpr
  const u=whole(Math.max(2,Math.min(w/400,h/230))),s=whole(Math.min(w/164,h/rows))
- const room=w/2-88*s,wide=room>=250,floor=Math.round(h*(wide?.875:.89)),gap=clamp((floor-clear-56*s)/2,18,25*s)
+ const room=w/2-88*s,wide=room>=250,floor=Math.round(h*(wide?.875:.89)),gap=clamp((floor-clear-26*s-Math.min(72,24*s))/2,18,25*s)
  // The hills, back to front: how high, how far they reach in from the side, how many fans and how large.
  const tiers=wide
   ?[{y:h*.575,len:room*.84,n:3,k:.49},{y:h*.69,len:room*1.02,n:3,k:.6},{y:h*.815,len:room*1.04,n:2,k:.76}]
   :[{y:floor-26*s-gap*2,len:w*.33,n:2,k:.6},{y:floor-26*s-gap,len:w*.42,n:3,k:.7},{y:floor-26*s,len:w*.5,n:3,k:.8}]
  for(const [i,t] of tiers.entries()){
-  t.k=Math.min(Math.max(Math.ceil(1.2*dpr),Math.round(t.k*s*dpr))/dpr,whole(t.len/t.n/28));t.y=Math.round(t.y)
+  const k=wide?t.k*s:Math.min(t.k*s,gap/15)
+  t.k=Math.min(Math.max(Math.ceil(1.2*dpr),Math.round(k*dpr))/dpr,whole(t.len/t.n/28));t.y=Math.round(t.y)
   const edge=22*t.k+(i%2)*5*s,far=t.len-(wide?17:14)*t.k
   t.spots=Array.from({length:t.n},(_,i)=>Math.round(edge+(far-edge)*i/(t.n-1)))
+  // The ground goes on past the last fan, props and all, and only then slopes down.
+  t.reach=Math.max(t.len,far+20*t.k+9*u)
  }
  return {w,h,u,s,dpr,floor,wide,tiers,W:Math.ceil(w/u),H:Math.ceil(h/u),horizon:Math.round(h/u*(wide?.56:.6)),
   sun:{x:Math.round(w/u/2),y:Math.round(h/u*(wide?.36:.33)),r:Math.round(Math.min(h/u*.27,w/u*.33))}}
@@ -35,7 +38,7 @@ export function planValley(w,h,dpr,rows,clear){
 // Fills a sheet that is OVER wider on both sides. The painter's x runs from -OVER.
 function layer(p,paint){
  const s=sheet(p.W+OVER*2,p.H),shift=fn=>(x,...rest)=>fn(x+OVER,...rest)
- const on={...s,dot:shift(s.dot),at:shift(s.at),box:shift(s.box),oval:shift(s.oval),stamp:(rows,c,x,...rest)=>s.stamp(rows,c,x+OVER,...rest),
+ const on={...s,dot:shift(s.dot),box:shift(s.box),oval:shift(s.oval),
   fill:(fn,x0=-OVER,y0=0,x1=p.W+OVER,y1=p.H)=>s.fill((x,y)=>fn(x-OVER,y),x0+OVER,y0,x1+OVER,y1)}
  paint(on)
  return s.done()
@@ -62,7 +65,8 @@ export const paintSun=p=>layer(p,s=>{
 export function paintClouds(p,{seed,y,size,count,glow=0}){
  const s=sheet(p.W*2,p.H),roll=dice(seed)
  for(let i=0;i<count;i++){
-  const cx=(i+roll(.15,.85))*p.W/count,base=p.H*(y+roll(-.09,.09)),r=size*roll(.7,1.25),list=[]
+  // The header lies over the top of the sky, so clouds stay below it.
+  const cx=(i+roll(.15,.85))*p.W/count,r=size*roll(.7,1.25),base=Math.max(p.H*(y+roll(-.09,.09)),(p.w<700?108:80)/p.u+r*1.7),list=[]
   const n=Math.round(9+r*.9),long=r*roll(2.4,3.6),toSun=cx<p.sun.x?1:-1
   for(let k=0;k<n;k++){
    const t=roll(-1,1),hill=1-t*t,dy=-hill*r*roll(.1,1.15)
@@ -123,7 +127,7 @@ export const paintWoods=p=>layer(p,s=>{
  })
 })
 // Where the river drops off the cliff, in valley pixels.
-export const fallOf=p=>({x:Math.round(p.W*(p.wide?.735:.74)),y:Math.round(p.horizon-p.H*.09),w:Math.max(7,Math.round(p.W*.026)),h:Math.round(p.H*.115)})
+const fallOf=p=>({x:Math.round(p.W*(p.wide?.735:.74)),y:Math.round(p.horizon-p.H*.09),w:Math.max(7,Math.round(p.W*.026)),h:Math.round(p.H*.115)})
 export const paintLake=p=>layer(p,s=>{
  const {W,H,horizon,sun}=p,top=horizon+4,f=fallOf(p)
  const cliff=(x,y,seed)=>{
@@ -177,7 +181,7 @@ function flower(s,x,y,c){
 const BLOOMS=inks('#fff1d0','#ff8f86','#ffe27a','#f2a6d0')
 function tuft(s,x,y,c){s.dot(x-1,y-1,c);s.dot(x,y,c);s.dot(x,y-1,c);s.dot(x+1,y-2,c);s.dot(x+1,y-1,c)}
 function tier(s,p,t,side,n){
- const {W,H,u}=p,len=t.len/u,y0=t.y/u,X=d=>side<0?d:W-1-d
+ const {W,H,u}=p,len=t.reach/u,y0=t.y/u,X=d=>side<0?d:W-1-d
  const topAt=d=>Math.round(y0-2+(noise(d*.09,n,61)-.5)*3+Math.max(0,d-len+7)**1.7*.22)
  const face=Math.round(H*.3)
  for(let d=-OVER;d<len+H*.12;d++){
