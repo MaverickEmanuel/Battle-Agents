@@ -4,10 +4,10 @@ import {agent,agents,FAMILIES} from '../shared/agents.js'
 import {DAY} from '../shared/days.js'
 import {HARNESSES,TOOLS} from '../shared/harnesses.js'
 import {codeCoins} from '../shared/rewards.js'
-import {COINS,KEEP,USAGE} from '../shared/settings.js'
+import {BADGES,COINS,KEEP,LEAGUES,USAGE} from '../shared/settings.js'
 import {hasAgent} from '../shared/unlocks.js'
 import {closeness,connected,goalRows,seen,sorted} from './goals.js'
-import {coin,icon} from './icons.js'
+import {coin,icon,medal} from './icons.js'
 import {ago,amount,bar,btn,count,localDay,mini,write} from './ui.js'
 import {isPlayer,WORDS} from './words.js'
 
@@ -39,9 +39,19 @@ export function progressOf(me,a){
  const done=!!me.earned[a.id],value=done?a.goal:Math.min(a.goal,a.value(me))
  return {done,part:value/a.goal,text:amount(value,a.unit)+' of '+amount(a.goal,a.unit)}
 }
+// What is drawn on a badge, by the start of its id, or by its end for the six of a family. The metal goes by what it pays.
+const SIGNS=Object.entries({first:'wave',days:'calendar',gauntlet:'fist','5m':'chip','25m':'chip','100m':'chip','300m':'star',total:'chip','total-10000m':'star','second-tool':'swap',
+ 'warm-up':'flame','week-one':'flame','habit-loop':'flame',centurion:'star','night-owl':'moon','weekend-warrior':'calendar',polyglot:'code',
+ 'first-blood':'fist','first-ranked':'arena',spar:'agents',rival:'agents',boss:'agents','lan-champion':'arena',unbroken:'flame',reach:'leaderboard','first-upgrade':'progress','max-level':'star'})
+const METALS=Object.entries(BADGES.coins).map(([,coins],i)=>[coins,LEAGUES[i].id])
+export function signOf({id,family}){
+ const key=family?id.slice(family.length+1):id
+ return SIGNS.find(([k])=>k===key)?.[1]??SIGNS.find(([k])=>key.startsWith(k+'-'))?.[1]
+}
+const metalOf=a=>METALS.find(([coins])=>coins===a.coins)[1]
 function badge(me,a){
  const {done,part,text}=progressOf(me,a)
- return '<div class="tile badge'+(done?' done':'')+'"><div><b>'+a.name+'</b><p>'+a.rule+'</p>'
+ return '<div class="tile badge'+(done?' done':'')+'">'+medal(signOf(a),done?metalOf(a):null)+'<div><b>'+a.name+'</b><p>'+a.rule+'</p>'
   +(part>0&&!done&&a.id.endsWith('gauntlet')?'<p class="left">Still to beat: '+elementsLeft(me.progress.gauntlet[a.family]).join(', ')+'</p>':'')+bar(part,text)+'<small><span>'+(done?icon('tick')+'Earned':text)+'</span><span class="pay">'+coin()+a.coins+'</span></small></div></div>'
 }
 const unlockTile=(me,id)=>'<a class="tile" href="#agents/'+id+'">'+mini(id,{asleep:true})+'<div><b>'+agent(id).name+'</b>'+goalRows(me,id).map(r=>'<p>'+r.label+'</p>'+bar(r.part,r.label+': '+r.text)+'<small><span>'+(r.done?icon('tick'):'')+r.text+'</span></small>').join('')+'</div></a>'
@@ -59,7 +69,7 @@ export function createProgressPage(root){
   if(root.hidden)return
   const {me,mode}=state,now=Date.now()
   const group=(name,list)=>list.length?'<h3 class="group">'+name+' <span class="pill">'+list.filter(a=>me.earned[a.id]).length+' of '+list.length+'</span></h3><div class="tiles">'+list.map(a=>badge(me,a)).join('')+'</div>':''
-  const badges='<h2>Badges <span class="pill">'+Object.keys(me.earned).length+' of '+achievements.length+'</span></h2><p>Each one pays coins once, and gives you a title to wear. Press your name at the top to choose one.</p>'
+  const badges='<h2>Badges <span class="pill">'+Object.keys(me.earned).length+' of '+achievements.length+'</span></h2><p class="lead">Each one pays coins once, and gives you a title to wear. Press your name at the top to choose one.</p>'
    +Object.entries(FAMILIES).map(([f,{name}])=>group(name,achievements.filter(a=>a.family===f))).join('')+[['tokens','All tools'],['habits','Habits'],['battles','Fights']].map(([k,n])=>group(n,achievements.filter(a=>a.track===k))).join('')
   if(!isPlayer(mode))return write(root,'<h1 class="title">Progress</h1><div class="note">'+WORDS[mode].progress+(mode==='visitor'?btn('login','Log in with GitHub','gold'):'')+'</div>'+badges)
   const next3=nextUp(me)

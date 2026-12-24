@@ -78,5 +78,7 @@ export function drawArena(canvas,league='bronze'){
  canvas.width=W;canvas.height=H
  canvas.style.imageRendering='pixelated'
  canvas.getContext('2d').drawImage(painted.get(league),0,0)
+ // On phones the scene is taller than the picture, and its sky goes on above it.
+ canvas.parentElement?.style.setProperty('--sky','#'+(THEMES[league]?.sky??SKY)[0])
  canvas.dataset.arena=league
 }

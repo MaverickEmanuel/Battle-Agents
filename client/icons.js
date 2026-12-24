@@ -107,3 +107,13 @@ export function shield(league){
 }
 const CROWN=['.......kk.......','......kyyk......','.kk...kyyk...kk.','kyyk.kylyyk.kyyk','kylykyylyyykyyyk','kyllyylyyyyyyyyk','.kylyyyrryyyyok.','.kylyyyrryyyyok.','.kyoooooooooook.','.kkkkkkkkkkkkkk.']
 export const crown=()=>pixels(CROWN,{k:INK,l:'#fff3b0',y:'#ffda53',o:'#e2a42b',r:'#f04a43'},'crown')
+
+// A badge: a drawing on a cell of the honeycomb. metal: a league, whose colours it takes, or null while it isn't earned.
+const CELL_W=21,CELL_H=23
+const inCell=(x,y)=>{const near=Math.min(y,CELL_H-1-y);return near>=0&&Math.abs(x-10)<=Math.min(10,1+2*near)}
+const CELL=Array.from({length:CELL_H},(_,y)=>Array.from({length:CELL_W},(_,x)=>!inCell(x,y)?'.':![[1,0],[-1,0],[0,1],[0,-1]].every(([dx,dy])=>inCell(x+dx,y+dy))?'k'
+ :!inCell(x-2,y-1)?'l':!inCell(x+2,y+1)?'d':'a').join(''))
+export function medal(name,metal){
+ const sign=GLYPHS[name],colors=metal?{...LEAGUE_COLORS[metal],k:INK}:{l:'#e6e8f0',a:'#d3d6e2',d:'#bcc1d2',k:'#8d94ab'}
+ return sheet(CELL_W,CELL_H,'medal',drawing(CELL,colors)+drawing(sign,{k:metal?INK:'#9aa1b7'},Math.floor((CELL_W-sign[0].length)/2),Math.floor((CELL_H-sign.length)/2)))
+}
