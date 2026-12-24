@@ -1,6 +1,6 @@
 // Pixel painting for the landing page: flat colours, ordered dithering and seeded noise on small canvases.
 const GRID=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(n=>(n+.5)/16)
-export const grain=(x,y)=>GRID[(y&3)*4+(x&3)]
+const grain=(x,y)=>GRID[(y&3)*4+(x&3)]
 export const clamp=(n,a=0,b=1)=>n<a?a:n>b?b:n
 // '#rrggbb' as the number that a pixel of a canvas holds.
 export const ink=hex=>{const n=parseInt(hex.slice(1),16);return (255<<24|(n&255)<<16|(n&0xff00)|n>>16)>>>0}

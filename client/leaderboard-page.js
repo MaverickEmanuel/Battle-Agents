@@ -13,7 +13,7 @@ export function podiumHtml(board){
  return '<ol class="podium-steps">'+PLACES.map((place,i)=>{
   const x=board[i]
   return '<li class="p'+(i+1)+(x?x.you?' you':'':' free')+'">'+(x?'<span class="stander">'+(i?'':crown())+mini(x.agent)+'</span>':'<span class="stander" aria-hidden="true">?</span>')
-   +'<div class="step"><span class="sr">'+place+' place</span><i aria-hidden="true">'+(x?.rank??i+1)+'</i><b>'+(x?esc(x.name):'Free')+'</b>'+(x?.you?YOU:'')+(x?titleOf(x.title)+cup(x.trophies):'<small>This place is yours to take</small>')+'</div></li>'
+   +'<div class="step"><span class="sr">'+place+' place</span><i aria-hidden="true">'+(x?.rank??i+1)+'</i><b>'+(x?esc(x.name):'Free')+'</b>'+(x?.you?YOU:'')+(x?titleOf(x.title)+cup(x.trophies):'<small>Nobody yet</small>')+'</div></li>'
  }).join('')+'</ol>'
 }
 const row=(x,you)=>'<tr class="'+leagueOf(x.trophies).id+(you?' you':'')+'"><td class="rank">'+(x.rank??'–')+'</td><td class="who">'+mini(x.agent)+'<span><b>'+esc(x.name)+'</b>'+(you?YOU:'')+titleOf(x.title)+'</span></td><td class="where">'+countryName(x.country)+'</td><td class="num wins">'+count(x.wins)+'</td><td class="num">'+cup(x.trophies)+'</td></tr>'
@@ -30,6 +30,7 @@ export function chaseText({board,rank,total}){
  const at=board.findIndex(x=>x.you),me=board[at],ahead=board.slice(0,at<0?undefined:at).findLast(x=>!me||x.trophies>me.trophies)
  if(!me)return 'You are number '+count(rank)+' of '+count(total)+'. The first '+count(board.length)+' are listed here.'
  if(ahead)return plural(ahead.trophies-me.trophies+1,'more trophy','more trophies')+' and you pass '+ahead.name+'.'
+ if(board.some(x=>!x.you&&x.trophies===me.trophies))return 'You share first place. One more win and it is yours alone.'
  const behind=board.find(x=>x.trophies<me.trophies)
  return behind?'You lead by '+plural(me.trophies-behind.trophies,'trophy','trophies')+'. Stay sharp.':'You are at the top. Nobody is close.'
 }

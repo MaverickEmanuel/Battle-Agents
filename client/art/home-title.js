@@ -35,7 +35,7 @@ function letter(ch,look){
 // words: one row on a wide screen, or two on a phone. The canvas is drawn in the valley's own pixels.
 export function createTitle(canvas,calm){
  const g=canvas.getContext('2d'),ROOM=44 // the letters fall in from above the banner
- let letters=[],w=0,h=0,shown=''
+ let letters=[],w=0,h=0,shown='',born=null,hit=-1e9,shine=0,busy=true
  function layout(stacked){
   if(shown===String(stacked))return
   shown=String(stacked);letters=[]
@@ -50,6 +50,7 @@ export function createTitle(canvas,calm){
   w=Math.max(...letters.map(l=>l.x+l.w))+EDGE*2;h=y+TALL+DEEP+EDGE*2
   if(stacked)for(const l of letters)l.x+=Math.floor((w-EDGE*2-l.end+CELL)/2)
   canvas.width=w;canvas.height=h
+  busy=true
   draw(calm()?null:0)
  }
  const FALL=300,GAP=70,landed=FALL+GAP*10+200
@@ -75,7 +76,6 @@ export function createTitle(canvas,calm){
    }
   })
  }
- let born=null,hit=-1e9,shine=0,busy=true
  return {
   layout,
   get size(){return {w,h,room:ROOM}},

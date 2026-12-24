@@ -19,7 +19,7 @@ test('a long leaderboard shows the top and the player with their neighbours',()=
 })
 test('the podium has the best three, and shows a place nobody has taken yet',()=>{
  const html=podiumHtml([row(1,{name:'Ada_L',title:'night-owl',trophies:2600,agent:'rocket'}),row(1,{name:'Bob',trophies:2600,agent:'probe',you:true})])
- assert.equal(text(html),'First place 1 Ada_L Night Owl 2,600 ? Second place 1 Bob You 2,600 Third place 3 Free This place is yours to take'.replace('? Second place 1 Bob You 2,600','Second place 1 Bob You 2,600 ?'))
+ assert.equal(text(html),'First place 1 Ada_L Night Owl 2,600 ? Second place 1 Bob You 2,600 Third place 3 Free Nobody yet'.replace('? Second place 1 Bob You 2,600','Second place 1 Bob You 2,600 ?'))
  assert.deepEqual([...html.matchAll(/data-agent="(\w+)"/g)].map(m=>m[1]),['rocket','probe'])
  assert.equal(html.match(/crown/g).length,1)
 })
@@ -35,6 +35,7 @@ test('what the next place takes',()=>{
  assert.equal(at(800),'101 more trophies and you pass Bob.')
  assert.equal(chaseText({board:[row(1,{trophies:900,you:true}),row(2,{trophies:899})],rank:1,total:2}),'You lead by 1 trophy. Stay sharp.')
  assert.equal(chaseText({board:[row(1,{you:true})],rank:1,total:1}),'You are at the top. Nobody is close.')
+ assert.equal(chaseText({board:[row(1,{trophies:500}),row(1,{trophies:500,you:true}),row(3,{trophies:460})],rank:1,total:3}),'You share first place. One more win and it is yours alone.')
  assert.equal(chaseText({board:long(-1),rank:140,total:300}),'You are number 140 of 300. The first 30 are listed here.')
  assert.equal(chaseText({board:long(-1),rank:null,total:300}),'Win a ranked fight to get a place on this list.')
 })

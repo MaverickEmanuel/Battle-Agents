@@ -11,7 +11,7 @@ header .row{height:46px}
 #moves{display:flex;flex-wrap:wrap;gap:8px;padding:8px 12px 10px;background:var(--ink)}
 #moves .pick{min-height:0}
 .rules{margin:14px 0;line-height:1.5}
-details{border:3px solid var(--ink);border-radius:8px;padding:12px;background:var(--white)}
+details{border:3px solid var(--ink);border-radius:8px;padding:12px;background:var(--white);color:var(--ink)}
 summary{cursor:pointer}
 #settings{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin:12px 0}
 #settings label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}

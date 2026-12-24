@@ -3,7 +3,7 @@ import {agent,agents,FAMILIES,STARTERS} from '../shared/agents.js'
 import {damageOf,fillOf,MOVES,newFight,POWER,QUICK,resolve,RULES,SHIELD} from '../shared/fight.js'
 import {HARNESSES,TOOLS} from '../shared/harnesses.js'
 import {leagueAt,usualWorth} from '../shared/league.js'
-import {COINS,LEAGUES,LEVELS,MATCH,UNLOCKS,USAGE} from '../shared/settings.js'
+import {COINS,LEAGUES,LEVELS,MATCH,TROPHIES,UNLOCKS,USAGE} from '../shared/settings.js'
 import {createArena} from './art/arena.js'
 import {drawArena} from './art/arenas.js'
 import {partnerFor} from './art/demo.js'
@@ -17,7 +17,7 @@ const move=m=>'<b class="m m'+m+'">'+MOVES[m]+'</b>'
 const blocks=n=>'<span class="ctx" role="img" aria-label="'+n+' of '+RULES.blocks+' blocks">'+Array.from({length:RULES.blocks},(_,i)=>'<i'+(i<n?' class="full"':'')+'></i>').join('')+'</span>'
 
 // One round between two fresh agents, as the fight itself works it out.
-export const tryRound=(mine,theirs)=>resolve(newFight([[ME],[FOE]]),[{agent:0,move:mine},{agent:0,move:theirs}])
+const tryRound=(mine,theirs)=>resolve(newFight([[ME],[FOE]]),[{agent:0,move:mine},{agent:0,move:theirs}])
 export function sayRound(mine,theirs){
  const [a,b]=tryRound(mine,theirs).events
  if(!a)return 'Two Shields. Nobody is hurt, and both agents have filled '+fillOf(SHIELD)+' blocks for nothing.'
@@ -45,7 +45,7 @@ const KINDS=[
  ['friend','Play a friend','Send a link. Everyone fights at level 1, so only skill counts.','Bragging rights'],
  ['practice','Practice','Against the computer, as easy or as hard as you like.','A few coins']
 ]
-const FIRST=[0,300].map(n=>usualWorth(LEAGUES.findLast(l=>n>=l.from)))
+const FIRST=usualWorth(LEAGUES[0])
 const LEVEL_TOTAL=LEVELS.costs.reduce((a,b)=>a+b)
 const PAYS=[
  ['A ranked win',COINS.win.bronze+' in Bronze, up to '+COINS.win.champion+' in Champion'],
@@ -59,9 +59,9 @@ const QUESTIONS=[
  ['Do I need all three coding tools?','No. One is enough to play and to climb. But each family only unlocks with its own tool: '+Object.values(FAMILIES).map(f=>f.name+' agents with '+HARNESSES[f.harness].name).join(', ')+'.'],
  ['What is a new token?','What you send, and what the agent writes back. When the agent reads the same conversation again, that is not new, so it doesn’t count.'],
  ['Does using more tokens make me win?','No. Tokens unlock agents, and an agent isn’t better because it unlocks later. At most '+amount(USAGE.tokensADay)+' a day count for each tool, so burning more doesn’t help. Fights are won by what you pick.'],
- ['Do you see my prompts or my code?','No. A small plugin on your computer counts, and only the counts are sent. <a href="#connect">Connect</a> lists everything that leaves your computer.'],
- ['What do I lose when I lose?','Some trophies: about '+FIRST[0].lose+' in Bronze, more higher up. Never coins, never agents, and never a league you have reached.'],
- ['Nobody is online. Can I still climb?','Yes. The computer steps in, and '+MATCH.computerADay+' of those fights a day move your trophies. They are worth half as much.'],
+ ['Do you see my prompts or my code?','No. The counting happens on your own computer, and your prompts, replies and files never leave it. <a href="https://github.com/MaverickEmanuel/Battle-Agents/blob/main/docs/tracking.md">Here is everything that is sent.</a>'],
+ ['What do I lose when I lose?','Some trophies: about '+FIRST.lose+' in Bronze, more higher up. Never coins, never agents, and never a league you have reached.'],
+ ['Nobody is online. Can I still climb?','Yes. The computer steps in, and '+MATCH.computerADay+' of those fights a day move your trophies. A win there brings about '+TROPHIES.cpuStake+', not '+TROPHIES.stake+'.'],
  ['Which agent is the best?','None. Some hit harder, some have a stronger Shield. A new one joins at the level of the weakest in your team, so you can try it right away.'],
  ['What do Debug, Ship and the other labels mean?','They are elements. An element sets how an agent looks and sounds, and some badges ask for all six. It doesn’t change the damage.']
 ]
@@ -78,10 +78,10 @@ const HTML='<div class="row title"><h1>How to play</h1></div>'
   '<ol class="story">'+STORY.map(([m,n],i)=>'<li><small>Round '+(i+1)+'</small>'+(m==null?'<b class="m">Rest</b>':move(m))+blocks(n)+'</li>').join('')+'<li class="full"><small>Round '+(STORY.length+1)+'</small><b class="m">Compacting</b><span>Sits out</span></li></ol>',
   'Your agents run on context, like the real ones. '+MOVES[QUICK]+' fills '+fillOf(QUICK)+' block, '+MOVES[POWER]+' and '+MOVES[SHIELD]+' fill '+fillOf(POWER)+'. At '+RULES.blocks+' the agent compacts: it sits out a round, and takes '+percent(RULES.wear)+' more damage for the rest of the fight. Change agents before that. Every round on the bench clears '+RULES.rest+'.')
  +section('kinds','Three kinds of fight','<div class="kinds">'+KINDS.map(([act,name,text,pays])=>'<div class="box"><h3>'+icon(act)+name+'</h3><p>'+text+'</p><small>'+pays+'</small></div>').join('')+'</div>')
- +section('leagues','Climb six leagues',
+ +section('leagues','Climb the leagues',
   '<ol class="small-road">'+LEAGUES.map(l=>'<li>'+shield(l.id)+'<b>'+l.name+'</b><small>'+(l.from?count(l.from):'Start')+'</small></li>').join('')+'</ol><p class="go"><a class="button" href="#leagues">See what each league brings</a><a class="button" href="#leaderboard">See the leaderboard</a></p>',
-  'Beating someone with as many trophies as you brings about '+FIRST[0].win+'. Beating someone stronger brings more. Each league has its own arena, and once you are in, you stay in.')
- +section('unlock','Unlock 15 more agents',
+  'Beating someone with as many trophies as you brings about '+FIRST.win+'. Beating someone stronger brings more. Each league has its own arena, and once you are in, you stay in.')
+ +section('unlock','Unlock '+(agents.length-STARTERS.length)+' more agents',
   '<div class="log-box"><table class="unlocks"><thead><tr><th>Agents</th><th>New tokens in their own tool</th><th>League</th></tr></thead><tbody>'
   +UNLOCKS.map((u,i)=>'<tr><td>'+Object.keys(FAMILIES).map(f=>{const {id,name}=agents.filter(a=>a.family===f&&!STARTERS.includes(a.id))[i];return '<a href="#agents/'+id+'" title="'+name+'" aria-label="'+name+'">'+mini(id)+'</a>'}).join('')+'</td><td><b>'+amount(u.tokens)+'</b></td><td><span class="cup">'+shield(u.league)+leagueAt(u.league).name+'</span></td></tr>').join('')+'</tbody></table></div>',
   'You start with '+STARTERS.map(id=>agent(id).name).join(', ').replace(/, ([^,]*)$/,' and $1')+', one from each family. The rest of a family unlocks in order, and only with that family’s own coding tool.')
@@ -127,7 +127,7 @@ export function createGuidePage(root,{sounds}){
     $('.outcome').textContent='Pick a move for each side.'
    }
    const {game,mode}=state,busy=game&&game.winner==null
-   write($('.ready-to'),busy?btn('view:arena','Back to your fight','gold'):btn('tutorial','Play the practice fight','gold')+(isPlayer(mode)?btn('view:connect','Connect a coding tool'):mode==='visitor'?btn('login','Log in with GitHub'):''))
+   write($('.ready-to'),busy?btn('view:arena',game.p.length===2?'Back to your fight':'Back to the arena','gold'):btn('tutorial','Play the practice fight','gold')+(isPlayer(mode)?btn('view:connect','Connect a coding tool'):mode==='visitor'?btn('login','Log in with GitHub'):''))
   },
   choose(side,m){picks[side]=m;return play()},
   start(id){if(id)$('#guide-'+CSS.escape(id))?.scrollIntoView()},

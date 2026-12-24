@@ -1,7 +1,7 @@
 // The honeycomb behind every page: one small tile, drawn once and repeated by the stylesheet.
 const W=16,H=28,ACROSS=5,DOWN=3 // one tile holds this many cells, so the lit ones don't line up
 const LIT=[[1,0],[4,1],[2,2],[0,3],[3,4],[1,5]] // [column, row] of the lighter cells
-export function hive({line,lit}){
+function hive({line,lit}){
  const c=document.createElement('canvas'),g=c.getContext('2d'),w=W*ACROSS,h=H*DOWN
  c.width=w;c.height=h
  const dot=(x,y,color)=>{g.fillStyle=color;g.fillRect((x+w)%w,(y+h)%h,1,1)}

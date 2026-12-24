@@ -1,7 +1,7 @@
 @font-face{font-family:bits;src:url(bits.ttf)}
 *{box-sizing:border-box}
 /* One look everywhere: a night-blue honeycomb, with cream panels that have a dark outline and a hard shadow. */
-:root{color-scheme:light;--ink:#20263f;--deep:#11162c;--night:#262e5a;--hive-line:#2f3869;--hive-lit:#2b3462;--dusk:#39437a;--gold:#ffda53;--amber:#ffb92b;--cream:#fffef4;--white:#fffef4;--paper:#f0edd9;--quiet:#545c74;--soft:#cdd4f3;--rust:#a8441f;--good:#2f9e5a;--line:#d8d4c0;
+:root{color-scheme:light;--ink:#20263f;--deep:#11162c;--night:#262e5a;--hive-line:#2f3869;--hive-lit:#2b3462;--dusk:#39437a;--gold:#ffda53;--cream:#fffef4;--white:#fffef4;--paper:#f0edd9;--quiet:#545c74;--soft:#cdd4f3;--rust:#a8441f;--good:#2f9e5a;--line:#d8d4c0;
  --text:'Trebuchet MS',Arial,sans-serif;--edge:inset 0 -4px #20263f28,0 4px var(--deep);--box:0 6px var(--deep);--snap:cubic-bezier(.2,1.6,.4,1)}
 html{background:var(--night);scrollbar-color:var(--dusk) var(--deep)}
 body{margin:0;color:var(--cream);font:bold 15px var(--text);-webkit-tap-highlight-color:transparent}
@@ -39,9 +39,9 @@ button:disabled{cursor:default;opacity:.6;transform:none;filter:none;box-shadow:
 button svg{width:21px;height:21px;flex-shrink:0}
 input{padding:12px 14px;background:#fff}
 select{background:#fff;padding:8px 10px;cursor:pointer;min-width:0}
-.gold{background:var(--gold);box-shadow:inset 0 3px #fff3b0,inset 0 -4px #e2a42b,0 4px var(--deep)}
-.gold:hover{box-shadow:inset 0 3px #fff3b0,inset 0 -4px #e2a42b,0 6px var(--deep)}
-.gold:active{box-shadow:inset 0 -2px #e2a42b,0 0 var(--deep)}
+:is(button,.button).gold{background:var(--gold);box-shadow:inset 0 3px #fff3b0,inset 0 -4px #e2a42b,0 4px var(--deep)}
+:is(button,.button).gold:hover{box-shadow:inset 0 3px #fff3b0,inset 0 -4px #e2a42b,0 6px var(--deep)}
+:is(button,.button).gold:active{box-shadow:inset 0 -2px #e2a42b,0 0 var(--deep)}
 .plain,.plain:hover,.plain:active{background:none;border:none;box-shadow:none;padding:6px;font-size:14px;color:#434c60;text-decoration:underline;text-underline-offset:3px}
 a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:4px solid #57a5ff;outline-offset:3px}
 .px{display:inline-block;flex:none;vertical-align:-.25em;width:auto;height:1.25em}
@@ -125,7 +125,7 @@ nav a:hover .glyph,nav a[aria-current] .glyph{transform:translateY(-2px) scale(1
  .brand:hover .cross{animation:jab .5s .25s steps(4) infinite}
 }
 @keyframes jab{50%{transform:translate(0,-6px)}}
-@media(max-width:1120px){.brand strong>span{display:none}}
+@media(max-width:1160px){.brand strong>span{display:none}#user span{max-width:8ch;overflow:hidden;text-overflow:ellipsis}}
 @media(max-width:900px){
  body{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
  header .row{height:62px;gap:7px}
@@ -141,6 +141,17 @@ nav a:hover .glyph,nav a[aria-current] .glyph{transform:translateY(-2px) scale(1
  nav a:after{inset:0 8px auto;height:4px}
  .fighting{padding-bottom:0}
  .fighting nav{display:none}
+}
+@media(max-width:385px){
+ header .row,.purse{gap:5px}
+ .bee{height:34px}
+ .purse a,#help{padding-inline:6px}
+ .purse a{gap:4px;font-size:13px}
+ .purse .px{height:20px}
+ .purse .coin{height:18px}
+ #user{padding:0 2px}
+ #user canvas.mini{width:32px;height:32px}
+ #help{width:34px}
 }
 
 /* Dialogs and messages */
@@ -368,7 +379,7 @@ canvas,#stage{position:absolute;inset:0;width:100%;height:100%;image-rendering:p
 @keyframes blink{to{background:#fff}}
 
 /* Each league has its colour, for its shield, its card and its rows. */
-.bronze{--league:#c97f45;--pale:#f8e4d2}.silver{--league:#a9b6cd;--pale:#e9eef7}.gold-league,.road .gold,.ranks .gold{--league:#f7c93e;--pale:#fff4c9}
+.bronze{--league:#c97f45;--pale:#f8e4d2}.silver{--league:#a9b6cd;--pale:#e9eef7}.road .gold,.ranks .gold{--league:#f7c93e;--pale:#fff4c9}
 .platinum{--league:#64c9b5;--pale:#daf6ef}.diamond{--league:#5aa9f0;--pale:#deeeff}.champion{--league:#a05ae0;--pale:#f0e2ff}
 
 /* Leagues page */
@@ -686,6 +697,7 @@ header:has(+#home:not([hidden])) #login{background:var(--deep);color:var(--gold)
 .thing .pill svg{width:14px;height:14px;color:#1d7a40}
 .thing code{font-size:12px;user-select:auto}
 .thing .key{color:var(--rust)}
+.thing:has(.fake-login){flex-wrap:wrap}
 .fake-login{border:3px solid var(--ink);background:var(--white);padding:9px 14px}
 .thing .gain{background:none;font:26px bits;margin-right:14px;display:inline-flex;gap:8px}
 .thing .gain .px{height:30px}
@@ -769,7 +781,11 @@ header:has(+#home:not([hidden])) #login{background:var(--deep);color:var(--gold)
  .safe .note{align-items:flex-start;gap:14px;padding:16px 14px}
  .safe .note>svg{width:44px;height:44px;padding:7px}
 }
-@media(max-width:380px){.stairs b{font-size:11px}.family-row b{font-size:11px}}
+@media(max-width:380px){
+ .stairs b,.family-row b{font-size:11px}
+ .family-row canvas.mini{width:88px;height:88px}
+ .earth .starters canvas.mini{max-width:30vw;height:auto}
+}
 
 /* Team fights. The tuning lab uses these too. */
 #reveal .hidden-pick{margin-left:auto}

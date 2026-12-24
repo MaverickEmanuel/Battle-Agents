@@ -31,7 +31,9 @@ export function createLeaguesPage(root,{ask}){
    const {history}=await ask({act:'history'})
    if(asked===want)write($('#fights-list'),historyHtml(history,Date.now()))
   }catch{
-   if(asked===want)asked=''
+   if(asked!==want)return
+   asked=''
+   write($('#fights-list'),'<p class="none">Your fights didn’t load.</p>'+btn('refights','Try again'))
   }
  }
  function render(next){
@@ -47,5 +49,5 @@ export function createLeaguesPage(root,{ask}){
   if(player)fetchFights()
  }
  $('.league-rule').textContent='The trophies above are for a fight against someone with as many as you. Beating someone with more brings more, up to '+TROPHIES.most+', and losing to them costs less.'
- return {render,start(){open=true;asked='';render(state)},stop(){open=false}}
+ return {render,start(){open=true;asked='';render(state)},stop(){open=false},retry(){asked='';fetchFights()}}
 }
