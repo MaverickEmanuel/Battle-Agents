@@ -1,0 +1,8 @@
+{
+  "name": "swarmbrawl",
+  "version": "1.0.0",
+  "description": "Counts your prompts and new tokens for SwarmBrawl. Your text never leaves your computer.",
+  "author": { "name": "MaverickEmanuel", "url": "https://github.com/MaverickEmanuel" },
+  "homepage": "https://swarmbrawl.fly.dev",
+  "repository": "https://github.com/MaverickEmanuel/Battle-Agents"
+}

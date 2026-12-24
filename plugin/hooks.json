@@ -1,0 +1,6 @@
+{
+  "swarmbrawl": {
+    "SessionStart": [{ "type": "command", "command": "node ./bin/antigravity.js || echo {}", "timeout": 10 }],
+    "Stop": [{ "type": "command", "command": "node ./bin/antigravity.js reply || echo {}", "timeout": 10 }]
+  }
+}

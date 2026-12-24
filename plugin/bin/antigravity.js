@@ -5,5 +5,5 @@ import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
 const count = fileURLToPath(new URL('count.js', import.meta.url))
-spawn(process.execPath, [count], { detached: true, stdio: 'ignore', windowsHide: true }).unref()
+spawn(process.execPath, [count, ...process.argv.slice(2)], { detached: true, stdio: 'ignore', windowsHide: true }).unref()
 console.log('{}')

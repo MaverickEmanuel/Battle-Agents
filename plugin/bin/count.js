@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 // What the hooks run: count what is new, report it, and end. It never prints, because a tool can show that to the
 // player or its model, and it never fails, because the next run catches up.
+// With "reply" it runs at the end of a reply, which the tool may still be writing to its log.
 import { setTimeout as pause } from 'node:timers/promises'
 
 // A game that was asleep needs about 5 seconds to answer.
 const PATIENCE = 20_000
 const BUSY = 5000
+const WRITING = 1000
 
 async function main() {
   // Loaded here, because an older Node can't.
@@ -13,6 +15,7 @@ async function main() {
   const { Busy } = await import('../lib/position.js')
   const { openTracker } = await import('../lib/tracker.js')
   const signal = AbortSignal.timeout(PATIENCE)
+  if (process.argv.includes('reply')) await pause(WRITING)
 
   async function open(connection) {
     try { return openTracker(connection) } catch (err) {

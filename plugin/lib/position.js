@@ -13,7 +13,7 @@ export const home = () => process.env.SWARMBRAWL_HOME || join(homedir(), '.swarm
 
 export function writeJson(file, data) {
   mkdirSync(join(file, '..'), { recursive: true, mode: 0o700 })
-  const draft = `${file}.${process.pid}.tmp`
+  const draft = file + '.tmp'
   writeFileSync(draft, JSON.stringify(data), { mode: 0o600 })
   renameSync(draft, file)
 }
