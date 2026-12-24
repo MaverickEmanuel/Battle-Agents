@@ -157,13 +157,13 @@ Before the database, players were kept in `save.json`. On the first start the st
 
 ## Recipes
 
-**Change a stat or move name.** Edit the row in `shared/agents.js`, then update the README tables. Check with `node tools/simulate-team-fights.js` that one change doesn't make an agent dominate.
+**Change a stat or move name.** Edit the row in `shared/agents.js`, then run `npm run docs`, which fills the tables in the README and `docs/`. Check with `node tools/simulate-team-fights.js` that one change doesn't make an agent dominate.
 
 **Change a rule.** Its number is probably in `RULES` in `shared/fight.js`. Try it in the tuning lab first. Anything that depends on which agent is fighting belongs in `resolve()`.
 
-**Change what a fight, a level or a league is worth.** Every number is in `shared/settings.js`. Run `node tools/simulate-climb.js` before and after: it shows on which day a weak, an average and a strong player reach each league and agent. `node tools/simulate-team-fights.js --levels=2,1` shows how much one level helps.
+**Change what a fight, a level or a league is worth.** Every number is in `shared/settings.js`, and [Settings](settings.md) explains them. Run `node tools/simulate-climb.js` before and after: it shows on which day a weak, an average and a strong player reach each league and agent. `node tools/simulate-team-fights.js --levels=2,1` shows how much one level helps.
 
-**Add an achievement.** Add it in `shared/achievements.js` with an id, a goal, its coins and a function that reads the player. It then appears on the Progress page. If it needs a new count, add it to `newProgress()`, to `cleanUser()` in `server/save.js`, which drops fields it doesn't know, and to the players already in the database. Update the totals in `shared/achievements.test.js` and the README. Never rename an id: saves refer to it.
+**Add an achievement.** Add it in `shared/achievements.js` with an id, a goal, its coins and a function that reads the player. It then appears on the Progress page. If it needs a new count, add it to `newProgress()`, to `cleanUser()` in `server/save.js`, which drops fields it doesn't know, and to the players already in the database. Update the totals in `shared/achievements.test.js`. Never rename an id: saves refer to it.
 
 **Change a sound.** Edit its `draw` in `client/audio/effects.js` (or `element-audio.js` for an element's attacks), or the melody in `client/audio/music.js`, then listen with `npm run build:sound`. `loud` sets how loud it is next to the others. Mark something `tune` if it should wait for the tune before it and turn the music down.
 

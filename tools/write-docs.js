@@ -1,10 +1,9 @@
-// Fills the tables in docs/ with the numbers the game uses. A table sits between <!-- table:name --> and <!-- /table -->.
+// Fills the tables in the README and docs/ with the numbers the game uses. A table sits between <!-- table:name --> and <!-- /table -->.
 import fs from 'node:fs'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {agents,FAMILIES} from '../shared/agents.js'
-import {damageOf,hpOf,MOVES,RULES} from '../shared/fight.js'
-import {HARNESSES} from '../shared/harnesses.js'
+import {damageOf,hpOf,MOVES,RULES,SHIELD} from '../shared/fight.js'
 import {leagueAt,worth} from '../shared/league.js'
 import {COINS,CPU,LEAGUES,LEVELS,MATCH,TROPHIES,UNLOCKS,USAGE} from '../shared/settings.js'
 
@@ -72,15 +71,15 @@ export const tables={
   ['wear',percent(RULES.wear),'Extra damage an agent takes for the rest of the fight, each time it compacts'],
   ['maxRounds',RULES.maxRounds,'Rounds before a fight ends']
  ]),
- agents:()=>table(['Agent','Coding tool',...MOVES.map(m=>m+' damage')],agents.map(({id,name,family})=>
-  [name,HARNESSES[FAMILIES[family].harness].name,...MOVES.map((_,m)=>damageOf(id,m))]))
+ moves:()=>table(['Agent',...MOVES.map((m,i)=>m+(i===SHIELD?', hits back for':''))],agents.map(({id,name,moves})=>
+  [name,...moves.map((m,i)=>m.name+' '+damageOf(id,i))]))
 }
 export const fill=text=>text.replace(/<!-- table:(\w+) -->[\s\S]*?<!-- \/table -->/g,(_,name)=>{
  if(!Object.hasOwn(tables,name))throw Error('No table called '+name)
  return `<!-- table:${name} -->\n${tables[name]()}\n<!-- /table -->`
 })
-const docs=path.join(import.meta.dirname,'..','docs')
-export const pages=()=>fs.readdirSync(docs).filter(f=>f.endsWith('.md')).map(f=>path.join(docs,f))
+const root=path.join(import.meta.dirname,'..')
+export const pages=()=>['README.md',...fs.readdirSync(path.join(root,'docs')).filter(f=>f.endsWith('.md')).map(f=>'docs/'+f)].map(f=>path.join(root,f))
 
 if(process.argv[1]===fileURLToPath(import.meta.url))for(const page of pages()){
  const old=fs.readFileSync(page,'utf8'),text=fill(old)

@@ -146,27 +146,27 @@ Its agents gain one level for every 280 trophies you have, up to level 10.
 | `maxRounds` | 60 | Rounds before a fight ends |
 <!-- /table -->
 
-<!-- table:agents -->
-| Agent | Coding tool | Quick damage | Power damage | Shield damage |
-| --- | --- | --- | --- | --- |
-| Barista | Claude Code | 16 | 32 | 13 |
-| Headphones | Claude Code | 17 | 38 | 10 |
-| Detective | Claude Code | 20 | 32 | 14 |
-| Hard-hat | Claude Code | 21 | 39 | 16 |
-| Rocket | Claude Code | 15 | 42 | 8 |
-| Scholar | Claude Code | 18 | 38 | 17 |
-| Tracer | Codex | 19 | 41 | 10 |
-| Gamer | Codex | 17 | 41 | 8 |
-| Night-shift | Codex | 17 | 39 | 8 |
-| Janitor | Codex | 21 | 44 | 14 |
-| Courier | Codex | 14 | 46 | 5 |
-| Scientist | Codex | 19 | 40 | 13 |
-| Astronomer | Antigravity | 18 | 31 | 12 |
-| Boombox | Antigravity | 18 | 35 | 10 |
-| Probe | Antigravity | 20 | 32 | 7 |
-| Gardener | Antigravity | 21 | 37 | 12 |
-| Pilot | Antigravity | 13 | 41 | 5 |
-| Matcha | Antigravity | 19 | 31 | 10 |
+<!-- table:moves -->
+| Agent | Quick | Power | Shield, hits back for |
+| --- | --- | --- | --- |
+| Barista | Espresso Shot 16 | Boil Over 32 | Steam Screen 13 |
+| Headphones | Sharp Note 17 | Bass Drop 38 | Noise Cancelling 10 |
+| Detective | Close Inspection 20 | Burning Clue 32 | Undercover 14 |
+| Hard-hat | Wrench Toss 21 | Wrecking Ball 39 | Brick Up 16 |
+| Rocket | Booster Bump 15 | Twin Launch 42 | Retro Burn 8 |
+| Scholar | Paper Cut 18 | Heavy Reading 38 | Hardcover 17 |
+| Tracer | Breakpoint 19 | Bug Swarm 41 | High Beam 10 |
+| Gamer | Rapid Fire 17 | Block Drop 41 | Pause 8 |
+| Night-shift | Kick the Can 17 | Caffeine Rush 39 | Family Size 8 |
+| Janitor | Dust Bunny 21 | Twister 44 | Wet Floor 14 |
+| Courier | Surprise Package 14 | Special Delivery 46 | Return to Sender 5 |
+| Scientist | Bubble Trouble 19 | Chain Reaction 40 | Crystal Growth 13 |
+| Astronomer | Home Run 18 | Black Hole 31 | Moon Phase 12 |
+| Boombox | Eject 18 | Max Volume 35 | Disco Ball 10 |
+| Probe | Target Lock 20 | Orbital Strike 32 | Decoy 7 |
+| Gardener | Quick Trim 21 | Flytrap 37 | Sunflower 12 |
+| Pilot | Corkscrew 13 | Bombs Away 41 | Loop the Loop 5 |
+| Matcha | Whisk Fling 19 | Tea Time 31 | Singing Bowl 10 |
 <!-- /table -->
 
 ## Settings of an online game

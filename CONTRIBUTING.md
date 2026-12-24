@@ -40,6 +40,8 @@ npm test
 npm run build
 ```
 
+If you changed a number in `shared/`, run `npm run docs` too. It fills the tables in the README and `docs/`.
+
 Also open the page you changed in a browser. For attacks, `dist/attack-lab.html` plays all 54 with a timeline and slow motion.
 
 ## Share your change

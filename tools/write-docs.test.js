@@ -4,7 +4,7 @@ import path from 'node:path'
 import test from 'node:test'
 import {fill,pages} from './write-docs.js'
 
-test('the tables in docs/ show the numbers the game uses',()=>{
+test('the tables in the README and docs/ show the numbers the game uses',()=>{
  const old=pages().filter(p=>{const text=fs.readFileSync(p,'utf8');return fill(text)!==text}).map(p=>path.basename(p))
  assert.deepEqual(old,[],'Run npm run docs')
 })
