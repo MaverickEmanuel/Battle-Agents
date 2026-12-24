@@ -199,6 +199,7 @@ async function show(v,act){
    news.notice(v.me)
   }
   state=v;render()
+  if(fighting(g)&&!fighting(old)&&!dialog.open)$('#picker button:not(:disabled)')?.focus({preventScroll:true})
   if(act==='upgrade'){play('unlock');dex.celebrate()}
   if(act==='newkey'){go('connect');toast('Disconnected. These lines have your new key.',{ms:5000})}
  }
@@ -299,6 +300,7 @@ document.addEventListener('click',e=>{
  musicStarted=true
  play(act==='leave'?'back':CONFIRMS.test(act)?'confirm':'tap')
  if(Object.hasOwn(actions,act))actions[act](...rest)
+ refocus(placeOf(el))
 })
 dialog.addEventListener('change',e=>{
  const place=e.target.dataset.rival
@@ -326,7 +328,10 @@ document.addEventListener('keydown',e=>{
   else if(n>=0){if(fight.select(n)){play('confirm');redraw()}}
   else if(e.key.toLowerCase()==='c'){if(fight.change()){play('tap');redraw()}}
   else if(e.key==='Escape'&&fight.keep()){play('back');redraw()}
- }else if(main&&!fighting(g))$('#arena-view .gold:not(:disabled)')?.click()
+ }else if(main&&!fighting(g)){
+  e.preventDefault()
+  if(!e.repeat)$('#arena-view .gold:not(:disabled)')?.click()
+ }
 })
 $('#close').onclick=()=>{play('back');dialog.close()}
 dialog.addEventListener('cancel',()=>play('back'))
