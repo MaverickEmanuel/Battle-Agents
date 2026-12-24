@@ -2,6 +2,7 @@
 import http from 'node:http'
 import os from 'node:os'
 import {resolve} from 'node:path'
+import {accessList} from './accounts.js'
 import {createApp} from './app.js'
 import {watchUsage} from './tracker.js'
 const {env}=process
@@ -14,7 +15,9 @@ function online(){
  const missing=['GITHUB_CLIENT_ID','GITHUB_CLIENT_SECRET'].filter(k=>!env[k])
  if(missing.length)refuse('PUBLIC_URL is set, so this is an online game. Players log in with GitHub, which also needs '+missing.join(' and ')+'.')
  if(!/^https?:$/.test(URL.parse(env.PUBLIC_URL)?.protocol))refuse('PUBLIC_URL must be a full address, such as https://play.example.com')
- return {url:new URL(env.PUBLIC_URL).origin,github:{clientId:env.GITHUB_CLIENT_ID,clientSecret:env.GITHUB_CLIENT_SECRET,url:env.GITHUB_URL||'https://github.com',apiUrl:env.GITHUB_API_URL||'https://api.github.com'},ipHeader:env.IP_HEADER}
+ let allows
+ try{allows=accessList(env.PLAYERS)}catch(e){refuse('PUBLIC_URL is set, so this is an online game. '+e.message)}
+ return {url:new URL(env.PUBLIC_URL).origin,allows,github:{clientId:env.GITHUB_CLIENT_ID,clientSecret:env.GITHUB_CLIENT_SECRET,url:env.GITHUB_URL||'https://github.com',apiUrl:env.GITHUB_API_URL||'https://api.github.com'},ipHeader:env.IP_HEADER}
 }
 const hosted=online()
 let app

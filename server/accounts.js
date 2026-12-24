@@ -14,11 +14,20 @@ function redirect(res,to){
  res.end()
 }
 
-export function createAccounts({store,url,github,log}){
+// Who may log in, from a list such as "ada, Grace" or "*" for everyone. Returns a function that says so for a GitHub name.
+export function accessList(text=''){
+ const names=text.split(',').map(x=>x.trim().toLowerCase()).filter(Boolean),wrong=names.find(x=>x!=='*'&&!/^[a-z0-9-]{1,39}$/.test(x))
+ if(!names.length)throw Error('PLAYERS must say who can log in: GitHub names separated by commas, or * for everyone.')
+ if(wrong)throw Error('PLAYERS has "'+wrong+'", which is not a GitHub name. Separate the names with commas, or use * for everyone.')
+ return login=>names.includes('*')||names.includes(login.toLowerCase())
+}
+
+export function createAccounts({store,url,github,allows,log}){
  const callback=url+'/login/callback',secure=url.startsWith('https:')?'; Secure':''
  const sessionCookie=(token,age)=>'session='+token+'; HttpOnly; SameSite=Strict; Path=/; Max-Age='+age+secure
  // Lax, because the browser has to send it when GitHub sends the player back.
  const loginCookie=(value,age)=>'login='+value+'; HttpOnly; SameSite=Lax; Path=/login; Max-Age='+age+secure
+ store.keepSessions(allows)
  const sessionOf=req=>sha(cookie(req,'session'))
  const ask=(address,options)=>fetch(address,{...options,redirect:'error',signal:AbortSignal.timeout(github.timeout??10000)}).then(r=>r.json())
  // The person GitHub says this is, or null. What went wrong is logged without the answer: it can hold a token.
@@ -46,7 +55,10 @@ export function createAccounts({store,url,github,log}){
  }
  function playerFor(user){
   const known=store.byGithub(user.id)
-  if(known)return known
+  if(known){
+   store.setLogin(known,user.login)
+   return known
+  }
   const key=id()
   store.addPlayer(key,{...newUser(key),name:freeName(user.login),named:false},user)
   return key
@@ -62,14 +74,14 @@ export function createAccounts({store,url,github,log}){
   async finish(req,res,query){
    const [state,verifier,room]=cookie(req,'login').split('.'),code=query.get('code')
    const user=state&&verifier&&code&&same(query.get('state')??'',state)?await identify(code,verifier):null
-   const cookies=[loginCookie('',0)]
-   if(user){
+   const cookies=[loginCookie('',0)],refused=user&&!allows(user.login)
+   if(user&&!refused){
     const token=secret()
     store.addSession(sha(token),playerFor(user),Date.now()+SESSION)
     cookies.push(sessionCookie(token,SESSION/1000))
    }
    res.setHeader('Set-Cookie',cookies)
-   redirect(res,user?(room?'/?room='+room:'/')+'#arena':'/?login=failed'+(room?'&room='+room:'')+'#arena')
+   redirect(res,refused?'/?login=closed#arena':user?(room?'/?room='+room:'/')+'#arena':'/?login=failed'+(room?'&room='+room:'')+'#arena')
   },
   logout(req,res){
    store.dropSession(sessionOf(req))

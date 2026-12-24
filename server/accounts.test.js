@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
+import { accessList } from './accounts.js'
 import { listen, online, TEAM } from './testkit.js'
 
 const FAILED = '/?login=failed#arena', DAY = 864e5
@@ -106,6 +107,34 @@ test('a session ends after 90 days, or when its player logs out', async t => {
   assert.equal(game.saved().sessions.length, 0)
 })
 
+test('the access list takes names in any case, or everyone, and refuses what can\'t be a name', () => {
+  const some = accessList(' Ada, grace-h ,'), all = accessList('ada,*')
+  assert.deepEqual(['ada','ADA','Grace-H','grace','ada, grace-h',''].map(some), [true,true,true,false,false,false])
+  assert.equal(all('whoever'), true)
+  for (const nothing of [undefined,'',' , ']) assert.throws(() => accessList(nothing), /^Error: PLAYERS must say who can log in/)
+  for (const wrong of ['ada grace','@ada','https://github.com/ada']) assert.throws(() => accessList('bob,' + wrong), /is not a GitHub name/)
+})
+
+test('someone who is not on the access list gets no account, and is told', async t => {
+  const game = await online(t, { players:'Ada' }), eve = game.browser()
+  assert.equal(await eve.login('eve', '/login?room=ab12cd'), '/?login=closed#arena')
+  assert.deepEqual([eve.jar.size,game.saved().users,(await eve('state')).signedOut], [0,[],true])
+  assert.equal(await game.browser().login('ADA'), '/#arena')
+})
+
+test('someone taken off the list is logged out at the next start, and is known by their new name', async t => {
+  const game = await online(t, { players:'ada,bob' }), ada = await game.player('ada'), bob = await game.player('bob')
+  game.restart('ada')
+  assert.deepEqual([(await ada('state')).me.name,(await bob('state')).signedOut], ['ada',true])
+  assert.equal(await bob.login('bob'), '/?login=closed#arena')
+  game.github.rename('ada', 'countess')
+  game.restart('countess')
+  assert.equal((await ada('state')).signedOut, true)
+  await ada.login('countess')
+  game.restart()
+  assert.deepEqual([(await ada('state')).me.name,game.saved().users.length], ['ada',2])
+})
+
 test('names from GitHub are cut to fit, and no two accounts share one', async t => {
   const game = await online(t), name = async login => (await (await game.player(login))('state')).me.name
   assert.equal(await name('a-really-long-login-name'), 'a-really-long-lo')
@@ -122,7 +151,7 @@ test('names from GitHub are cut to fit, and no two accounts share one', async t 
 test('without an account you can look at the leaderboard, and nothing you do is kept', async t => {
   const game = await online(t), ada = await game.player('ada'), visitor = game.browser()
   await ada('ranked', {team:TEAM})
-  for (const act of ['solo','ranked','create','join','pick','leave','name','tutored','logout','nonsense']) assert.deepEqual(await visitor(act, {team:TEAM}, 401), {error:'Log in to do that'})
+  for (const act of ['solo','ranked','create','join','pick','leave','name','upgrade','newkey','history','tutored','logout','nonsense']) assert.deepEqual(await visitor(act, {team:TEAM}, 401), {error:'Log in to do that'})
   assert.deepEqual(await visitor('board'), {board:[],rank:null,total:0})
   assert.equal((await visitor.visit('/events?tab=one')).status, 401)
   assert.equal(visitor.jar.size, 0)

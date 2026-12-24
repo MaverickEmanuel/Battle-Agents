@@ -2,8 +2,10 @@
 import fs from 'node:fs'
 import {extname,join,resolve} from 'node:path'
 import {COUNTRIES} from '../shared/countries.js'
+import {dayOf} from '../shared/days.js'
 import {validReport} from '../shared/harnesses.js'
-import {isOpen,recordReport} from '../shared/rewards.js'
+import {countryOpens,setCountry} from '../shared/player.js'
+import {isOpen,recordReport,upgrade,upgradeProblem} from '../shared/rewards.js'
 import {KEEP} from '../shared/settings.js'
 import {createAccounts} from './accounts.js'
 import {check,createFights} from './fights.js'
@@ -46,9 +48,9 @@ async function readBody(req){
  return b
 }
 
-export function createApp({save,url,github,ipHeader,log=console}){
+export function createApp({save,url,github,allows,ipHeader,log=console}){
  const online=!!github,store=openStore(save,{local:!online,log:log.log})
- const accounts=online&&createAccounts({store,url,github,log})
+ const accounts=online&&createAccounts({store,url,github,allows,log})
  const live=createLive(),fights=createFights({store,listed:!online,here:live.has,tell:live.nudge}),timers=[]
  function every(ms,fn){
   const timer=setInterval(()=>{try{fn()}catch(e){log.error(e)}},ms)
@@ -83,8 +85,9 @@ export function createApp({save,url,github,ipHeader,log=console}){
   store.addPlayer(key)
   return key
  }
+ const checkCountry=country=>check(country===''||COUNTRIES.includes(country),'Unknown country')
  function leaderboard({country=''},key){
-  check(country===''||COUNTRIES.includes(country),'Unknown country')
+  checkCountry(country)
   return store.board(country,key)
  }
  function rename(key,b,by){
@@ -92,7 +95,9 @@ export function createApp({save,url,github,ipHeader,log=console}){
   check(validName(b.name),'Use 2–16 letters, numbers, _ or -')
   check(!b.title||typeof b.title==='string'&&Object.hasOwn(store.player(key).earned,b.title),'Title not earned yet')
   check(!online||!store.nameTaken(b.name,key),'That name is taken')
+  if(b.country!==undefined)checkCountry(b.country)
   store.update(key,u=>{
+   check(b.country===undefined||setCountry(u,b.country,Date.now()),'You can change your country again on '+dayOf(countryOpens(u)))
    u.name=b.name;u.title=b.title||''
    if(online)u.named=true
   })
@@ -103,6 +108,7 @@ export function createApp({save,url,github,ipHeader,log=console}){
   if(b.act==='board')return leaderboard(b,key)
   if(b.act==='history')return {history:store.history(key)}
   if(b.act==='name')rename(key,b,by)
+  if(b.act==='upgrade')improve(key,b,by)
   if(b.act==='newkey')newKey(key,by)
   // The tutorial fight runs in the browser. All the server keeps is that this player has had it.
   if(b.act==='tutored'){
@@ -121,6 +127,14 @@ export function createApp({save,url,github,ipHeader,log=console}){
   live.end(key,accounts.sessionOf(req))
   accounts.logout(req,res)
   return visit({act:'state'})
+ }
+ function improve(key,{agent,to},by){
+  store.update(key,u=>{
+   const problem=upgradeProblem(u,agent,to)
+   check(!problem,problem)
+   upgrade(u,agent,to,Date.now())
+  })
+  live.nudge([key],by)
  }
  // Whatever still has the old key can't report any more. The logs are free for whichever computer connects next.
  function newKey(key,by){

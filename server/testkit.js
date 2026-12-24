@@ -11,6 +11,7 @@ import { Readable } from 'node:stream'
 import { text } from 'node:stream/consumers'
 import { setTimeout as wait } from 'node:timers/promises'
 import { createFakeGithub } from '../tools/fake-github.js'
+import { accessList } from './accounts.js'
 import { createApp } from './app.js'
 
 export function folder(t) {
@@ -39,7 +40,7 @@ export function clock(t, now = 1e12) {
 }
 export function start(t, options) {
   const save = join(folder(t), 'test.db')
-  const open = () => createApp({ save, url:'http://game.test', ...options })
+  const open = () => createApp({ save, url:'http://game.test', allows:accessList('*'), ...options })
   let app = open()
   t.after(() => app.close())
   function restart() {
@@ -155,7 +156,8 @@ export async function online(t, options = {}) {
   const url = await listen(t, (req, res) => app.handler(req, res)), keys = { clientId:'an-id', clientSecret:'a-secret' }
   const githubUrl = await listen(t, (req, res) => github.handler(req, res))
   github = createFakeGithub({ ...keys, callback:url + '/login/callback' })
-  const open = () => createApp({ save, url, github:{ ...keys, url:githubUrl, apiUrl:githubUrl, ...options.github }, log, ...options.app })
+  let players = options.players ?? '*'
+  const open = () => createApp({ save, url, allows:accessList(players), github:{ ...keys, url:githubUrl, apiUrl:githubUrl, ...options.github }, log, ...options.app })
   app = open()
   t.after(() => app.close())
   return {
@@ -165,8 +167,9 @@ export async function online(t, options = {}) {
       await page.login(name)
       return page
     },
-    restart() {
+    restart(list = players) {
       app.close()
+      players = list
       app = open()
     }
   }
