@@ -1,27 +1,29 @@
 # How the online game runs on Fly.io. Setup steps are in docs/deploy.md.
 # Change app and PUBLIC_URL together: they must name the same place.
-app = "battle-agents"
+app = "pixel-duel-test"
 primary_region = "iad"
 kill_signal = "SIGTERM"
 kill_timeout = 10
 
 [env]
-  PUBLIC_URL = "https://battle-agents.fly.dev"
+  PUBLIC_URL = "https://pixel-duel-test.fly.dev"
   IP_HEADER = "fly-client-ip"
 
 # Everything lives in one SQLite file, so there must only ever be one machine.
 [mounts]
   source = "data"
   destination = "/data"
-  initial_size = "3gb"
+  initial_size = "1gb"
   snapshot_retention = 14
 
 [http_service]
   internal_port = 8080
   force_https = true
-  auto_stop_machines = "off"
+  # While we test: the machine sleeps when no page is open, and the first visit wakes it. Before inviting players, set
+  # these to "off" and 1.
+  auto_stop_machines = "stop"
   auto_start_machines = true
-  min_machines_running = 1
+  min_machines_running = 0
 
   # Every open page keeps one connection for live updates.
   [http_service.concurrency]

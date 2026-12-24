@@ -51,6 +51,12 @@ The game keeps all its data in one SQLite file on one disk. Run exactly one mach
 
    Open the address, log in with GitHub, and finish a fight from two different networks.
 
+## Before you invite players
+
+`fly.toml` is set up for testing at the lowest cost. The machine sleeps when no page is open, and the first visit after that takes a few seconds. Set `auto_stop_machines = "off"` and `min_machines_running = 1`, then deploy.
+
+The disk starts at 1 GB. It can grow with `fly volumes extend <volume id> --size <GB>`, but it can never shrink.
+
 ## Deploy a new version
 
 Merge to `main`, then run `fly deploy` from an up-to-date `main`. The game is away for a few seconds. Open pages reconnect, and unfinished fights continue where they were.
