@@ -2,6 +2,15 @@
 
 You use your coding tools as usual. That unlocks agents. You fight with a team of three, win trophies and coins, and climb six leagues.
 
+The game has the same guide with pictures, and a small stage where you can try every pair of moves. Press **?** at the top of any page, or open [swarmbrawl.fly.dev/#guide](https://swarmbrawl.fly.dev/#guide).
+
+## The short version
+
+1. **Code.** Work in Claude Code, Codex or Antigravity. New tokens count by themselves.
+2. **Unlock.** Each new agent needs tokens in its own tool, and a league.
+3. **Fight.** Bring three agents, and guess what the other side picks.
+4. **Climb.** Trophies take you up the leagues. Coins make your agents stronger.
+
 ## Join
 
 1. Open the game and press **Log in with GitHub**. The game sees your public GitHub name and nothing else.
@@ -21,7 +30,20 @@ Each side has three agents. Both players pick a move in secret, and then both mo
 | **Power** | A big hit. A Shield stops it. |
 | **Shield** | Stops a Power and hits back. Loses to a Quick. |
 
-Every move also fills the agent's context. When it is full, the agent sits out a round and takes more damage for the rest of the fight, so change agents before that happens. **How fights work** on the Arena page has the details.
+If both sides attack, both attacks land, and the Power hurts more. So each move beats one other: Quick beats Shield, Shield beats Power, and Power beats Quick.
+
+<!-- table:context -->
+| What an agent does | Context blocks, of 4 |
+| --- | --- |
+| Quick | +1 |
+| Power | +2 |
+| Shield | +2 |
+| Rests on the bench | −1 |
+<!-- /table -->
+
+Every move also fills the agent's context. When it is full, the agent compacts: it sits out a round, comes back empty, and takes more damage for the rest of the fight. Change agents before that happens. Resting on the bench clears context again. Your last agent never compacts.
+
+You can play with the keyboard: **Q**, **W** and **E** for the three moves, **C** to change agents, and **1**, **2** and **3** to choose one.
 
 There are three kinds of fight:
 
@@ -33,7 +55,7 @@ There are three kinds of fight:
 
 ## Climb the leagues
 
-A ranked win gives trophies and a loss takes some away. Beating someone with more trophies than you is worth more. Losing costs less in the lower leagues. Once you reach a league you stay in it, even after a losing streak.
+A ranked win gives trophies and a loss takes some away. Beating someone with more trophies than you is worth more. Losing costs less in the lower leagues. Once you reach a league you stay in it, even after a losing streak. Each league has its own arena.
 
 <!-- table:leagues -->
 | League | From | An even win | An even loss | Coins for reaching it |
@@ -105,3 +127,19 @@ Losing a fight never costs coins.
 ## Badges
 
 Badges mark goals such as using a tool seven days in a row or winning ten fights in a row. Each one pays coins once and gives you a title to wear next to your name. The **Progress** page lists them all.
+
+## The leaderboard
+
+The **Leaderboard** page shows the best three on a podium, everyone below them, and how many trophies you need for the next place. You are on it after your first ranked win. Choose a country in your account to be on that country's list too.
+
+## Questions
+
+**Do I need all three coding tools?** No. One is enough to play and to climb. But a family only unlocks with its own tool.
+
+**Does using more tokens make me win?** No. Tokens unlock agents, and there is a daily maximum. Fights are won by what you pick.
+
+**Does the game see my prompts or my code?** No. A small plugin on your computer counts, and only the counts are sent. [Tracking](tracking.md) lists everything that leaves your computer.
+
+**What do I lose when I lose?** Some trophies. Never coins, never agents, and never a league you have reached.
+
+**Nobody is online. Can I still climb?** Yes. The computer steps in after a few seconds. The first few of those fights each day move your trophies.

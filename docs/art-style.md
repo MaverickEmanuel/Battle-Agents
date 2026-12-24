@@ -320,3 +320,17 @@ Lessons from drawing the set of 18. Like the working conventions, these are Clau
 | Gardener | Planted: lands point first in the soil, and daisies come up around him | Siesta: sits under his hat, plant and shears on the ground | Approved |
 | Pilot | Propeller Hat: noses in, bounces flat, and the propeller lands on his head | Layover: naps in the parked plane, goggles pushed up, scarf hanging | Approved |
 | Astronomer | Fallen Star: tumbles down, his hat lands back on him, and stars circle | Stargazer's Nap: sits with his eyes shut, hat hung on the upright telescope | Yes |
+
+## The game around the fighters
+
+Pages have one look, so a new part should use what is already there. The colours are variables at the top of `client/style.css`.
+
+- **Background:** a night-blue honeycomb, because SwarmBrawl is about a swarm. `client/art/backdrop.js` draws one small tile and the stylesheet repeats it.
+- **Panels:** cream, with a dark outline and a hard shadow below. Corners are square, and nothing is blurred.
+- **Gold:** the one thing to press next. Other buttons are cream.
+- **Moves:** Quick is blue, Power is gold and Shield is green, on buttons, in the reveal, in the list of rounds and in the guide.
+- **Drawings:** `client/icons.js` has the bee, shields, coins, badges and menu signs as rows of letters, one letter a pixel. There are no image files to load.
+- **The bee:** an angry bee with two boxing gloves. The gloves are drawn apart, so that they can punch.
+- **Badges:** a cell of the honeycomb in bronze, silver, gold, platinum or diamond, by how many coins the badge pays. Grey until it is earned.
+- **Arenas:** `client/art/arenas.js` gives the valley new colours for each league. Change the valley in `field.js`, and all six change.
+- **Movement:** pages, dialogs and buttons move for less than a third of a second. Nothing moves for people who ask their system for less motion.

@@ -92,7 +92,7 @@ A fight has a `kind`. `server/fights.js` runs all three, and `settle()` in `shar
 
 ## Pages
 
-`client/index.html` contains every page, and the address picks one: `#` (landing), `#arena`, `#agents` or `#agents/<id>`, `#leagues`, `#progress`, and `#connect` or `#connect/<tool>`. `route()` in `client/app.js` switches between them. Three cases skip the landing page: an invite link (`?room=`), a fight in progress and coming back from a login.
+`client/index.html` contains every page, and the address picks one: `#` (landing), `#arena`, `#agents` or `#agents/<id>`, `#leagues`, `#leaderboard`, `#progress`, `#connect` or `#connect/<tool>`, and `#guide` or `#guide/<section>`. `route()` in `client/app.js` switches between them. Three cases skip the landing page: an invite link (`?room=`), a fight in progress and coming back from a login.
 
 | File | Job |
 | :--- | :--- |
@@ -100,15 +100,17 @@ A fight has a `kind`. `server/fights.js` runs all three, and `settle()` in `shar
 | `client/live.js` | When to ask the server for news. It has no DOM and no network, so tests run it in Node |
 | `client/api.js` | The requests to `/api` and the event stream |
 | `client/words.js` | The text that differs between the ways to play |
-| `client/header.js` | The bar at the top: pages, trophies, coins and the player's name |
+| `client/header.js` | The bar at the top: pages, trophies, coins and the player's name. Up to 900 pixels wide, the pages are a bar at the bottom, which a fight hides |
 | `client/landing.js` | The landing page |
 | `client/arena-page.js` | The Arena outside a fight: league, getting started, ways to fight, the team |
 | `client/fight.js` | The fight screen: team bars, choosing, the reveal and playing each round |
 | `client/result.js` | What a fight brought, and what a win or a loss would bring |
 | `client/agents-page.js` | The Agents page: stage, stats, what an agent needs, upgrades, filters |
-| `client/leagues-page.js` | The Leagues page: the road, the leaderboard and the last fights |
+| `client/leagues-page.js` | The Leagues page: the road and the last fights |
+| `client/leaderboard-page.js` | The Leaderboard page: the podium, what the next place takes, and the list |
 | `client/progress-page.js` | The Progress page: tokens, computers, what comes next, badges |
 | `client/connect-page.js` | The Connect page. Its `SETUP` table has every line that players paste |
+| `client/guide-page.js` | The How to play page. Its numbers come from `shared/`, and its small stage plays each pair of moves through `resolve()` |
 | `client/goals.js` | What an agent still needs, and the next thing a player can do about it |
 | `client/steps.js` | The getting started list |
 | `client/news.js` | Which agents, badges and leagues are new to the player |
@@ -117,6 +119,8 @@ A fight has a `kind`. `server/fights.js` runs all three, and `settle()` in `shar
 | `client/dialogs.js` | What is in the dialogs |
 | `client/cards.js`, `road.js`, `stats.js`, `icons.js`, `ui.js` | Pieces that several pages share |
 | `client/store.js` | What this browser remembers, such as the team and the volume |
+| `client/art/arenas.js` | The six arenas: the valley of `field.js` in the colours of each league |
+| `client/art/backdrop.js` | The honeycomb behind every page |
 | `client/art/demo.js` | Sets up single moves outside a duel, for the landing page, the Agents page and the Attack Lab |
 
 Buttons use `data-do="action"` or `data-do="action:value"`, and one click listener in `app.js` handles them all.

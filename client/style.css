@@ -126,7 +126,7 @@ nav a:hover .glyph,nav a[aria-current] .glyph{transform:translateY(-2px) scale(1
 }
 @keyframes jab{50%{transform:translate(0,-6px)}}
 @media(max-width:1120px){.brand strong>span{display:none}}
-@media(max-width:800px){
+@media(max-width:900px){
  body{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
  header .row{height:62px;gap:7px}
  .bee{height:42px}
@@ -180,7 +180,7 @@ dialog button:not(.plain,#close){font:16px bits}
 .guide p{margin:2px 0}
 .guide .m{display:inline-block;padding:1px 6px}
 output{position:fixed;inset:auto auto 22px 50%;margin:0;border:4px solid var(--deep);box-shadow:inset 0 0 0 2px var(--gold),var(--box);transform:translateX(-50%);background:var(--ink);color:#fff;padding:15px 22px;width:max-content;max-width:92vw}
-@media(max-width:800px){output{bottom:calc(80px + env(safe-area-inset-bottom))}}
+@media(max-width:900px){output{bottom:calc(80px + env(safe-area-inset-bottom))}}
 
 /* The scene: the arena, the Agents page, the landing page and the labs */
 .scene{position:relative;aspect-ratio:400/150;overflow:hidden;isolation:isolate}
@@ -760,6 +760,7 @@ kbd,.kbd{font:bold 11px monospace;border:1px solid #20263f88;padding:0 4px}
 @media(max-width:1150px){.team>div.fighter canvas.mini{display:none}}
 @media(max-width:1000px){
  .road{grid-template-columns:repeat(3,minmax(0,1fr));gap:34px 14px}
+ .road li:nth-child(3):after{display:none}
  .start ol{grid-auto-flow:row;grid-template-columns:1fr 1fr;grid-auto-columns:auto}
  .strip{flex-wrap:wrap}
  .arena-opts .hint{display:none}
@@ -821,11 +822,12 @@ kbd,.kbd{font:bold 11px monospace;border:1px solid #20263f88;padding:0 4px}
  .loop li{padding:12px 10px 14px}
  .loop .pic{height:70px;margin:-12px -10px 10px}
  .loop p{font-size:13px}
- .loop .glyph{height:36px}.loop .shield{height:46px}.loop canvas.mini{width:80px;height:80px;margin:-6px}
+ .loop .glyph{height:36px}.loop .shield{height:46px}.loop canvas.mini{width:60px;height:60px}
  .choose{grid-template-columns:minmax(0,1fr);gap:14px;padding:14px 12px 18px}
  .story{grid-template-columns:repeat(2,minmax(0,1fr))}
  .unlocks td,.unlocks th{padding-inline:8px}
- .unlocks canvas.mini{width:40px;height:40px}
+ .unlocks td{white-space:nowrap}
+ .unlocks canvas.mini{width:40px;height:40px;margin-right:-6px}
  .pays div{flex-direction:column;gap:2px}
  .pays dd{text-align:left}
  .ladder small{font-size:9px}
@@ -891,7 +893,7 @@ kbd,.kbd{font:bold 11px monospace;border:1px solid #20263f88;padding:0 4px}
  .land canvas,.podium>canvas{height:100%;top:0}
  .road{grid-template-columns:minmax(0,1fr);gap:26px}
  .road li{display:grid;grid-template-columns:52px 1fr;text-align:left;align-items:center;gap:2px 12px;padding:0 12px 12px}
- .road li:not(:last-child):after{left:calc(50% - 15px);top:calc(100% + 2px);border-width:15px 15px 0;border-color:var(--gold) transparent transparent}
+ .road li:not(:last-child):after{display:block;left:calc(50% - 15px);top:calc(100% + 2px);border-width:15px 15px 0;border-color:var(--gold) transparent transparent}
  .land{grid-column:1/-1;height:78px;margin:0 -12px 8px}
  .road .shield{grid-row:span 2;margin-top:-30px;height:58px}
  .road dl,.opens{grid-column:1/-1}
