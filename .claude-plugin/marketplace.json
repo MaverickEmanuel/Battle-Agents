@@ -1,0 +1,12 @@
+{
+  "name": "swarmbrawl",
+  "description": "SwarmBrawl, the game where using your coding agents levels up your fighters",
+  "owner": { "name": "MaverickEmanuel", "url": "https://github.com/MaverickEmanuel" },
+  "plugins": [
+    {
+      "name": "swarmbrawl",
+      "source": "./plugin",
+      "description": "Counts your prompts and new tokens for SwarmBrawl. Your text never leaves your computer."
+    }
+  ]
+}

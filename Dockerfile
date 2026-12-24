@@ -3,6 +3,7 @@ FROM node:26-slim
 WORKDIR /app
 COPY package.json ./
 COPY server ./server
+COPY plugin/lib ./plugin/lib
 COPY shared ./shared
 COPY client ./client
 COPY assets/sprites ./assets/sprites

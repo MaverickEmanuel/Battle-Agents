@@ -4,7 +4,7 @@ import os from 'node:os'
 import {resolve} from 'node:path'
 import {accessList} from './accounts.js'
 import {createApp} from './app.js'
-import {watchUsage} from './tracker.js'
+import {watchUsage} from '../plugin/lib/usage.js'
 const {env}=process
 process.chdir(resolve(import.meta.dirname,'..'))
 const lan=Object.entries(os.networkInterfaces()).sort(([a],[b])=>Number(b.startsWith('en'))-Number(a.startsWith('en'))).flatMap(([,list])=>list).find(n=>n.family==='IPv4'&&!n.internal)?.address||'localhost'
