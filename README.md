@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/hero-banner.png" alt="SwarmBrawl: Prompt. Unlock. Duel." width="100%" />
+<img src="assets/hero-banner.png" alt="SwarmBrawl: Code. Unlock. Climb the league." width="100%" />
 
 <br />
 
