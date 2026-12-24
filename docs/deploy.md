@@ -70,7 +70,21 @@ This replaces the whole list and restarts the game. Whoever is no longer on it i
 
 ## Deploy a new version
 
-Merge to `main`, then run `fly deploy` from an up-to-date `main`. The game is away for a few seconds. Open pages reconnect, and unfinished fights continue where they were.
+Merge to `main`. GitHub runs the checks, and when they pass it deploys. Changes to only the docs or the README pictures don't deploy. The game is away for a few seconds. Open pages reconnect, and unfinished fights continue where they were.
+
+The **Actions** tab on GitHub shows each deploy. If one fails, the job's log says why, and **Re-run failed jobs** tries again.
+
+To deploy by hand, run `fly deploy --ha=false` from an up-to-date `main`.
+
+### Give GitHub the key to deploy
+
+GitHub needs a key from Fly, saved in the repository as the secret `FLY_API_TOKEN`. Someone with access to both the Fly app and the repository runs this once. The key goes straight from Fly to GitHub and is never shown.
+
+```bash
+fly tokens create deploy --app <name> --name github-actions --expiry 8760h | gh secret set FLY_API_TOKEN --repo <owner>/<repository>
+```
+
+The key can only manage this one app. It stops working after a year (8760 hours), and then deploys fail until you run the command again. To take the key back sooner, find its ID with `fly tokens list --app <name>` and run `fly tokens revoke <id>`.
 
 ## Use your own domain
 

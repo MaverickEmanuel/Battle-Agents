@@ -84,6 +84,10 @@ Install the plugin on each computer with the same account. The daily maximum is 
 
 ## Accounts and hosting
 
+### Merging puts the game online (2026-12-24)
+
+GitHub deploys `main` to Fly.io as soon as the checks pass. Robert wants what is merged to be what people play, without a step that someone can forget. GitHub builds the game itself, so a deploy adds nothing to the Fly bill. Anyone who can merge can therefore change the live game, and an unfinished change should stay on its branch.
+
 ### Only people on a list can log in while we test (2026-12-24)
 
 The server reads GitHub names from the `PLAYERS` setting and turns everyone else away. Their keys stop counting too. A name belongs to the first GitHub account that logs in with it, because GitHub lets anyone take a name that someone else gave up. A public game without that setting refuses to start, so a forgotten setting can't open the game to strangers.
