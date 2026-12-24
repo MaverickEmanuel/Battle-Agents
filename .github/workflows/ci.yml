@@ -32,6 +32,17 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  # Players on Windows get their own hook command, which only cmd.exe can try.
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test plugin/plugin.test.js
+
   # Puts main online once the checks pass. FLY_API_TOKEN can only deploy this one app. docs/deploy.md says how to make it.
   deploy:
     needs: check

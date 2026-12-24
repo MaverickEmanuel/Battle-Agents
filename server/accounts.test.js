@@ -231,3 +231,13 @@ test('nobody can be called Computer', async t => {
   assert.equal((await page('state')).me.name, 'computer2')
   assert.equal((await page('name', { name:'Computer' }, 400)).error, 'That name is taken')
 })
+
+test('someone with a stolen session can not keep its player from ending it', async t => {
+  t.mock.method(Date, 'now', () => 1e12)
+  const game = await online(t), thief = await game.player('ada'), here = await game.player('ada')
+  while (await thief('newkey').catch(() => null));
+  await here.login('ada')
+  await here('newkey')
+  assert.equal((await thief('state')).signedOut, true)
+  assert.equal((await here('state')).me.name, 'ada')
+})

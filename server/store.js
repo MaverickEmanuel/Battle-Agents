@@ -115,8 +115,8 @@ export function openStore(file,{local=false,log=console.log,patience=5000}={}){
   addResult:db.prepare('INSERT INTO results(at,a,b,winner,kind,rounds,ended,trophies_a,trophies_b) VALUES(?,?,?,?,?,?,?,?,?)'),
   // Such fights cost nothing to start, so without this one player could fill the disk. The page shows KEEP.history, and
   // metComputer has to find the ones of today.
-  keepNewest:db.prepare(`DELETE FROM results WHERE a=?1 AND kind=?2 AND (b IS NULL)=?3 AND rowid NOT IN (
-   SELECT rowid FROM results WHERE a=?1 AND kind=?2 AND (b IS NULL)=?3 ORDER BY at DESC,rowid DESC LIMIT ${Math.max(KEEP.history,MATCH.computerADay)})`),
+  keepNewest:db.prepare(`DELETE FROM results WHERE a=?1 AND kind=?2 AND b IS ?3 AND rowid NOT IN (
+   SELECT rowid FROM results WHERE a=?1 AND kind=?2 AND b IS ?3 ORDER BY at DESC,rowid DESC LIMIT ${Math.max(KEEP.history,MATCH.computerADay)})`),
   history:db.prepare(`SELECT at,kind,side,winner,r.trophies,rounds,ended,foe,f.name,f.title,f.country,f.trophies foeTrophies FROM (
    SELECT * FROM (SELECT rowid n,at,kind,0 side,winner,trophies_a trophies,rounds,ended,b foe FROM results WHERE a=?1 ORDER BY at DESC,rowid DESC LIMIT ?2)
    UNION ALL SELECT * FROM (SELECT rowid n,at,kind,1 side,winner,trophies_b trophies,rounds,ended,a foe FROM results WHERE b=?1 ORDER BY at DESC,rowid DESC LIMIT ?2)
@@ -219,7 +219,7 @@ export function openStore(file,{local=false,log=console.log,patience=5000}={}){
   // keys and trophies are for both sides, and winner is a side, or 2 for a draw.
   addResult({at,keys:[a,b],winner,kind,rounds,ended=null,trophies}){
    sql.addResult.run(at,a,b,winner,kind,rounds,ended,...trophies)
-   if(!b||kind!=='ranked')sql.keepNewest.run(a,kind,b?0:1)
+   if(!b||kind!=='ranked')sql.keepNewest.run(a,kind,b)
   },
   // Ranked fights since then between two players, or between one and the computer.
   met:(a,b,since)=>(b?sql.met.get(a,b,since):sql.metComputer.get(a,since)).n,

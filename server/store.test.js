@@ -201,23 +201,24 @@ test('ranked fights are counted per opponent, whoever came first, and the comput
 
 test('of fights that cost nothing to start only the newest are kept, and that never brings back a fight for trophies',t=>{
   const {file,open}=box(t,v2),db=open(),many=(n,at,keys,kind)=>{for(let i=0;i<n;i++)db.addResult({at:at+i,keys,winner:0,kind,rounds:3,trophies:[0,0]})}
-  many(5,100,[A,B],'ranked')
+  many(50,100,[A,B],'ranked')
   many(MATCH.computerADay,200,[A,null],'ranked')
   many(100,300,[A,null],'practice')
+  many(1,400,[A,C],'room')
   many(100,500,[A,B],'room')
-  assert.deepEqual([db.met(A,B,0),db.met(A,null,0)],[5,MATCH.computerADay])
+  assert.deepEqual([db.met(A,B,0),db.met(A,null,0)],[50,MATCH.computerADay])
   many(100,700,[A,null],'ranked')
   many(1,900,[B,null],'practice')
-  assert.deepEqual([db.met(A,B,0),db.met(A,null,0)],[5,KEEP.history])
+  assert.deepEqual([db.met(A,B,0),db.met(A,null,0)],[50,KEEP.history])
   assert(db.met(A,null,700)>=MATCH.computerADay)
-  assert.equal(db.history(A).length,KEEP.history)
+  assert.deepEqual([db.history(A).length,db.history(C).length],[KEEP.history,1])
   const disk=new DatabaseSync(file,{readOnly:true}),{n}=disk.prepare('SELECT count(*) n FROM results').get()
   disk.close()
-  assert.equal(n,5+3*KEEP.history+1)
+  assert.equal(n,50+3*KEEP.history+2)
 })
 
 test('a login belongs to the GitHub account that used it here first, also in a database from before that was kept',t=>{
-  const {open}=box(t),db=open({local:false})
+  const {file,open}=box(t),db=open({local:false})
   db.addPlayer(A,undefined,{id:1,login:'Ada'})
   db.claimLogin('ada',2)
   assert.equal(db.ownerOf('ada'),2)
@@ -226,6 +227,12 @@ test('a login belongs to the GitHub account that used it here first, also in a d
   db.close()
   const again=open({local:false})
   assert.deepEqual([again.ownerOf('ADA'),again.ownerOf('bob')],[2,3])
+  again.addPlayer(C,undefined,{id:4,login:'bob'})
+  again.close()
+  const disk=new DatabaseSync(file)
+  disk.exec("DROP TABLE logins;UPDATE players SET created=1 WHERE github=4")
+  disk.close()
+  assert.equal(open({local:false}).ownerOf('bob'),4)
 })
 
 test('the first computer to report a log is the one that counts it, until it has been silent for a week',t=>{

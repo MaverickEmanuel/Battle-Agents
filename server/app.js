@@ -1,6 +1,7 @@
 // The game over HTTP: pages and art, who is asking, and what they get back. It opens no port: server.js does that.
 import {createHash} from 'node:crypto'
 import fs from 'node:fs'
+import {hostname} from 'node:os'
 import {extname,join,resolve} from 'node:path'
 import {COUNTRIES} from '../shared/countries.js'
 import {dayOf} from '../shared/days.js'
@@ -40,7 +41,9 @@ function load(file){
  return files.get(file)
 }
 // The page has one script of its own. Every other one has to be a file of the game, so text that slips into a page can't run.
-const boot=createHash('sha256').update(fs.readFileSync(join(root,'client/index.html'),'utf8').match(/<script id="boot">([^]*?)<\/script>/)[1]).digest('base64')
+const boot=createHash('sha256').update(fs.readFileSync(join(root,'client/index.html'),'utf8').replaceAll('\r\n','\n').match(/<script id="boot">([^]*?)<\/script>/)[1]).digest('base64')
+// The names of this computer itself.
+const own=hostname().toLowerCase(),ownNames=['localhost','127.0.0.1','0.0.0.0',own,own.split('.')[0]+'.local']
 async function readBody(req){
  let body=''
  for await(const c of req){body+=c;check(body.length<4096,'Too large')}
@@ -66,6 +69,8 @@ export function createApp({save,url,github,allows,ipHeader,log=console}){
  }
  // A fight takes about 7 requests a round, so a player never gets near this. Many visitors can share one address.
  const playing=createLimiter({burst:120,rate:10}),loggingIn=createLimiter({burst:60,rate:1}),renaming=createLimiter({burst:5,rate:.1})
+ // By session, so someone who stole one can't use up the tries of the player who wants them out.
+ const rekeying=createLimiter({burst:5,rate:.1})
  // Each of these makes the game ask GitHub, which limits how often it answers.
  const finishing=createLimiter({burst:30,rate:.2})
  // A room's code is short enough to guess for someone who may try without end.
@@ -89,7 +94,7 @@ export function createApp({save,url,github,allows,ipHeader,log=console}){
  // own name to this computer, so the page has to be open at one of ours.
  function whoIs(req){
   if(online)return accounts.playerOf(req)
-  if(req.socket.remoteAddress==='127.0.0.1'&&/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host??'localhost'))return store.host
+  if(req.socket.remoteAddress==='127.0.0.1'&&ownNames.includes((req.headers.host??'localhost').replace(/:\d+$/,'').toLowerCase()))return store.host
   const key=req.headers.cookie?.match(/(?:^|; )league=([a-f0-9]{32})/)?.[1]
   return key&&key!==store.host&&store.player(key)?key:null
  }
@@ -156,7 +161,7 @@ export function createApp({save,url,github,allows,ipHeader,log=console}){
  // Whatever still has the old key can't report any more, and a lost computer that is still logged in can't read the new one.
  // The logs are free for whichever computer connects next.
  function newKey(key,by,mine){
-  limit(renaming,key)
+  limit(rekeying,mine||key)
   store.transaction(()=>{
    store.update(key,u=>{u.tracker=id();u.computers={}})
    store.dropLogs(key)

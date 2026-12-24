@@ -125,3 +125,16 @@ test('a room that is joined just before its hour is up becomes a fight like any 
   const {game} = await guest('state')
   assert.deepEqual([game.winner,game.round], [null,0])
 })
+
+test('no pick of the game can be worked out from earlier ones', async t => {
+  const tick = clock(t), game = start(t)
+  t.mock.method(Math, 'random', () => { throw Error('Math.random can be predicted') })
+  let {game:g} = await game.host('solo', {team:TEAM,difficulty:'spar'})
+  for (let i = 0; i < 3; i++) g = (await game.host('pick', pick(g, 0))).game
+  assert.equal(g.round, 3)
+  await game.host('leave')
+  const guest = game.client('192.168.1.9'), {code} = (await game.host('create', {team:TEAM})).game
+  await guest('join', {code,team:TEAM})
+  tick(40000)
+  assert.equal((await guest('state')).game.round, 1)
+})

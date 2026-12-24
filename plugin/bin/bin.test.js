@@ -256,13 +256,15 @@ test('an answer that is too long, leads elsewhere or steers the terminal does no
     res.end('"}')
   })
   const steering = await serve((req, res) => { req.resume(); res.end(JSON.stringify({ name: '\u001b[2JAda' + 'a'.repeat(5000) })) })
-  const [led, long, steered] = await Promise.all([elsewhere, endless, steering].map(url => computer(t).connect(url)))
+  const refusing = await serve((req, res) => { req.resume(); res.writeHead(400).end(JSON.stringify({ error: '\u001b[2JNo' })) })
+  const [led, long, steered, refused] = await Promise.all([elsewhere, endless, steering, refusing].map(url => computer(t).connect(url)))
   for (const { code, err } of [led, long]) {
     assert.equal(code, 1)
     assert.match(err, /doesn't answer like a SwarmBrawl game/)
   }
   assert.deepEqual(got, [])
   assert(sent < 1e7, sent)
+  assert.match(refused.err, /says: {2}\[2JNo\n$/)
   assert.match(steered.out, /^Connected to .* as {2}\[2JAdaa{1,200}\.\n/)
 })
 

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { text } from 'node:stream/consumers'
 import { computer, folder, game, until } from './testkit.js'
@@ -46,10 +46,29 @@ test('every tool counts when a session starts and when a reply ends', { skip: wi
   }))
 })
 
-test('on Windows, Codex looks for Node in the folder of the plugin, never in the project that is open', () => {
-  const commands = nested(codex.hooks).map(([, hook]) => hook.commandWindows)
+// cmd.exe looks for a program in the current folder first, and Codex runs hooks in the project that is open.
+test('on Windows, a project can not put its own Node in the place of the real one', { skip: !windows }, async t => {
+  const project = folder(t), marker = join(project, 'ran.txt'), commands = nested(codex.hooks).map(([, hook]) => hook.commandWindows)
+  writeFileSync(join(project, 'node.cmd'), `@echo ran> "${marker}"\r\n`)
+  async function open(command, env = {}) {
+    const all = { ...process.env, ...env, PLUGIN_ROOT: here }
+    delete all.NoDefaultCurrentDirectoryInExePath
+    const child = spawn(command, { shell: true, cwd: project, env: all })
+    const [[code], out, err] = await Promise.all([once(child, 'exit'), text(child.stdout), text(child.stderr)])
+    return { code, out, err }
+  }
+  await open('node -v')
+  assert(existsSync(marker), 'the danger this test is about is gone')
+  rmSync(marker)
   assert.equal(commands.length, 2)
-  for (const command of commands) assert.match(command, /^cd \/d "%PLUGIN_ROOT%" && node bin\\count\.js( reply)? 2>nul & exit \/b 0$/)
+  for (const command of commands) {
+    const pc = computer(t), g = await game(t)
+    await pc.connect(g.url)
+    pc.prompt()
+    assert.deepEqual(await open(command, pc.env), { code: 0, out: '', err: '' })
+    assert(!existsSync(marker), command)
+    assert.equal(g.me.prompts, 1)
+  }
 })
 
 test('without Node a hook still ends well, so the tool has nothing to complain about', { skip: windows }, async t => {

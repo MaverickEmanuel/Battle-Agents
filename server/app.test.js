@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { hostname } from 'node:os'
 import { pick, report, sent, start, TEAM } from './testkit.js'
 
 test('solo: the CPU commits first and in secret, and a win counts once', async t => {
@@ -155,7 +156,7 @@ test('sends a file again only when it has changed',async t=>{
 
 test('another website that leads its name to this computer is not the host', async t => {
   const game = start(t), {tracker} = (await game.host('state')).me
-  for (const host of ['127.0.0.1:4321','localhost:4321','localhost']) assert.equal((await game.client('127.0.0.1', {host})('state')).me.tracker, tracker)
+  for (const host of ['127.0.0.1:4321','localhost:4321','localhost','0.0.0.0:4321',hostname() + ':4321',hostname().split('.')[0] + '.local:4321']) assert.equal((await game.client('127.0.0.1', {host})('state')).me.tracker, tracker)
   for (const host of ['evil.example:4321','localhost.evil.example','127.0.0.1.evil.example:4321']) {
     const seen = await game.client('127.0.0.1', {host,origin:'http://' + host})('state')
     assert.equal(seen.local, false)
