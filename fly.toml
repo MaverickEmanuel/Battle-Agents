@@ -1,12 +1,12 @@
 # How the online game runs on Fly.io. Setup steps are in docs/deploy.md.
 # Change app and PUBLIC_URL together: they must name the same place.
-app = "pixel-duel-test"
+app = "swarmbrawl"
 primary_region = "iad"
 kill_signal = "SIGTERM"
 kill_timeout = 10
 
 [env]
-  PUBLIC_URL = "https://pixel-duel-test.fly.dev"
+  PUBLIC_URL = "https://swarmbrawl.fly.dev"
   IP_HEADER = "fly-client-ip"
 
 # Everything lives in one SQLite file, so there must only ever be one machine.
