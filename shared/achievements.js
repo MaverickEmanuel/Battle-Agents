@@ -43,7 +43,7 @@ add('first-blood','battles','First Blood','Win a fight against the computer','ea
 add('first-ranked','battles','On the Ladder','Win a ranked fight','fair',1,u=>u.progress.rankedWins)
 for(const [k,label,effort] of [['spar','Spar','easy'],['rival','Rival','fair'],['boss','Boss','hard']])
  add(k+'-cleared','battles',label+' Cleared','Beat computer teams of all 6 elements on '+label,effort,6,u=>u.progress.cleared[k].length)
-add('lan-champion','battles','LAN Champion','Win a fight against another player','fair',1,u=>u.progress.lanWins)
+add('lan-champion','battles','Head to Head','Win a fight against another player','fair',1,u=>u.progress.lanWins)
 add('unbroken','battles','Unbroken','Win 10 fights in a row','hard',10,u=>u.progress.bestRun)
 for(const [id,name,league,effort] of [['reach-gold','Gold Standard','gold','hard'],['reach-champion','Top of the Swarm','champion','epic']])
  add(id,'battles',name,'Reach '+leagueAt(league).name,effort,leagueAt(league).from,u=>u.trophies,{unit:'trophies'})
