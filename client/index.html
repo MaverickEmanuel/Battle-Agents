@@ -1,5 +1,5 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>SwarmBrawl</title><link rel=stylesheet href="/style.css">
-<header><div class="wrap row"><a class="brand" href="#" aria-label="SwarmBrawl home"><strong><svg width="42" height="36" viewBox="0 0 14 12" fill="#ffda54"><path d="M2 1h2v2H2zm8 0h2v2h-2zM2 5h2V3h6v2h2v2h2v4h-2V9h-2v2H4V9H2v2H0V7h2z"/><path fill="#1e243a" d="M4 6h2v2H4zm4 0h2v2H8z"/></svg><span>Swarm<em>Brawl</em></span></strong></a><nav><a href="#arena">Arena</a><a href="#agents">Agents</a><a href="#leagues">Leagues</a><a href="#progress">Progress</a></nav><div id=purse class=purse hidden></div><a id=login href="/login" hidden>Log in<span> with GitHub</span></a></div></header>
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>SwarmBrawl</title><meta name=description content="A pixel fighting game for people who code with AI. Your work in Claude Code, Codex and Antigravity unlocks the fighters."><meta name=theme-color content="#20263f"><link rel=icon href="data:,"><link rel=stylesheet href="/style.css">
+<header><div class="wrap row"><a class="brand" href="#" aria-label="SwarmBrawl home"><strong><span>Swarm<em>Brawl</em></span></strong></a><nav></nav><div id=purse class=purse hidden></div><a id=login href="/login" hidden>Log in<span> with GitHub</span></a><a id=help href="#guide" title="How to play"></a></div></header>
 <div id=home hidden>
 <div class=hero><div class=hero-text><h1>Swarm<em>Brawl</em></h1><p>Your coding agents earn the fighters. You win the league.</p><div class=hero-go></div><p class=hero-note></p></div><div class=scene><canvas></canvas></div></div>
 <div class="wrap pitch">
@@ -36,16 +36,23 @@
 <div id=dex-grid></div>
 </div>
 <div id=leagues-view hidden>
-<div class="row title"><h1>Leagues</h1></div>
-<div class="league-now strip"></div>
+<div class="row title"><h1>Leagues</h1><a class=link href="#leaderboard">See the leaderboard ▸</a></div>
 <p class="lead league-note"></p>
+<div class="league-now strip"></div>
 <div id=road></div>
 <p class="lead league-rule"></p>
-<div id=board-part><h2>Leaderboard</h2><div id=board-tabs class=tabs role=group aria-label="Whose leaderboard"></div><div id=board-list role=status><p class=none>Loading…</p></div></div>
 <div id=fights-part><h2>Your last fights</h2><div id=fights-list><p class=none>Loading…</p></div></div>
+</div>
+<div id=leaderboard-view hidden>
+<div class="row title"><h1>Leaderboard</h1></div>
+<p class=lead></p>
+<div class=tabs role=group aria-label="Whose leaderboard"></div>
+<section class="ring podium" aria-label="The best three" hidden><canvas></canvas><div class=podium-places></div></section>
+<div id=board-list role=status><p class=none>Loading…</p></div>
 </div>
 <div id=progress-view hidden></div>
 <div id=connect-view hidden></div>
+<div id=guide-view hidden></div>
 </main>
 <dialog><button id=close aria-label=Close>×</button><div id=content></div></dialog><output popover=manual></output>
 <script type=module src="/app.js"></script>

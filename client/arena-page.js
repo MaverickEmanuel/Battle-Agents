@@ -3,10 +3,12 @@
 import {agent,STARTERS} from '../shared/agents.js'
 import {cpuTeam,isLevel} from '../shared/cpu.js'
 import {isTeam,TEAM} from '../shared/fight.js'
+import {leagueOf} from '../shared/league.js'
 import {levelOf} from '../shared/player.js'
 import {today} from '../shared/rewards.js'
 import {COINS} from '../shared/settings.js'
 import {hasAgent} from '../shared/unlocks.js'
+import {drawArena} from './art/arenas.js'
 import {agentCard,movesLine} from './cards.js'
 import {teamOrder,upgradable} from './goals.js'
 import {CPU_LEVELS} from './dialogs.js'
@@ -114,6 +116,7 @@ export function createArenaPage(root,{arena,vfx,fight}){
   state=next
   const {me,mode,game:g}=state,two=g?.p.length===2,done=g?.winner!=null,list=g||room?[]:openSteps()
   const show=(s,on,html)=>{$(s).hidden=!on;if(on&&html!=null)write($(s),html)}
+  drawArena($('.scene>canvas'),leagueOf(me.trophies).id)
   show('#strip',!g,g?null:strip())
   show('#steps',list.length>0,list.length?stepsCard(list):null)
   stage(g)

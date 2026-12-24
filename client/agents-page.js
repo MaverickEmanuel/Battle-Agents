@@ -9,7 +9,7 @@ import {COINS,LEVELS} from '../shared/settings.js'
 import {hasAgent,joinLevel,unlockFor} from '../shared/unlocks.js'
 import {createArena} from './art/arena.js'
 import {answerTurn,demoTurn} from './art/demo.js'
-import {draw} from './art/field.js'
+import {drawArena} from './art/arenas.js'
 import {moveOf,ready} from './art/sheets.js'
 import {agentCard,movesLine,priceLine} from './cards.js'
 import {agentAction,estimate,goalRows,sorted,SORTS,winsLeft} from './goals.js'
@@ -24,7 +24,7 @@ const PARTY=1600 // ms
 // team(): the player's team now. sounds(ev,answerType): what to play at each beat of an attack.
 export function createAgentsPage(root,{team,sounds}){
  const $=s=>root.querySelector(s),scene=$('.scene')
- draw(scene.querySelector('canvas'))
+ drawArena(scene.querySelector('canvas'))
  const arena=createArena(scene,scene.querySelector('canvas'))
  const filters={family:'',type:'',owned:'',sort:'family'}
  let current=STARTERS[0],move=null,mode='plain',state=null,run=0,before=null
@@ -139,7 +139,7 @@ export function createAgentsPage(root,{team,sounds}){
  let party
  return {
   choose,
-  render(next){state=next;renderMoves();renderInfo();renderFamily();renderGrid()},
+  render(next){state=next;drawArena(scene.querySelector('canvas'),leagueOf(state.me.trophies).id);renderMoves();renderInfo();renderFamily();renderGrid()},
   celebrate(){
    const el=$('.level-up')
    el.textContent='Level '+level()

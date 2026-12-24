@@ -8,7 +8,9 @@ import {isTeam} from '../shared/fight.js'
 import {createAgentsPage} from './agents-page.js'
 import {createArenaPage} from './arena-page.js'
 import {createConnectPage} from './connect-page.js'
+import {createGuidePage} from './guide-page.js'
 import {createLanding} from './landing.js'
+import {createLeaderboardPage} from './leaderboard-page.js'
 import {createLeaguesPage} from './leagues-page.js'
 import {createProgressPage} from './progress-page.js'
 import {accountDialog,badgeNews,disconnectDialog,friendDialog,giveUpDialog,inviteDialog,joinDialog,loginClosedDialog,loginEndedDialog,loginFailedDialog,newAgentsDialog,practiceDialog,rulesDialog,shareDialog} from './dialogs.js'
@@ -18,7 +20,7 @@ import {icon} from './icons.js'
 import {createNews} from './news.js'
 import {isPlayer,WORDS} from './words.js'
 import {createArena} from './art/arena.js'
-import {draw} from './art/field.js'
+import {drawArena} from './art/arenas.js'
 import {createVfx} from './fx/vfx.js'
 import {createFight} from './fight.js'
 import {store} from './store.js'
@@ -32,25 +34,29 @@ const music=createMusic()
 bindVolume()
 hangBackdrop()
 let state,sound=store.get('mute')!=='1',musicStarted=false,lost=false,say=null
-draw(field)
 function play(...args){if(sound)effect(...args)}
 const sounds=(ev,answerType)=>attackSounds(ev,answerType,{effect:play,cue(...args){if(sound)cue(...args)}})
+drawArena(field)
 const vfx=createVfx(scene),arena=createArena(scene,field,{rows:92})
 const fight=createFight($('#arena-view'),{arena,vfx,play,sounds}),tutorial=createTutorial(),news=createNews()
 const lobby=createArenaPage($('#arena-view'),{arena,vfx,fight})
 const landing=createLanding($('#home')),dex=createAgentsPage($('#agents-view'),{team:()=>lobby.team,sounds})
-const leagues=createLeaguesPage($('#leagues-view'),{ask:post}),progress=createProgressPage($('#progress-view')),connect=createConnectPage($('#connect-view'),{copy,toast})
+const leagues=createLeaguesPage($('#leagues-view'),{ask:post}),leaderboard=createLeaderboardPage($('#leaderboard-view'),{ask:post}),progress=createProgressPage($('#progress-view')),connect=createConnectPage($('#connect-view'),{copy,toast}),guide=createGuidePage($('#guide-view'),{sounds})
 // The address says which page is open, so Back, refresh and links to one agent or one tool all work.
 const pages={
  home:{root:$('#home'),render:s=>landing.render(s,loginUrl()),start:landing.start,stop:landing.stop},
  arena:{root:$('#arena-view'),render:lobby.render},
  agents:{root:$('#agents-view'),render:dex.render,start(id){if(id)dex.choose(id);dex.layout()},stop:dex.stop},
  leagues:{root:$('#leagues-view'),...leagues},
+ leaderboard:{root:$('#leaderboard-view'),...leaderboard},
  progress:{root:$('#progress-view'),...progress},
- connect:{root:$('#connect-view'),...connect}
+ connect:{root:$('#connect-view'),...connect},
+ guide:{root:$('#guide-view'),...guide}
 }
 const fighting=g=>!!g&&g.p.length===2&&g.winner==null
 const duelling=g=>fighting(g)&&!g.solo
+// On phones, the bar with the pages makes room for a fight.
+const markFight=()=>document.body.classList.toggle('fighting',shown==='arena'&&fighting(state?.game))
 const loginUrl=()=>'/login'+(lobby.room?'?room='+lobby.room:'')
 
 // kept: the keyboard's place when a round began, as its buttons are off while it plays.
@@ -59,6 +65,7 @@ function render(){
  const {game:g}=state,at=document.activeElement,place=at===document.body?kept:placeOf(at)
  kept=null
  renderHeader(state,loginUrl())
+ markFight()
  document.title=(duelling(g)&&!g.mine?'Your turn · ':'')+'SwarmBrawl'
  $('#music').textContent='♫ Music '+(music.on?'on':'off')
  music.setBattle(fighting(g))
@@ -90,14 +97,14 @@ function route(){
   for(const [k,{root}] of Object.entries(pages))root.hidden=k!==view
   document.body.classList.toggle('at-home',view==='home')
   markPage(view)
+  markFight()
  }
  if(state)pages[view].render(state)
+ if(!same)scrollTo(0,0)
  pages[view].start?.(id)
  if(view==='arena')arena.layout()
  if(same&&view==='agents')scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})
- if(same)return
- scrollTo(0,0)
- showNext()
+ if(!same)showNext()
 }
 function go(view){
  if(location.hash.slice(1)===view)route()
@@ -251,7 +258,7 @@ const actions={
  rules(){modal(...rulesDialog(!state.game))},
  try(){dialog.close();go('arena');if(!state.game)practice()},
  practice,
- tutorial(){dialog.close();call('tutorial')},
+ tutorial(){dialog.close();go('arena');call('tutorial')},
  solo(level){lobby.setDifficulty(level);call('solo',lobby.payload())},
  rematch(){call('rematch',lobby.payload())},
  ranked(){call('ranked',{team:lobby.team})},
@@ -285,9 +292,10 @@ const actions={
  upgrade(id,to){if(Date.now()-upgradedAt>700)call('upgrade',{agent:id,to:+to})},
  dexmove(i){dex.play(+i)},
  dexmode(mode){dex.setMode(mode)},
- board(code=''){leagues.show(code)},
- retry(){leagues.retry()},
- allranks(){leagues.showAll()},
+ tryout(side,m){guide.choose(+side,+m)},
+ board(code=''){leaderboard.show(code)},
+ retry(){leaderboard.retry()},
+ allranks(){leaderboard.showAll()},
  showkey(){connect.toggleKey()},
  copycommand(which){connect.copyCommand(which)},
  disconnect(){modal(...disconnectDialog(Object.keys(state.me.computers).length))},

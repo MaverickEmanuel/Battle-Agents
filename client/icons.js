@@ -16,15 +16,63 @@ export const icon=k=>{
 }
 
 // Runs of one colour become one rectangle, so a drawing is a handful of paths.
-export function pixels(rows,colors,cls=''){
+function drawing(rows,colors,dx=0,dy=0){
  const paths={}
  rows.forEach((row,y)=>{
-  for(const {0:run,index:x} of row.matchAll(/([^.])\1*/g))paths[run[0]]=(paths[run[0]]??'')+'M'+x+' '+y+'h'+run.length+'v1h-'+run.length+'z'
+  for(const {0:run,index:x} of row.matchAll(/([^.])\1*/g))paths[run[0]]=(paths[run[0]]??'')+'M'+(x+dx)+' '+(y+dy)+'h'+run.length+'v1h-'+run.length+'z'
  })
- return '<svg class="px '+cls+'" viewBox="0 0 '+rows[0].length+' '+rows.length+'" shape-rendering="crispEdges" aria-hidden="true">'
-  +Object.entries(paths).map(([k,d])=>'<path fill="'+colors[k]+'" d="'+d+'"/>').join('')+'</svg>'
+ return Object.entries(paths).map(([k,d])=>'<path fill="'+colors[k]+'" d="'+d+'"/>').join('')
 }
+const sheet=(w,h,cls,inside)=>'<svg xmlns="http://www.w3.org/2000/svg" class="px '+cls+'" viewBox="0 0 '+w+' '+h+'" shape-rendering="crispEdges" aria-hidden="true">'+inside+'</svg>'
+export const pixels=(rows,colors,cls='')=>sheet(rows[0].length,rows.length,cls,drawing(rows,colors))
 const INK='#20263f'
+// One-colour drawings for the menu, the badges and the guide. They take the colour of the text.
+const GLYPHS={
+ arena:['kk.........kk','kkk.......kkk','.kkk.....kkk.','..kkk...kkk..','...kkk.kkk...','....kkkkk....','.....kkk.....','.k..kkkkk..k.','.kkkkk.kkkkk.','..kkk...kkk..','..kkkk.kkkk..','kkk..k.k..kkk','kk.........kk'],
+ agents:['......k......','......k......','..kkkkkkkkk..','.kkkkkkkkkkk.','.k..kkkkk..k.','kk..kkkkk..kk','kk..kkkkk..kk','.kkkkkkkkkkk.','.kkk.....kkk.','.kkkkkkkkkkk.','..kkkkkkkkk..','...kk...kk...','...kk...kk...'],
+ leagues:['kkkkkkkkkkk','kkkkkkkkkkk','kkkkk.kkkkk','kkkk...kkkk','kk.......kk','kkk.....kkk','kkkk...kkkk','kkk..k..kkk','.kkkkkkkkk.','..kkkkkkk..','...kkkkk...','....kkk....','.....k.....'],
+ leaderboard:['......k......','.....kkk.....','k....kkk....k','kk..kkkkk..kk','kkk.kkkkk.kkk','kkkkkkkkkkkkk','kkkkkkkkkkkkk','kkkkkkkkkkkkk','.kkkkkkkkkkk.','.............','.kkkkkkkkkkk.','.kkkkkkkkkkk.'],
+ progress:['.........kkk.','.........kkk.','.........kkk.','.....kkk.kkk.','.....kkk.kkk.','.....kkk.kkk.','.....kkk.kkk.','.kkk.kkk.kkk.','.kkk.kkk.kkk.','.kkk.kkk.kkk.','.kkk.kkk.kkk.','.kkk.kkk.kkk.'],
+ guide:['..kkkkkkk..','.kkkkkkkkk.','kkkk...kkkk','kkk.....kkk','kkkkkk..kkk','kkkkk..kkkk','kkkk..kkkkk','kkkk..kkkkk','kkkkkkkkkkk','kkkk..kkkkk','kkkk..kkkkk','.kkkkkkkkk.','..kkkkkkk..'],
+ flame:['.....k.....','.....kk....','....kkk....','...kkkk.k..','..kkkkk.kk.','.kkkkkkkkk.','.kkkk.kkkkk','kkkk...kkkk','kkk.....kkk','kkk.....kkk','.kkk...kkk.','..kkkkkkk..'],
+ moon:['....kkkkk..','..kkkkk....','.kkkkk.....','.kkkk......','kkkkk......','kkkkk......','kkkkk......','.kkkk......','.kkkkk.....','..kkkkk....','....kkkkk..'],
+ calendar:['..kk...kk..','..kk...kk..','kkkkkkkkkkk','kkkkkkkkkkk','k.........k','k.kk.kk.kkk','k.........k','k.kk.kk.k.k','k.........k','kkkkkkkkkkk'],
+ star:['.....k.....','.....k.....','....kkk....','....kkk....','kkkkkkkkkkk','.kkkkkkkkk.','..kkkkkkk..','..kkkkkkk..','..kkk.kkk..','.kkk...kkk.','.k.......k.'],
+ fist:['..kkkkkk...','.kk.kk.kkk.','kkk.kk.kkkk','kkk.kk.kkkk','kkkkkkkkkkk','k.....kkkkk','kkkkkk.kkkk','kkkkkkkkkk.','.kkkkkkkkk.','..kkkkkkk..','...........','..kkkkkkk..'],
+ code:['...........','..k......k.','.kk.....kkk','kk.....k.kk','kk....k..kk','.kk..k..kk.','..k.k..kk..','....k......','...........'],
+ wave:['..k.k.k....','..k.k.k.k..','..kkkkkkk..','k.kkkkkkk..','kkkkkkkkk..','.kkkkkkkk..','..kkkkkk...','...kkkkk...'],
+ swap:['...k.......','..kk.......','.kkkkkkkkk.','kkkkkkkkkk.','.kkkkkkkkk.','..kk...k...','...k...kk..','.kkkkkkkkk.','.kkkkkkkkkk','.kkkkkkkkk.','.......kk..','.......k...'],
+ chip:['..k.k.k.k..','.kkkkkkkkk.','kk.......kk','.k.kkkkk.k.','kk.k...k.kk','.k.k...k.k.','kk.kkkkk.kk','.k.......k.','kk.......kk','.kkkkkkkkk.','..k.k.k.k..']
+}
+export const glyph=(name,cls='')=>pixels(GLYPHS[name],{k:'currentColor'},'glyph '+cls)
+// The SwarmBrawl bee. Its gloves are apart from the rest, so the stylesheet can make it box.
+const BEE=[
+ '.....kk..........kk.....',
+ '....kyyk........kyyk....',
+ '.....kkk........kkk.....',
+ '.......kk......kk.......',
+ '......kkkkkkkkkkkk......',
+ '....kkllllyyyyyyyykk....',
+ '...kllyyyyyyyyyyyyyok...',
+ '..kllyyyyyyyyyyyyyyyok..',
+ '..klykkyyyyyyyyyykkyok..',
+ '..klywkkkyyyyyykkkwyok..',
+ '..klywwwkkyyyykkwwwyok..',
+ '..klywwkkwkyykwkkwwyok..',
+ '..klyywkkkyyyykkkwyyok..',
+ '...klyyyyyyyyyyyyyyok...',
+ '...kklyykkkkkkkkyyokk...',
+ '....kkyykwwkkwwkyykk....',
+ '.....kkyykkkkkkyykk.....',
+ '......kssssssssssk......',
+ '......kyyyyyyyyook......',
+ '.......kssssssssk.......',
+ '........kyyyyook........',
+ '.........kssssk.........',
+ '..........kkkk..........']
+const GLOVE=['..kkkk..','.krrrrk.','krpprrrk','krprrrrk','krrrrrrk','kRrrrrRk','.kRRRRk.','..kkkk..']
+const HIDE={k:'#11162c',l:'#fff3b0',y:'#ffda53',o:'#e2a42b',s:'#2b3462',w:'#ffffff',r:'#f04a43',R:'#b3243a',p:'#ffb3a6'}
+export const bee=(cls='')=>sheet(24,23,'bee '+cls,drawing(BEE,HIDE)+'<g class="jab">'+drawing(GLOVE,HIDE,0,13)+'</g><g class="cross">'+drawing(GLOVE,HIDE,16,13)+'</g>')
 const COIN=['..kkkkkk..','.kllllllk.','kllyyyyodk','klyykkyyok','klyykkyyok','klyykkyyok','klyykkyyok','klyyyyyyok','.kyoooook.','..kkkkkk..']
 const TROPHY=['.kkkkkkkkkk.','kkllyyyyookk','kkllyyyyookk','kkllyyyyookk','.kllyyyyook.','..klyyyyok..','...klyyok...','....kyok....','....kyok....','...kkyykk...','..kllyyook..','..kkkkkkkk..']
 const SCREEN=['kkkkkkkkkkkk','kggggggggggk','kkkkkkkkkkkk','kkwkkkkkkkkk','kkkwkkkkkkkk','kkkkwkkkkkkk','kkkwkkkkkkkk','kkwkkwwwwkkk','kkkkkkkkkkkk','kkkkkkkkkkkk']
@@ -57,3 +105,5 @@ export function shield(league){
  })
  return pixels(rows,{k:INK,w:'#ffffff',c:LEAGUE_COLORS[league].d,...LEAGUE_COLORS[league]},'shield')
 }
+const CROWN=['.......kk.......','......kyyk......','.kk...kyyk...kk.','kyyk.kylyyk.kyyk','kylykyylyyykyyyk','kyllyylyyyyyyyyk','.kylyyyrryyyyok.','.kylyyyrryyyyok.','.kyoooooooooook.','.kkkkkkkkkkkkkk.']
+export const crown=()=>pixels(CROWN,{k:INK,l:'#fff3b0',y:'#ffda53',o:'#e2a42b',r:'#f04a43'},'crown')
