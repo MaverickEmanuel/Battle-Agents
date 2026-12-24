@@ -23,7 +23,7 @@ for(const [f,{name,harness}] of Object.entries(FAMILIES)){
  tokens('-25m','fair',small)
  add(f+'-days','family',name+' Regular','Use '+tool+' on 7 different days','fair',7,u=>used(u).days.length,{family:f})
  tokens('-100m','hard',mid)
- add(f+'-gauntlet','family',name+' Gauntlet','Knock out all 6 elements with '+name+' agents, in fights you win against the computer on Rival or Boss','hard',6,u=>u.progress.gauntlet[f].length,{family:f})
+ add(f+'-gauntlet','family',name+' Gauntlet','Knock out agents of all 6 elements with '+name+' agents, in fights you win against the computer on Rival or Boss','hard',6,u=>u.progress.gauntlet[f].length,{family:f})
  tokens('-300m','epic',big)
 }
 const total=u=>TOOLS.reduce((n,t)=>n+u.progress.tools[t].tokens,0)

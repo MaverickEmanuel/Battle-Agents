@@ -49,7 +49,7 @@ test('the leaderboard of everyone and of a country, with the player\'s own place
   await host('name', {name:'Ada',country:'IT'})
   await guest('name', {name:'Bob',country:'FR'})
   adjust('Bob', {trophies:900,wins:9})
-  const ada = {name:'Ada',title:'',country:'IT',trophies:300,wins:2}, bob = {name:'Bob',title:'',country:'FR',trophies:900,wins:9}
+  const ada = {name:'Ada',title:'',country:'IT',trophies:300,wins:2,agent:'barista'}, bob = {name:'Bob',title:'',country:'FR',trophies:900,wins:9,agent:'barista'}
   assert.deepEqual(await host('board'), {board:[{...bob,rank:1},{...ada,rank:2,you:true}],rank:2,total:2})
   assert.deepEqual(await guest('board', {country:'IT'}), {board:[{...ada,rank:1}],rank:null,total:1})
   assert.deepEqual(await host('board', {country:'DE'}), {board:[],rank:null,total:0})

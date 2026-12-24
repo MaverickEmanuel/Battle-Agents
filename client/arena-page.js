@@ -3,10 +3,12 @@
 import {agent,STARTERS} from '../shared/agents.js'
 import {cpuTeam,isLevel} from '../shared/cpu.js'
 import {isTeam,TEAM} from '../shared/fight.js'
+import {leagueOf} from '../shared/league.js'
 import {levelOf} from '../shared/player.js'
 import {today} from '../shared/rewards.js'
 import {COINS} from '../shared/settings.js'
 import {hasAgent} from '../shared/unlocks.js'
+import {drawArena} from './art/arenas.js'
 import {agentCard,movesLine} from './cards.js'
 import {teamOrder,upgradable} from './goals.js'
 import {CPU_LEVELS} from './dialogs.js'
@@ -53,7 +55,7 @@ export function createArenaPage(root,{arena,vfx,fight}){
  function lobbyButtons(gold){
   const {me,mode,computerLeft}=state,off=team.length===TEAM?'':'Pick '+(TEAM-team.length)+' more'
   const invited=room?btn('joinroom',(mode==='visitor'?'Log in to join room ':'Join room ')+room,'gold wide'):''
-  const practice=(gold=false)=>big('practice','Practice',['Against the computer.',isPlayer(mode)?'No trophies, few coins.':mode==='visitor'?'No account needed.':'Pick how hard it plays.'],{gold,off})
+  const practice=(gold=false)=>big('practice','Practice',['Against the computer.',isPlayer(mode)?'No trophies, a few coins.':mode==='visitor'?'No account needed.':'Pick how hard it plays.'],{gold,off})
   if(mode==='practice')return practice(true)
   if(mode==='visitor')return invited+big('login','Log in with GitHub',['To fight other players for trophies.'],{gold:gold&&!room})+practice()
   return invited+big('ranked','Ranked fight',worthText(me.trophies,computerLeft??0),{gold:gold&&!room,off})
@@ -114,6 +116,7 @@ export function createArenaPage(root,{arena,vfx,fight}){
   state=next
   const {me,mode,game:g}=state,two=g?.p.length===2,done=g?.winner!=null,list=g||room?[]:openSteps()
   const show=(s,on,html)=>{$(s).hidden=!on;if(on&&html!=null)write($(s),html)}
+  drawArena($('.scene>canvas'),leagueOf(me.trophies).id)
   show('#strip',!g,g?null:strip())
   show('#steps',list.length>0,list.length?stepsCard(list):null)
   stage(g)

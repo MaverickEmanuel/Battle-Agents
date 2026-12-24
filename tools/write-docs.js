@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {agents,FAMILIES} from '../shared/agents.js'
-import {damageOf,hpOf,MOVES,RULES,SHIELD} from '../shared/fight.js'
+import {damageOf,fillOf,hpOf,MOVES,RULES,SHIELD} from '../shared/fight.js'
 import {leagueAt,usualWorth} from '../shared/league.js'
 import {COINS,CPU,LEAGUES,LEVELS,MATCH,TROPHIES,UNLOCKS,USAGE} from '../shared/settings.js'
 
@@ -17,6 +17,7 @@ const families=Object.keys(FAMILIES)
 const locked=f=>agents.filter(a=>a.family===f).slice(1)
 
 export const tables={
+ context:()=>table(['What an agent does','Context blocks, of '+RULES.blocks],[...MOVES.map((name,m)=>[name,'+'+fillOf(m)]),['Rests on the bench','−'+RULES.rest]]),
  leagues:()=>table(['League','From','An even win','An even loss','Coins for reaching it'],LEAGUES.map(l=>{
   const w=usualWorth(l)
   return [l.name,n(l.from)+' trophies','+'+w.win,'−'+w.lose,l.reward?n(l.reward):'None']

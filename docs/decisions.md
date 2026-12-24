@@ -4,6 +4,14 @@ Why the game works the way it does. Each entry says what was decided, the reason
 
 ## The game
 
+### Each league has its own arena (2026-12-24)
+
+You fight in the arena of your own league: a sunny valley in Bronze, snow at night in Diamond, purple woods in Champion. Climbing should change what you see, not only a number. All six are the same picture in other colours, so fighters and effects fit everywhere and there is nothing new to download. Each player sees their own arena, also when the two are in different leagues.
+
+### The leaderboard has its own page and a podium (2026-12-24)
+
+It used to be a table under the leagues. Robert asked for something cooler. The best three now stand on a podium with the agent they put in front, and a line says how many trophies the next place takes. A place that nobody holds yet is shown as free, because a new game has few players and an empty table looks dead. The agent in front of a team is therefore public. It isn't a pick: what someone plays in a round stays secret until the reveal.
+
 ### Agents get stronger, and leagues keep it fair (2026-12-24)
 
 Agents gain health and damage as you level them up. We first planned for unlocked agents to be different but not stronger. Robert wanted a game like Clash Royale, where your characters keep improving, because players need something to work towards.

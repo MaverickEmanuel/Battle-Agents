@@ -26,19 +26,22 @@ export const WORDS={
   title:'Arena',note:'',main:START,how:'How to play',join:HOME,
   room:'Same Wi-Fi. Room',share:'Share on Wi-Fi',
   lost:s=>'Reconnecting… Check that the game is still running on '+(s.local?'this':'the host’s')+' computer.',
-  leagues:'Everyone on this game’s Wi-Fi plays on the same leaderboard.'
+  leagues:'Win ranked fights to climb. You can’t fall out of a league you have reached.',
+  board:'The best players on this game’s Wi-Fi. Only ranked fights count.'
  },
  visitor:{
   title:'Arena',note:'',main:LOGIN,how:'How to play',join:ONLINE,second:{act:'try',label:'Try a fight first'},
   strip:'<b>You are playing without an account.</b> Nothing is saved.',
   after:'With an account, a ranked win brings trophies and coins.',
-  leagues:'Log in to climb this road and get on the leaderboard.',
+  leagues:'Log in to climb this road. You can’t fall out of a league you have reached.',
+  board:'The best players in the game. Log in and win a ranked fight to join them.',
   progress:'<p>Log in to unlock the other 15 agents with the work you do in Claude Code, Codex and Antigravity.</p>'
  },
  online:{
   title:'Arena',note:'',main:START,how:'How to play',join:ONLINE,
   room:'Private room',share:'Share this link',
   lost:()=>'Reconnecting…',
-  leagues:''
+  leagues:'Win ranked fights to climb. You can’t fall out of a league you have reached.',
+  board:'The best players in the game. Only ranked fights count.'
  }
 }

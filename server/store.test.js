@@ -152,7 +152,7 @@ test('the leaderboard has the best 100 with a ranked win, and equal trophies sha
   for(let n=0;n<120;n++)db.addPlayer(key(n),{...newUser(key(n)),name:'P'+n,country:n%3?'IT':'FR',trophies:Math.floor(n/2)*10,wins:n?2:0})
   const {board,rank,total}=db.board('',key(118))
   assert.deepEqual([board.length,rank,total],[KEEP.board,1,119])
-  assert.deepEqual({...board[0]},{name:'P118',title:'',country:'IT',trophies:590,wins:2,rank:1,you:true})
+  assert.deepEqual({...board[0]},{name:'P118',title:'',country:'IT',trophies:590,wins:2,agent:'barista',rank:1,you:true})
   assert.deepEqual(board.slice(1,4).map(x=>[x.name,x.trophies,x.rank,x.you]),[['P119',590,1,undefined],['P116',580,3,undefined],['P117',580,3,undefined]])
   assert.deepEqual([1,0].map(n=>db.board('',key(n)).rank),[119,null])
   assert.equal(db.board('').rank,null)

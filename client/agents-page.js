@@ -9,7 +9,7 @@ import {COINS,LEVELS} from '../shared/settings.js'
 import {hasAgent,joinLevel,unlockFor} from '../shared/unlocks.js'
 import {createArena} from './art/arena.js'
 import {answerTurn,demoTurn} from './art/demo.js'
-import {draw} from './art/field.js'
+import {drawArena} from './art/arenas.js'
 import {moveOf,ready} from './art/sheets.js'
 import {agentCard,movesLine,priceLine} from './cards.js'
 import {agentAction,estimate,goalRows,sorted,SORTS,winsLeft} from './goals.js'
@@ -24,7 +24,7 @@ const PARTY=1600 // ms
 // team(): the player's team now. sounds(ev,answerType): what to play at each beat of an attack.
 export function createAgentsPage(root,{team,sounds}){
  const $=s=>root.querySelector(s),scene=$('.scene')
- draw(scene.querySelector('canvas'))
+ drawArena(scene.querySelector('canvas'))
  const arena=createArena(scene,scene.querySelector('canvas'))
  const filters={family:'',type:'',owned:'',sort:'family'}
  let current=STARTERS[0],move=null,mode='plain',state=null,run=0,before=null
@@ -43,7 +43,7 @@ export function createAgentsPage(root,{team,sounds}){
  const can=k=>k==='plain'||move!==SHIELD
  function renderMoves(){
   const x=agent(current)
-  write($('.dex-moves'),x.moves.map((m,i)=>'<button data-do="dexmove:'+i+'" class="'+(i===move?'on':'')+'" aria-pressed="'+(i===move)+'"><span><span class="kbd">'+(i+1)+'</span>'+m.name+'</span><small>'
+  write($('.dex-moves'),x.moves.map((m,i)=>'<button data-do="dexmove:'+i+'" class="'+(i===move?'on':'')+'" aria-pressed="'+(i===move)+'"><span class="kbd">'+(i+1)+'</span><span>'+m.name+'</span><small>'
    +SLOTS[i]+' · '+(i===SHIELD?'hits back ':'')+damageOf(x.id,i,level())+(i===SHIELD?'':' damage')+'</small></button>').join(''))
   write($('.dex-modes'),MODES.map(([k,n])=>'<button data-do="dexmode:'+k+'" aria-pressed="'+(k===mode)+'"'+(can(k)?'':' disabled')+'>'+n+'</button>').join(''))
  }
@@ -93,9 +93,9 @@ export function createAgentsPage(root,{team,sounds}){
  function price(cost){
   const {me}=state
   if(cost==null)return '<p class="top">The highest level. Nothing left to upgrade.</p>'
-  const enough=me.coins>=cost,have=count(me.coins)+' of '+count(cost)+' coins'
-  return '<div class="goal"><h3>To reach level '+(level()+1)+'</h3><div class="goal-row"><span><b>Coins</b><span>'+have+(enough?icon('tick')+'<span class="sr">enough</span>':'')+'</span></span>'+bar(me.coins/cost,have)
-   +'<small>'+(enough?'You have enough.':'A ranked win brings you '+COINS.win[leagueOf(me.trophies).id]+' coins. Coding, badges and new leagues pay too.')+'</small></div></div>'
+  const enough=me.coins>=cost,have='You have '+count(me.coins)
+  return '<div class="goal"><h3>To reach level '+(level()+1)+'</h3><div class="goal-row"><span><b>'+count(cost)+' coins</b><span>'+have+(enough?icon('tick')+'<span class="sr">, enough</span>':'')+'</span></span>'+bar(me.coins/cost,have+' of '+count(cost)+' coins')
+   +(enough?'':'<small>A ranked win brings you '+COINS.win[leagueOf(me.trophies).id]+' coins. Coding, badges and new leagues pay too.</small>')+'</div></div>'
  }
  function renderInfo(){
   if(!state)return
@@ -139,7 +139,7 @@ export function createAgentsPage(root,{team,sounds}){
  let party
  return {
   choose,
-  render(next){state=next;renderMoves();renderInfo();renderFamily();renderGrid()},
+  render(next){state=next;drawArena(scene.querySelector('canvas'),leagueOf(state.me.trophies).id);renderMoves();renderInfo();renderFamily();renderGrid()},
   celebrate(){
    const el=$('.level-up')
    el.textContent='Level '+level()

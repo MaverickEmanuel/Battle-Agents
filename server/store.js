@@ -101,7 +101,7 @@ export function openStore(file,{local=false,log=console.log,patience=5000}={}){
   endSessions:db.prepare('DELETE FROM sessions WHERE player=?'),
   loginTaken:db.prepare('SELECT 1 FROM players WHERE login=? COLLATE NOCASE AND github<>?'),
   tracker:db.prepare('SELECT id,login FROM players WHERE tracker=?'),
-  board:onBoard(where=>'SELECT id,name,title,country,trophies,wins FROM players WHERE '+where+' ORDER BY trophies DESC,rowid LIMIT ?'),
+  board:onBoard(where=>"SELECT id,name,title,country,trophies,wins,json_extract(data,'$.team[0]') agent FROM players WHERE "+where+' ORDER BY trophies DESC,rowid LIMIT ?'),
   ahead:onBoard(where=>'SELECT count(*) n FROM players WHERE '+where+' AND trophies>?'),
   total:onBoard(where=>'SELECT count(*) n FROM players WHERE '+where),
   addResult:db.prepare('INSERT INTO results(at,a,b,winner,kind,rounds,ended,trophies_a,trophies_b) VALUES(?,?,?,?,?,?,?,?,?)'),
