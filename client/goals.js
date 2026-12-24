@@ -40,7 +40,7 @@ export function winsLeft(me,id){
 
 // The one thing to do about this agent now: {act, label, why}. It gets the gold button.
 export function agentAction({me,mode,local,game},id,team){
- if(game)return {act:'view:arena',label:'Back to your fight',why:''}
+ if(game&&game.winner==null)return {act:'view:arena',label:'Back to your fight',why:''}
  if(hasAgent(me,id)){
   const level=levelOf(me,id),cost=upgradeCost(level)
   if(cost!=null&&!upgradeProblem(me,id,level+1))return {act:'upgrade:'+id+':'+(level+1),label:'Upgrade to level '+(level+1),cost,why:''}
@@ -59,7 +59,7 @@ export const SORTS={family:'Family',level:'Highest level',close:'Closest to unlo
 export function sorted(me,how){
  const roster=agents.map(a=>a.id),rank=id=>roster.indexOf(id)
  if(how==='level')return roster.toSorted((a,b)=>hasAgent(me,b)-hasAgent(me,a)||levelOf(me,b)-levelOf(me,a)||rank(a)-rank(b))
- if(how==='close')return roster.toSorted((a,b)=>hasAgent(me,a)-hasAgent(me,b)||!hasAgent(me,a)&&closeness(me,b)-closeness(me,a)||rank(a)-rank(b))
+ if(how==='close')return roster.toSorted((a,b)=>hasAgent(me,a)-hasAgent(me,b)||!hasAgent(me,a)&&(closeness(me,b)-closeness(me,a)||unlockFor(a).tokens-unlockFor(b).tokens)||rank(a)-rank(b))
  return roster
 }
 // For choosing a team: first the agents a player has, then the ones they are closest to.

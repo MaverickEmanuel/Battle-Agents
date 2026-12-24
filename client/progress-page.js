@@ -46,9 +46,11 @@ function badge(me,a){
   +(part>0&&!done&&a.id.endsWith('gauntlet')?'<p class="left">Still to beat: '+elementsLeft(me.progress.gauntlet[a.family]).join(', ')+'</p>':'')+bar(part,text)+'<small><span>'+(done?icon('tick')+'Earned':text)+'</span><span class="pay">'+coin()+a.coins+'</span></small></div></div>'
 }
 const unlockTile=(me,id)=>'<a class="tile" href="#agents/'+id+'">'+mini(id,{asleep:true})+'<div><b>'+agent(id).name+'</b>'+goalRows(me,id).map(r=>'<p>'+r.label+'</p>'+bar(r.part,r.label+': '+r.text)+'<small><span>'+(r.done?icon('tick'):'')+r.text+'</span></small>').join('')+'</div></a>'
+// A badge that has barely begun is no nearer than one that hasn't, and then the easy ones come first.
+const BEGUN=.1
 export function nextUp(me){
  const locked=sorted(me,'close').filter(id=>!hasAgent(me,id)).slice(0,2).map(id=>({id,part:closeness(me,id)}))
- const open=achievements.filter(a=>!me.earned[a.id]).map(a=>({a,part:progressOf(me,a).part})).sort((x,y)=>y.part-x.part)
+ const open=achievements.filter(a=>!me.earned[a.id]).map(a=>({a,part:progressOf(me,a).part})).map(x=>x.part>BEGUN?x:{...x,part:0}).sort((x,y)=>y.part-x.part||x.a.coins-y.a.coins)
  return {agents:locked.map(x=>x.id),badges:open.slice(0,3-locked.length).map(x=>x.a)}
 }
 export function createProgressPage(root){

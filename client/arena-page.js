@@ -113,7 +113,7 @@ export function createArenaPage(root,{arena,vfx,fight}){
  function render(next){
   if(next.game?.looking!=null&&next!==state)ends=Date.now()+next.game.looking
   state=next
-  const {me,mode,game:g}=state,two=g?.p.length===2,done=g?.winner!=null,list=g?[]:openSteps()
+  const {me,mode,game:g}=state,two=g?.p.length===2,done=g?.winner!=null,list=g||room?[]:openSteps()
   const show=(s,on,html)=>{$(s).hidden=!on;if(on&&html!=null)write($(s),html)}
   show('#strip',!g,g?null:strip())
   show('#steps',list.length>0,list.length?stepsCard(list):null)

@@ -48,13 +48,15 @@ test('the one thing to do about an agent',()=>{
  assert.deepEqual(act(player({claude:used}),'hardhat'),['view:arena','Fight for trophies'])
  assert.deepEqual(act(player({claude:used,trophies:700}),'hardhat'),['view:progress','See what counts'])
  assert.deepEqual(act(player(),'hardhat',{mode:'visitor'}),['login','Log in with GitHub'])
- assert.deepEqual(act(player({coins:60}),'barista',{game:{}}),['view:arena','Back to your fight'])
+ assert.deepEqual(act(player({coins:60}),'barista',{game:{winner:null}}),['view:arena','Back to your fight'])
+ assert.deepEqual(act(player({coins:60}),'barista',{game:{winner:0}}),['upgrade:barista:2','Upgrade to level 2'],'from the panel after a fight')
 })
 test('sorting the agents',()=>{
  const me=player({trophies:350,claude:{tokens:14*M},unlocked:{headphones:1},levels:{tracer:3,headphones:2}})
  assert.deepEqual(sorted(me,'family').slice(0,3),['barista','headphones','detective'])
  assert.deepEqual(sorted(me,'level').slice(0,5),['tracer','headphones','barista','astronomer','detective'])
  assert.deepEqual(sorted(me,'close').slice(0,3),['detective','hardhat','rocket'])
+ assert.deepEqual(sorted(player(),'close').slice(0,4),['headphones','gamer','boombox','detective'],'nothing done yet: the smallest first')
  assert.deepEqual(teamOrder(me).slice(0,5),['barista','headphones','tracer','astronomer','detective'])
 })
 test('which agents can be upgraded',()=>{

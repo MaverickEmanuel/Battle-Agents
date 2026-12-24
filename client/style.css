@@ -38,7 +38,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,su
 main h2{margin:36px 0 14px}
 .title h2{margin:0}
 .link{margin-left:auto}
-.pill{font:bold 13px Arial,sans-serif;background:#e4e1ce;padding:5px 8px}
+.pill{white-space:nowrap;font:bold 13px Arial,sans-serif;background:#e4e1ce;padding:5px 8px}
 .ring,.start,dialog,.dex-info,.setup{border:5px solid var(--ink);box-shadow:var(--box)}
 .ring{overflow:hidden}
 .note,.box,.goal{background:var(--paper);border:3px solid var(--ink);padding:14px 18px}
@@ -114,7 +114,7 @@ dialog button:not(.plain,#close){font:16px bits}
 .guide>div{border-bottom:2px solid var(--line);padding:8px 0}
 .guide p{margin:2px 0}
 .guide .m{display:inline-block;padding:1px 6px}
-output{position:fixed;inset:auto auto 15px 50%;margin:0;border:3px solid #59617b;transform:translateX(-50%);background:var(--ink);color:#fff;padding:14px 18px;max-width:92vw}
+output{position:fixed;inset:auto auto 15px 50%;margin:0;border:3px solid #59617b;transform:translateX(-50%);background:var(--ink);color:#fff;padding:14px 18px;width:max-content;max-width:92vw}
 
 /* The scene: the arena, the Agents page, the landing page and the labs */
 .scene{position:relative;aspect-ratio:400/150;overflow:hidden;isolation:isolate}
@@ -263,9 +263,10 @@ canvas,#stage{position:absolute;inset:0;width:100%;height:100%;image-rendering:p
 .gain{background:#b4ecc3}
 .average{width:3px;background:var(--ink)}
 .stat .average{inset:-5px auto -5px 0;margin-left:-1px}
-.stat-key{font-size:12px;color:var(--quiet);display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
+.stat-key{font-size:12px;color:var(--quiet);display:flex;flex-wrap:wrap;gap:4px 16px}
+.stat-key span{display:flex;align-items:center;gap:6px}
 .stat-key i{height:13px}
-.stat-key .gain{width:13px;border:2px solid var(--ink);margin-left:10px}
+.stat-key .gain{width:13px;border:2px solid var(--ink)}
 .goal h3{font-size:16px;margin-bottom:10px}
 .goal-row+.goal-row{margin-top:12px}
 .goal-row>span:first-child{display:flex;justify-content:space-between;align-items:baseline;gap:2px 10px;flex-wrap:wrap;font-size:14px;margin-bottom:5px}
@@ -386,6 +387,7 @@ a.tile canvas.mini{filter:grayscale(1);opacity:.6}
 .setup li{counter-increment:step;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 14px;align-items:center}
 .setup li:before{content:counter(step);display:grid;place-items:center;width:34px;height:34px;background:var(--ink);color:var(--gold);font:18px bits}
 .setup li p{margin:0}
+.note .command{margin-top:12px}
 .command{grid-column:2;display:flex;align-items:stretch;border:3px solid var(--ink);background:var(--ink);color:#fff}
 .command code{flex:1;padding:12px 14px;align-self:center}
 .command>div{display:flex;flex-direction:column}
@@ -426,6 +428,9 @@ details[open] summary{margin-bottom:10px}
 .steps h3:before{content:counter(step) '. ';color:var(--rust)}
 .steps p{margin:8px 0 0;font-weight:normal}
 .thing{display:flex;align-items:center;gap:12px;background:var(--paper);border:2px dashed #20263f66;padding:12px 14px;min-height:84px}
+.thing:has(.pill){flex-wrap:wrap}
+.thing .pill{display:flex;align-items:center;gap:5px;background:var(--white)}
+.thing .pill svg{width:14px;height:14px;color:#1d7a40}
 .thing code{font-size:12px;user-select:auto}
 .thing .key{color:var(--rust)}
 .fake-login{border:3px solid var(--ink);background:var(--white);padding:9px 14px}
@@ -479,14 +484,14 @@ details[open] summary{margin-bottom:10px}
 .hp .num{text-align:right}
 .hp .num small{font-weight:normal;font-size:11px;color:var(--quiet)}
 .wear{display:block;color:#a31f35}
-.ctx{display:flex;gap:3px}
+.ctx{display:flex;gap:3px;flex:1}
 .ctx i{flex:1;height:8px;border:2px solid var(--ink);background:#fff}
 .ctx i.full{background:#7a5cd6}
 #stand{position:absolute;z-index:5;top:34%;left:22%;font:28px bits;color:var(--gold);paint-order:stroke fill;-webkit-text-stroke:6px var(--ink)}
 #stand.right{left:auto;right:22%}
 #picker{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#131b35e0;color:#fff}
 #picker>b{font:20px bits;text-align:center}
-#picker .team{width:min(720px,94%)}
+#picker .team{width:min(800px,94%)}
 #picker .fighter{color:var(--ink);cursor:pointer;padding:10px}
 #picker .fighter:disabled{cursor:default}
 #picker .fighter.down{opacity:.45}
@@ -581,6 +586,8 @@ kbd,.kbd{font:bold 11px monospace;border:1px solid #20263f88;padding:0 4px}
  .line{gap:4px}
  .cost.full{font-size:10px;padding:2px 3px}
  .pick small{font-size:11px}
+ #controls .pick:not(.exit){min-width:0;padding-inline:2px}
+ #result:not([hidden])~#teams{display:none}
  #coach{top:8px;width:calc(100% - 16px);padding:7px 10px;font-size:13px}
  .tip b{font-size:14px}
 }
@@ -611,6 +618,8 @@ kbd,.kbd{font:bold 11px monospace;border:1px solid #20263f88;padding:0 4px}
  .place{flex:1}
  .day-coins small{max-width:22ch}
  .start{padding:12px}
+ .start h2{font-size:14px}
+ .start .row{gap:8px}
  .start ol{grid-template-columns:minmax(0,1fr);gap:8px}
  .start li:not(.next){padding:7px 10px;align-items:center}
  .start li:not(.next) small{display:none}
@@ -645,6 +654,7 @@ kbd,.kbd{font:bold 11px monospace;border:1px solid #20263f88;padding:0 4px}
  .dex-modes,.dex-line{padding-inline:12px}
  .dex-modes button{flex:1;padding:8px 4px;font-size:12px}
  .dex-info{padding:14px}
+ .dex-go .gold{font-size:14px;gap:8px}
  .filters{display:grid;grid-template-columns:1fr 1fr;gap:10px}
  .filters label{flex-direction:column;align-items:stretch;gap:4px;font-size:13px}
  .road{grid-template-columns:minmax(0,1fr);gap:14px}

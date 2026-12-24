@@ -83,7 +83,7 @@ export function createAgentsPage(root,{team,sounds}){
    +(levels&&s.gain?'<i class="gain" style="'+width(s.nextPart)+'"></i>':'')+'<i class="now" style="'+width(s.part)+(old?';--from:'+(old[i].part*100).toFixed(1)+'%':'')+'"></i>'
    +(s.key==='hp'?'':'<i class="average" style="left:'+(s.averagePart*100).toFixed(1)+'%"></i>')+'</span><b>'+s.value+'</b>'
    +(levels?'<small>'+(s.gain?'+'+s.gain+'<span class="sr"> at the next level</span>':'')+'</small>':'')+'</dd></div>').join('')+'</dl>'
-   +'<p class="stat-key"><i class="average"></i>The average agent at this level'+(levels&&level()<LEVELS.max?'<i class="gain"></i>What level '+(level()+1)+' adds':'')+'</p>'
+   +'<p class="stat-key"><span><i class="average"></i>The average agent at this level</span>'+(levels&&level()<LEVELS.max?'<span><i class="gain"></i>What level '+(level()+1)+' adds</span>':'')+'</p>'
  }
  const pips=n=>'<span class="pips" aria-hidden="true">'+Array.from({length:LEVELS.max},(_,i)=>'<i'+(i<n?' class="on"':'')+'></i>').join('')+'</span>'
  function goals(){
@@ -101,7 +101,7 @@ export function createAgentsPage(root,{team,sounds}){
  function renderInfo(){
   if(!state)return
   const {mode,game}=state,x=agent(current),own=mine(),n=level(),player=isPlayer(mode)
-  const action=agentAction(state,current,team()),{act,label,cost,why}=action,fighting=!!game
+  const action=agentAction(state,current,team()),{act,label,cost,why}=action,fighting=!!game&&game.winner==null
   const from=before?.id===current&&before.level<n?before.level:0
   write($('.dex-info'),'<div class="dex-name"><h2>'+x.name+'</h2>'+tag(x.id)+'<span class="lock">'+x.type+'</span><span class="lock '+(own?'open':'shut')+'">'+(own?'Unlocked':'Locked')+'</span></div>'
    +'<div class="level"><b>'+(own?'Level '+n+' of '+LEVELS.max:n>1?'Joins you at level '+n:'Starts at level 1')+'</b>'+pips(n)+'</div>'

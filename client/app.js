@@ -67,7 +67,7 @@ function render(){
  refocus(place)
 }
 const due=[]
-// Dialogs that wait for their moment, then agents and badges that came outside a fight.
+// Dialogs that wait for their page, then agents and badges that came outside a fight.
 function showNext(){
  if(live.busy||!shown||shown==='home'||fighting(state?.game))return
  while(due.length&&!dialog.open)due.shift()()
@@ -83,9 +83,8 @@ function showNext(){
 function route(){
  const [name,id]=location.hash.slice(1).split('/'),view=Object.hasOwn(pages,name)?name:'home',same=view===shown
  if(!same){
-  pages[shown]?.stop?.()
+  if(shown){pages[shown].stop?.();dialog.close()}
   shown=view
-  if(!due.length)dialog.close()
   for(const [k,{root}] of Object.entries(pages))root.hidden=k!==view
   document.body.classList.toggle('at-home',view==='home')
   markPage(view)
@@ -277,7 +276,7 @@ const actions={
  // Agents and the team
  card(id){if(!state.game){lobby.toggle(id);render()}},
  use(id){lobby.bring(id);render();go('arena');toast(agent(id).name+' is on your team')},
- versus(id){lobby.against(id);go('arena');openPractice()},
+ versus(id){lobby.against(id);due.push(openPractice);go('arena')},
  ladder(){lobby.ladder();openPractice()},
  upgrade(id,to){call('upgrade',{agent:id,to:+to})},
  dexmove(i){dex.play(+i)},

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {TOOLS} from '../shared/harnesses.js'
 import {newPlayer} from '../shared/player.js'
-import {arrival,commandHtml,pasteOf,target,WATCH} from './connect-page.js'
+import {arrival,commandHtml,forFriend,pasteOf,target,WATCH} from './connect-page.js'
 
 const KEY='0123456789abcdef0123456789abcdef',SITE='https://play.test'
 const me=(more={})=>({...newPlayer(),tracker:KEY,...more})
@@ -19,9 +19,11 @@ test('a line names the game and this player, and hides the key until asked',()=>
  assert.equal(line(false),'claude plugin install swarmbrawl --marketplace MaverickEmanuel/Battle-Agents --config key=•••••••• --config game=https://play.test')
 })
 test('whose key a line has',()=>{
- assert.deepEqual(target({mode:'visitor',me:me()},SITE),{game:SITE,key:null,missing:'your-key'})
- assert.deepEqual(target({mode:'local',local:true,url:'http://192.168.0.7:4321',me:me()},'http://localhost:4321'),{game:'http://192.168.0.7:4321',key:null,missing:'their-key'})
+ const visitor=target({mode:'visitor',me:me()},SITE)
+ assert.deepEqual(visitor,{game:SITE,key:null})
+ assert.match(plain(commandHtml(pasteOf('claude'),visitor,true)),/key=your-key --config game=https:\/\/play\.test$/)
  assert.deepEqual(target({mode:'local',local:false,me:me()},'http://192.168.0.7:4321'),{game:'http://192.168.0.7:4321',key:KEY})
+ assert.equal(forFriend({url:'http://192.168.0.7:4321'}),'http://192.168.0.7:4321/#connect')
 })
 test('the line under the steps says what has arrived and what is left to do',()=>{
  const now=Date.now(),said=(player,tool)=>{const {done,text,more}=arrival(player,tool,now);return [done,text,more]}
@@ -32,5 +34,5 @@ test('the line under the steps says what has arrived and what is left to do',()=
  assert.deepEqual(said(me({computers}),'codex'),[true,'Connected.','Now do step 3. Codex counts nothing before that.'])
  assert.deepEqual(said(me({computers}),'antigravity'),[true,'Connected.','The next reply counts.'])
  assert.deepEqual(said(counted,'codex'),[true,'Connected. Last seen 3 minutes ago.',''])
- assert.deepEqual(said({...counted,computers:{}},'claude'),[true,'Your work has counted before.','A computer shows up here after its next reply.'])
+ assert.equal(said({...counted,computers:{}},'claude')[0],false,'a new key disconnects every computer')
 })

@@ -13,7 +13,7 @@ export function modal(title,html){
  $('#content').innerHTML='<h3>'+title+'</h3>'+html
  if(!dialog.open)dialog.showModal()
  dialog.scrollTop=0
- $('#content input:not([readonly]),#content .gold')?.focus()
+ $('#content input:not([readonly]),#content .gold')?.focus({preventScroll:true})
 }
 // Redrawing replaces buttons, and takes the keyboard's place with them. This gives it back, or moves it to the agents if
 // one has to be chosen.

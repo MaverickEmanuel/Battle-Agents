@@ -12,16 +12,16 @@ const blocks=a=>'<span class="ctx" role="img" aria-label="Context '+a.context+' 
  Array.from({length:BLOCKS},(_,i)=>'<i class="'+(a.compacting||i<a.context?'full':'')+'"></i>').join('')+'</span>'
 const hpBar=a=>'<span class="bar" role="img" aria-label="'+a.hp+' of '+hpOf(a.level)+' HP"><i style="width:'+a.hp/hpOf(a.level)*100+'%"></i></span>'
 const looks=(a,on)=>'fighter'+(!a.hp?' down':a.compacting?' compacting':'')+(on?' on':'')
-const level=a=>' <i class="lv">Lv '+a.level+'</i>'
+const level=a=>'<i class="lv">Lv '+a.level+'</i>'
 const extra=a=>Math.round((wearOf(a)-1)*100)
 // A small card, always on screen: portrait, name, HP, context, and the extra damage it takes.
-const teamCard=(a,on)=>'<div class="'+looks(a,on)+'">'+mini(a.id,{asleep:!a.hp||a.compacting})+'<span class="info"><b>'+name(a.id)+level(a)+'</b>'
- +'<span class="hp">'+hpBar(a)+'<span class="num">'+(a.hp?a.hp+'<small>/'+hpOf(a.level)+'</small>':'KO')+'</span>'+(a.hp&&a.compacted?'<span class="wear">+'+extra(a)+'%</span>':'')+'</span>'+blocks(a)+'</span></div>'
+const teamCard=(a,on)=>'<div class="'+looks(a,on)+'">'+mini(a.id,{asleep:!a.hp||a.compacting})+'<span class="info"><b>'+name(a.id)+'</b>'
+ +'<span class="hp">'+hpBar(a)+'<span class="num">'+(a.hp?a.hp+'<small>/'+hpOf(a.level)+'</small>':'KO')+'</span>'+(a.hp&&a.compacted?'<span class="wear">+'+extra(a)+'%</span>':'')+'</span><span class="hp">'+blocks(a)+level(a)+'</span></span></div>'
 // The large ones are the buttons on the Change screen.
 function choice(a,i,on){
  const status=!a.hp?'Knocked out':a.compacting?'Compacting':a.context?a.context+' of '+BLOCKS+' context':'Empty context'
- return '<button class="'+looks(a,on)+'" data-do="agentin:'+i+'" aria-pressed="'+on+'"'+(ready(a)?'':' disabled')+'>'+mini(a.id,{asleep:!a.hp||a.compacting})+'<span class="info"><b><kbd>'+(i+1)+'</kbd> '+name(a.id)+level(a)+'</b>'
-  +'<span class="hp">'+hpBar(a)+a.hp+' HP</span>'+blocks(a)+'<small>'+status+(a.hp&&a.compacted?'<span class="wear">Takes +'+extra(a)+'% damage</span>':'')+'</small></span></button>'
+ return '<button class="'+looks(a,on)+'" data-do="agentin:'+i+'" aria-pressed="'+on+'"'+(ready(a)?'':' disabled')+'>'+mini(a.id,{asleep:!a.hp||a.compacting})+'<span class="info"><b><kbd>'+(i+1)+'</kbd> '+name(a.id)+'</b>'
+  +'<span class="hp">'+hpBar(a)+a.hp+' HP</span><span class="hp">'+blocks(a)+level(a)+'</span><small>'+status+(a.hp&&a.compacted?'<span class="wear">Takes +'+extra(a)+'% damage</span>':'')+'</small></span></button>'
 }
 // The cost is drawn as the blocks a move fills. A move that fills the last one says so.
 function moveButton(a,m,{off,alone}){
