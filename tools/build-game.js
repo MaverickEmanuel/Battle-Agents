@@ -1,4 +1,4 @@
-// Builds dist/battle-agents.html (offline solo game) and dist/attack-lab.html.
+// Builds dist/swarmbrawl.html (offline solo game) and dist/attack-lab.html.
 import {bundle, read, write, inlineStyle, spriteScript, stylesheetTag} from './lib.js'
 
 const js = await bundle('client/app.js', {OFFLINE_BUILD: 'true'})
@@ -7,7 +7,7 @@ const html = read('client/index.html')
   .replace(stylesheetTag, () => '<style>' + inlineStyle() + '</style>')
   .replace(/<script type=module[\s\S]*?<\/script>/, () => spriteScript() + '<script>' + js + '</script>')
   .replace('Battle Arena', 'Solo Practice')
-write('battle-agents.html', html)
+write('swarmbrawl.html', html)
 
 const lab = await bundle('client/labs/showcase.js')
 const head = html.slice(0, html.indexOf('<nav>'))

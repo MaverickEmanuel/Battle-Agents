@@ -1,99 +1,73 @@
-// The 37 achievements: how each is measured, and which 15 unlock a fighter. Pure rules, no storage.
-import {agent,agents,FAMILIES,STARTERS,isAgent,TYPES} from './agents.js'
+// Badges. Each gives a title to wear, and coins once. Pure rules: rewards.js pays them.
+import {agent,FAMILIES,TYPES} from './agents.js'
+import {dayNumber,longestStreak} from './days.js'
+import {HARNESSES,TOOLS} from './harnesses.js'
+import {leagueAt} from './league.js'
+import {BADGES,LEVELS} from './settings.js'
 
-export const TOOLS=Object.freeze(Object.keys(FAMILIES))
-const DAY=/^\d{4}-\d\d-\d\d$/
-export const isDay=d=>typeof d==='string'&&DAY.test(d)&&!Number.isNaN(Date.parse(d+'T00:00Z'))
-const num=dayText=>Date.parse(dayText+'T00:00Z')/864e5
-export const newProgress=()=>({
- tools:Object.fromEntries(TOOLS.map(t=>[t,{tokens:0,prompts:0,days:[]}])),
- nights:[],
- gauntlet:Object.fromEntries(TOOLS.map(t=>[t,[]])),
- cleared:{spar:[],rival:[],boss:[]},
- cpuWins:0,lanWins:0,bestRun:0
-})
-
-export const allDays=p=>[...new Set(TOOLS.flatMap(t=>p.tools[t].days))].sort()
-export function longestStreak(days){
- let best=0,run=0,last=null
- for(const d of days){run=last!=null&&num(d)-last===1?run+1:1;last=num(d);best=Math.max(best,run)}
- return best
-}
-// A Saturday and the Sunday after it are one weekend. Day 0 of the epoch was a Thursday.
-const weekends=days=>new Set(days.map(num).filter(n=>[2,3].includes(n%7)).map(n=>Math.floor((n-2)/7))).size
 const M=1e6
-const total=p=>TOOLS.reduce((n,t)=>n+p.tools[t].tokens,0)
+const short=n=>n<1000*M?n/M+'M':n/M/1000+'B'
+const usedTools=u=>TOOLS.filter(t=>u.progress.tools[t].days.length)
+const best=u=>Math.max(1,...Object.values(u.levels))
+export const allDays=p=>[...new Set(TOOLS.flatMap(t=>p.tools[t].days))].sort()
+// A Saturday and the Sunday after it are one weekend. Day 0 of the epoch was a Thursday.
+const weekends=days=>new Set(days.map(dayNumber).filter(n=>[2,3].includes(n%7)).map(n=>Math.floor((n-2)/7))).size
 
 const list=[]
-const add=(id,track,name,rule,goal,value,extra={})=>list.push(Object.freeze({id,track,name,rule,goal,value,...extra}))
-const unlocks={
- claude:['headphones','detective','hardhat','rocket','scholar'],
- codex:['gamer','nightshift','janitor','courier','scientist'],
- antigravity:['boombox','probe','gardener','pilot','matcha']
+const add=(id,track,name,rule,effort,goal,value,extra={})=>list.push(Object.freeze({id,track,name,rule,coins:BADGES.coins[effort],goal,value,...extra}))
+// Saves refer to the ids, so they stay the same although the goals behind them have changed.
+for(const [f,{name,harness}] of Object.entries(FAMILIES)){
+ const tool=HARNESSES[harness].name,used=u=>u.progress.tools[harness],[small,mid,big]=BADGES.family
+ const tokens=(id,effort,goal)=>add(f+id,'family',name+' '+short(goal),'Use '+short(goal)+' new tokens in '+tool,effort,goal,u=>used(u).tokens,{family:f,unit:'tokens'})
+ add(f+'-first','family',name+' Hello','Send a prompt to '+tool,'easy',1,u=>used(u).days.length?1:0,{family:f})
+ tokens('-25m','fair',small)
+ add(f+'-days','family',name+' Regular','Use '+tool+' on 7 different days','fair',7,u=>used(u).days.length,{family:f})
+ tokens('-100m','hard',mid)
+ add(f+'-gauntlet','family',name+' Gauntlet','Knock out all 6 elements with '+name+' agents, in fights you win against the computer on Rival or Boss','hard',6,u=>u.progress.gauntlet[f].length,{family:f})
+ tokens('-300m','epic',big)
 }
-for(const f of TOOLS){
- const {name,tool}=FAMILIES[f],[small,week,mid,gauntlet,big]=unlocks[f],tokens=p=>p.tools[f].tokens
- add(f+'-first','family',name+' Hello','Send a prompt to '+tool,1,p=>p.tools[f].days.length?1:0,{family:f})
- add(f+'-25m','family',name+' 25M','Use 25M tokens in '+tool,25*M,tokens,{family:f,agent:small,unit:'tokens'})
- add(f+'-days','family',name+' Regular','Use '+tool+' on 7 different days',7,p=>p.tools[f].days.length,{family:f,agent:week})
- add(f+'-100m','family',name+' 100M','Use 100M tokens in '+tool,100*M,tokens,{family:f,agent:mid,unit:'tokens'})
- add(f+'-gauntlet','family',name+' Gauntlet','Knock out all 6 elements with '+name+' agents, in fights you win on Rival or Boss. Needs one '+tool+' prompt',6,
-  p=>Math.min(p.gauntlet[f].length,p.tools[f].days.length?6:5),{family:f,agent:gauntlet})
- add(f+'-300m','family',name+' 300M','Use 300M tokens in '+tool,300*M,tokens,{family:f,agent:big,unit:'tokens'})
-}
-for(const [n,name] of [[100,'Warm Cache'],[250,'Quarter Billion'],[500,'Halfway There'],[1000,'Billionaire'],[5000,'Five Alarm'],[10000,'Ten Billion Club']])
- add('total-'+n+'m','tokens',name,'Use '+(n<1000?n+'M':n/1000+'B')+' tokens across all tools',n*M,total,{unit:'tokens'})
-const streak=p=>longestStreak(allDays(p))
-add('warm-up','habits','Warm-up','Use any tool 3 days in a row',3,streak)
-add('week-one','habits','Week One','Use any tool 7 days in a row',7,streak)
-add('habit-loop','habits','Habit Loop','Use any tool 30 days in a row',30,streak)
-add('centurion','habits','Centurion','Use any tool 100 days in a row',100,streak)
-add('night-owl','habits','Night Owl','Send a prompt between midnight and 4 am on 10 different days',10,p=>p.nights.length)
-add('weekend-warrior','habits','Weekend Warrior','Use any tool on 8 different weekends',8,p=>weekends(allDays(p)))
-add('polyglot','habits','Polyglot','Use all three tools on the same day',3,p=>Math.max(0,...allDays(p).map(d=>TOOLS.filter(t=>p.tools[t].days.includes(d)).length)))
-add('first-blood','battles','First Blood','Win any CPU battle',1,p=>p.cpuWins)
-for(const [k,label] of [['spar','Spar'],['rival','Rival'],['boss','Boss']])
- add(k+'-cleared','battles',label+' Cleared','Beat CPU teams of all 6 elements on '+label,6,p=>p.cleared[k].length)
-add('lan-champion','battles','LAN Champion','Win a Wi-Fi duel',1,p=>p.lanWins)
-add('unbroken','battles','Unbroken','Win 10 battles in a row',10,p=>p.bestRun)
+const total=u=>TOOLS.reduce((n,t)=>n+u.progress.tools[t].tokens,0)
+for(const [i,[id,name,effort]] of [['100m','Warm Cache','easy'],['250m','Long Context','fair'],['500m','Nine Figures','hard'],['1000m','Quarter Billion','hard'],['5000m','Halfway There','long'],['10000m','Billionaire','epic']].entries())
+ add('total-'+id,'tokens',name,'Use '+short(BADGES.total[i])+' new tokens across all tools',effort,BADGES.total[i],total,{unit:'tokens'})
+add('second-tool','tokens','Second Opinion','Use a second coding tool','fair',2,u=>usedTools(u).length)
+const streak=u=>longestStreak(allDays(u.progress))
+add('warm-up','habits','Warm-up','Use any tool 3 days in a row','easy',3,streak)
+add('week-one','habits','Week One','Use any tool 7 days in a row','fair',7,streak)
+add('habit-loop','habits','Habit Loop','Use any tool 30 days in a row','long',30,streak)
+add('centurion','habits','Centurion','Use any tool 100 days in a row','epic',100,streak)
+add('night-owl','habits','Night Owl','Send a prompt between midnight and 4 am on 10 different days','fair',10,u=>u.progress.nights.length)
+add('weekend-warrior','habits','Weekend Warrior','Use any tool on 8 different weekends','hard',8,u=>weekends(allDays(u.progress)))
+add('polyglot','habits','Polyglot','Use three tools on the same day','fair',3,({progress:p})=>Math.max(0,...allDays(p).map(d=>TOOLS.filter(t=>p.tools[t].days.includes(d)).length)))
+add('first-blood','battles','First Blood','Win a fight against the computer','easy',1,u=>u.progress.cpuWins)
+add('first-ranked','battles','On the Ladder','Win a ranked fight','fair',1,u=>u.progress.rankedWins)
+for(const [k,label,effort] of [['spar','Spar','easy'],['rival','Rival','fair'],['boss','Boss','hard']])
+ add(k+'-cleared','battles',label+' Cleared','Beat computer teams of all 6 elements on '+label,effort,6,u=>u.progress.cleared[k].length)
+add('lan-champion','battles','Head to Head','Win a fight against another player','fair',1,u=>u.progress.lanWins)
+add('unbroken','battles','Unbroken','Win 10 fights in a row','hard',10,u=>u.progress.bestRun)
+for(const [id,name,league,effort] of [['reach-gold','Gold Standard','gold','hard'],['reach-champion','Top of the Swarm','champion','epic']])
+ add(id,'battles',name,'Reach '+leagueAt(league).name,effort,leagueAt(league).from,u=>u.trophies,{unit:'trophies'})
+add('first-upgrade','battles','Patch Notes','Upgrade an agent','easy',1,u=>Object.keys(u.levels).length)
+add('max-level','battles','Fully Optimized','Bring an agent to level '+LEVELS.max,'epic',LEVELS.max,best)
 export const achievements=Object.freeze(list)
-export const unlockFor=id=>achievements.find(a=>a.agent===id)
 
-// Everyone owns the starters. The rest follow from what has been earned, so the two can't disagree.
-export function owned(user){
- const won=new Set(achievements.filter(a=>a.agent&&user.earned?.[a.id]).map(a=>a.agent))
- return agents.map(a=>a.id).filter(id=>STARTERS.includes(id)||won.has(id))
-}
-export const hasAgent=(user,id)=>isAgent(id)&&owned(user).includes(id)
-
-// Marks everything newly completed and returns those achievements.
-export function award(user,now=Date.now()){
- const fresh=achievements.filter(a=>!user.earned[a.id]&&a.value(user.progress)>=a.goal)
+export function award(user,now){
+ const fresh=achievements.filter(a=>!user.earned[a.id]&&a.value(user)>=a.goal)
  for(const a of fresh)user.earned[a.id]=now
  return fresh
 }
 const put=(list,x)=>{if(!list.includes(x)){list.push(x);list.sort()}}
-
-// One line of tracker news: {tool, day, night, prompts, tokens}. Never any prompt text.
-export function validReport(r){
- const count=(n,max)=>Number.isSafeInteger(n)&&n>=0&&n<=max
- return !!r&&TOOLS.includes(r.tool)&&isDay(r.day)&&count(r.prompts,1e4)&&count(r.tokens,1e10)
-}
-export function recordReport(user,r){
- const p=user.progress,t=p.tools[r.tool]
- t.tokens+=r.tokens
- t.prompts+=r.prompts
- user.count+=r.prompts
- if(r.prompts){
-  put(t.days,r.day)
-  if(r.night)put(p.nights,r.day)
- }
+export function noteDay(progress,tool,day,night){
+ put(progress.tools[tool].days,day)
+ if(night)put(progress.nights,day)
 }
 // foes: the team that was beaten. knockouts: [{id, by}], everyone the winner knocked out and which of their agents did it.
-export function recordWin(user,{solo,difficulty,foes,knockouts}){
+export function noteWin(user,{kind,cpu,difficulty,foes,knockouts}){
  const p=user.progress
+ user.streak++
+ user.bestStreak=Math.max(user.bestStreak,user.streak)
  p.bestRun=Math.max(p.bestRun,user.streak)
- if(!solo){p.lanWins++;return}
+ if(kind==='ranked'){user.wins++;p.rankedWins++}
+ if(!cpu){p.lanWins++;return}
  p.cpuWins++
  for(const id of foes)put(p.cleared[difficulty],agent(id).type)
  if(difficulty!=='spar')for(const {id,by} of knockouts)put(p.gauntlet[agent(by).family],agent(id).type)

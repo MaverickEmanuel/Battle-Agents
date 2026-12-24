@@ -25,7 +25,7 @@ const head = read('client/index.html').split('<header>')[0]
   .replace(/<title>.*?<\/title>/, '<title>Team fight tuning lab</title>')
   .replace(stylesheetTag, () => '<style>' + inlineStyle() + extra + '</style>')
 write('team-fights.html', head +
-`<header><div class="wrap row"><strong>Battle <em>Agents</em></strong>Tuning lab</div></header>
+`<header><div class="wrap row"><strong>Swarm<em>Brawl</em></strong>Tuning lab</div></header>
 <main class=wrap><div class="row title"><h1>Team fight</h1><div class=tools>
 <label>CPU <select id=difficulty><option value=spar>Spar</option><option value=rival>Rival</option><option value=boss>Boss</option></select></label>
 <label>Speed <select id=speed><option value=1>Normal</option><option value=1.6>Fast</option><option value=2.5>Very fast</option></select></label>

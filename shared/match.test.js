@@ -51,3 +51,7 @@ test('knockouts are listed for the side that made them',()=>{
  assert.deepEqual(knockoutsBy(g,0),[{side:1,id:'barista',by:'tracer'}])
  assert.deepEqual(knockoutsBy(g,1),[])
 })
+test('both players see the level of every agent, on the right side',()=>{
+ const g=newMatch([STARTERS,STARTERS],[[2,1,1],[1,4,1]]),levels=v=>v.p.map(p=>p.team.map(a=>a.level))
+ assert.deepEqual([levels(viewFor(g,0)),levels(viewFor(g,1))],[[[2,1,1],[1,4,1]],[[1,4,1],[2,1,1]]])
+})

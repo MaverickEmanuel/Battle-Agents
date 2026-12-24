@@ -11,7 +11,7 @@ TYPES = dict(clawd=['barista', 'headphones', 'detective', 'hardhat', 'rocket', '
 LABEL = dict(hardhat='Hard-hat', nightshift='Night-shift')
 D = {f: json.load(open(f'{f}/idle.json')) for f in TYPES}
 I = [dict(id=k, name=f'{LABEL.get(k, k.title())} {f.title()}', sub=r, ms=D[f][k], src=uri(f'{f}/{k}.idle.png')) for f, ks in TYPES.items() for k, r in zip(ks, ROLES)]
-page = '''<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Battle Agents sprites</title><style>
+page = '''<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>SwarmBrawl sprites</title><style>
 :root{--ink:#20263f;--bg:#f6f4e6;--p:#fffef4}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;padding:24px max(4vw,16px) 140px}
 h1,h2{font-family:ui-monospace,Menlo,monospace;line-height:1.1}h2{margin:0;font-size:20px}small{color:#545c74;font-size:14px}
 .c{background:var(--p);border:3px solid var(--ink);border-radius:6px;padding:14px;margin:0 0 18px;}.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px;margin:10px 0}
@@ -20,7 +20,7 @@ figure{margin:0;border:3px solid transparent;border-radius:6px}figure.on{border-
 .r{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}button{font:600 15px system-ui;padding:7px 14px;border:2px solid var(--ink);border-radius:4px;background:#fff;color:var(--ink);cursor:pointer}button[aria-pressed=true]{background:#2f9e5a;color:#fff}
 textarea{width:100%;font:15px system-ui;padding:6px;border:1px solid #8a90a5;border-radius:4px;min-height:38px;background:#fff;color:var(--ink)}
 .bar{position:fixed;inset:auto 0 0;background:var(--p);border-top:3px solid var(--ink);padding:12px max(4vw,16px);display:flex;gap:12px;align-items:center;flex-wrap:wrap}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:18px}.c.keep{border-color:#2f9e5a}.c.redo{border-color:#d9432b}</style>
-<h1>Battle Agents sprites</h1><p>Large view on the left, in-game size on the right. Mark each one, then copy your picks and paste them into Claude Code.</p><main></main>
+<h1>SwarmBrawl sprites</h1><p>Large view on the left, in-game size on the right. Mark each one, then copy your picks and paste them into Claude Code.</p><main></main>
 <div class=bar><button id=cp>Copy my picks</button><button id=pl>Pause</button><button id=bg>Toggle dark background</button><span id=st role=status></span></div>
 <script>const I=__DATA__,K='ba-sprites-v1',B={keep:'Keep',redo:'Redo'};let S={},run=true,clock=0,last=0;try{S=JSON.parse(localStorage.getItem(K))||{}}catch{}
 const M=document.querySelector('main'),st=document.getElementById('st'),save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch{}st.textContent=I.filter(i=>S[i.id].v).length+' of '+I.length+' marked'};

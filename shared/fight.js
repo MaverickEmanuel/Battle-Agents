@@ -1,6 +1,7 @@
 // The rules of a 3v3 team fight, one round at a time. Pure: resolve() never changes the state it is given.
 // match.js runs a whole fight on top of this, including keeping picks secret.
 import {agent,isAgent,STARTERS} from './agents.js'
+import {LEVELS} from './settings.js'
 
 export const QUICK=0,POWER=1,SHIELD=2
 export const MOVES=['Quick','Power','Shield']
@@ -10,6 +11,7 @@ export const RULES=Object.freeze({
  hp:100,blocks:4,quickFill:1,powerFill:2,shieldFill:2,rest:1,
  quickDamage:1,powerDamage:1,shieldDamage:1, // multiply the damage in agents.js
  smash:1.25, // a quick that hits a shield does this many times its damage
+ growth:LEVELS.growth, // each level above 1 adds this share of HP and damage
  wear:.25, // each time an agent compacts, it takes this much more damage for the rest of the match
  clash:1, // share of the damage each side does when both attack
  last:'stays', // the last agent standing: 'stays' (never compacts) or 'compacts' (exposed for a round)
@@ -20,13 +22,19 @@ export const isTeam=ids=>Array.isArray(ids)&&ids.length===TEAM&&new Set(ids).siz
 export const alive=p=>p.team.filter(a=>a.hp>0)
 export const ready=a=>a.hp>0&&!a.compacting
 export const fillOf=(m,R=RULES)=>[R.quickFill,R.powerFill,R.shieldFill][m]
+export const powerOf=(level=1,R=RULES)=>1+R.growth*(level-1)
+export const hpOf=(level=1,R=RULES)=>Math.round(R.hp*powerOf(level,R))
 // What a move does when it lands.
-export const damageOf=(id,m,R=RULES)=>Math.round(agent(id).moves[m].d*[R.quickDamage,R.powerDamage,R.shieldDamage][m])
-export const smashOf=(id,R=RULES)=>Math.round(damageOf(id,QUICK,R)*R.smash)
+export const damageOf=(id,m,level=1,R=RULES)=>Math.round(agent(id).moves[m].d*[R.quickDamage,R.powerDamage,R.shieldDamage][m]*powerOf(level,R))
+export const smashOf=(id,level=1,R=RULES)=>Math.round(damageOf(id,QUICK,level,R)*R.smash)
 // How much harder an agent is hit because of the times it has compacted.
 export const wearOf=(a,R=RULES)=>1+a.compacted*R.wear
-export function newFight(teams=[STARTERS,STARTERS],R=RULES){
- return {round:0,winner:null,p:teams.map(ids=>({team:ids.map(id=>({id,hp:R.hp,context:0,compacting:false,compacted:0}))}))}
+// levels: for each side, the level of each agent in its team. Without them, everyone is level 1.
+export function newFight(teams=[STARTERS,STARTERS],R=RULES,levels=[]){
+ return {round:0,winner:null,p:teams.map((ids,s)=>({team:ids.map((id,i)=>{
+  const level=levels[s]?.[i]??1
+  return {id,level,hp:hpOf(level,R),context:0,compacting:false,compacted:0}
+ })}))}
 }
 // Every pick a player could make: {agent: place in the team, move}. Empty if nobody is ready.
 export const options=p=>p.team.flatMap((a,i)=>ready(a)?[QUICK,POWER,SHIELD].map(move=>({agent:i,move})):[])
@@ -53,12 +61,12 @@ export function resolve(g,picks,R=RULES){
   const stopped=result==='lose'
   const smash=result==='win'&&mine.move===QUICK&&theirs?.move===SHIELD
   const share=stopped?0:result==='clash'?R.clash:smash?R.smash:1
-  const dmg=Math.round(damageOf(me.id,mine.move,R)*share*wearOf(target,R))
+  const dmg=Math.round(damageOf(me.id,mine.move,me.level,R)*share*wearOf(target,R))
   const event={side:s,source:me.id,move:mine.move,dmg}
   if(smash)event.smash=true
   if(stopped){
    event.shield=target.id
-   event.counter={dmg:Math.round(damageOf(target.id,SHIELD,R)*wearOf(me,R))}
+   event.counter={dmg:Math.round(damageOf(target.id,SHIELD,target.level,R)*wearOf(me,R))}
    hurt[s]+=event.counter.dmg
   }
   hurt[1-s]+=dmg

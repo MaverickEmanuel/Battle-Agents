@@ -20,7 +20,7 @@ data.forEach((v,i)=>wav.writeInt16LE(Math.round(v*.2*32767),44+i*2))
 fs.mkdirSync(dist,{recursive:true})
 fs.writeFileSync(path.join(dist,'battle-sounds.wav'),wav)
 const js=await bundle('client/labs/sound-lab.js')
-write('sound-lab.html',`<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><title>Battle Agents Sound Lab</title>
+write('sound-lab.html',`<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><title>SwarmBrawl Sound Lab</title>
 <style>body{background:#20263f;color:ivory;font:bold 17px monospace;max-width:850px;margin:5vh auto;padding:20px}h1,h2{color:#ffda53}h2{margin:32px 0 12px}.pads{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}button{background:#fffbe8;color:#20263f;font:inherit;border:0;border-radius:7px;box-shadow:0 4px #999484;padding:16px;cursor:pointer}button:hover,button:focus,[aria-pressed=true]{background:#ffda53}button:active{transform:translateY(3px)}.volume{display:flex;align-items:center;gap:12px;margin:24px 0}#volume{width:min(55vw,340px);accent-color:#ffda53}</style>
 <h1>BATTLE AGENTS / SOUND LAB</h1><p>Start with your volume low.</p><label class="volume">Volume <input id="volume" type="range" min="0" max="100" value="20"><span id="level">20%</span></label><button data-stop>Stop</button>
 <h2>Effects</h2><div class=pads id=effects></div><h2>Element attacks</h2><p><label>Play as <select id=kind><option value=quick>Quick attack<option value=power selected>Power move<option value=repeat>Later shots of a volley</select></label></p><div class=pads id=elements></div><h2>Music</h2><div class=pads id=songs></div>

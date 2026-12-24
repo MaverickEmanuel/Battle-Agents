@@ -4,53 +4,126 @@ How the game fits together, and where to make common changes. The rules that mus
 
 ## The big picture
 
-One Node process on the host's computer does everything: it serves the browser files, runs every duel, keeps the save file and reads the host's usage logs. Friends on the same Wi-Fi open it in a browser. There is no online service.
+One Node process does everything: it serves the browser files, runs every fight and keeps the database. It runs in one of two modes.
+
+- **Local** is a game on someone's own computer, started with `npm start`. It also reads the host's usage logs. Friends on the same Wi-Fi open it in a browser, and a cookie tells players apart.
+- **Online** is a public game. It is on when `PUBLIC_URL` is set. Players log in with GitHub, and the server reads no logs. [deploy.md](deploy.md) explains how to put it on the internet. `npm run online` starts one on your own computer, with a stand-in for GitHub.
 
 ```mermaid
 flowchart LR
-    Logs["Claude Code, Codex and Antigravity logs"] --> Tracker["server/tracker.js"]
-    Tracker --> Server["server/server.js"]
-    Guest["Guest's server/track.js"] -- counts only --> Server
-    Server <--> Save["save.json"]
-    Browser["client/app.js"] -- "POST /api" --> Server
+    Plugin["plugin/ on each player's computer"] -- "counts, POST /api" --> Server["server/"]
+    Host["Logs of this computer"] -- "local mode" --> Server
+    GitHub -- "who is logging in, online mode" --> Server
+    Server <--> Save["save.db"]
+    Browser["client/"] -- "POST /api" --> Server
+    Server -- "/events: something changed" --> Browser
     Shared["shared/ rules"] --- Server
     Shared --- Browser
 ```
 
+| Folder | What is in it |
+| :--- | :--- |
+| `shared/` | The rules: fights, leagues, coins, levels, unlocks and badges. Every number of the progression is in `shared/settings.js` |
+| `server/` | Requests, fights between players, logins and the database |
+| `client/` | The page in the browser |
+| `plugin/` | What players install in their coding tools to count tokens |
+| `tools/` | Builds, simulations, and a test game with a stand-in for GitHub |
+
 - `shared/` holds the rules, and both sides import it. The server uses it to decide what happens; the browser uses it to preview damage and show progress.
-- The offline build has no server. `client/practice.js` answers the same calls inside the browser.
+- The offline build has no server. `client/practice.js` answers the same calls inside the browser. An online game uses it too, for solo fights by people who are not logged in.
+
+The page has four ways to play: `practice` (the offline build), `local`, `visitor` (online, not logged in) and `online`. `reply()` in `client/app.js` reads which one it is from the server's answer, never from the address, and puts it on every state as `mode`. Text that differs between them is in the table in `client/words.js`.
 
 ## One round, from click to animation
 
-1. A move button in `client/app.js` calls `call('pick', {agent, move, round, code})`, a `POST /api`. `agent` is the place in the team, 0 to 2.
-2. `server.js` checks it, and `lockIn()` in `shared/match.js` stores it. Nothing else happens until both sides have picked. In solo fights the CPU picks as soon as a round opens, before the player.
+1. A move button runs `send()` in `client/app.js`, which calls `call('pick', {agent, move, round, code})`, a `POST /api`. `agent` is the place in the team, 0 to 2.
+2. `server/app.js` works out who is asking and whether they ask too often, `server/fights.js` checks the pick, and `lockIn()` in `shared/match.js` stores it. Nothing else happens until both sides have picked. In solo fights the CPU picks as soon as a round opens, before the player.
 3. With both picks in, `resolve()` in `shared/fight.js` plays the round and it is added to `game.log`.
 4. The reply comes from `viewFor()`: everything that player may know, turned around so they are always side 0. **It never contains the other side's pick**, only `locked`, which says whether they have made one. Send new match data through `viewFor()`, never straight from the match.
 5. `call()` hands new rounds in the log to `round()` in `client/fight.js`: the reveal, then each attack. `client/art/arena.js` draws them. `planTurn()` in `client/fx/attacks.js` works out when each thing launches and lands, and sounds and HP changes are tied to those moments.
 
-Browsers have no open connection to the server, so they poll: about every 300 ms while waiting for the other player, and every second or two otherwise.
+The player who picked second gets the round as the answer to their own pick. The other player's page has to be told.
 
-**The Wi-Fi clock.** A pick has 20 seconds. The clock starts once both pages have shown the last round (`seen` in each request), or 15 seconds after it at the latest. The server checks it on every request, so one open page is enough. `left` in the reply is the time remaining.
+**The clock.** In a fight between two players, a pick has 20 seconds. The clock starts once both pages have shown the last round (`seen` in each request), or 15 seconds after it at the latest. The server checks it on every request and once a second, so a fight ends even when both pages are gone. `left` in the reply is the time remaining.
+
+## How a page hears about changes
+
+Every page that plays on a server keeps one event stream open, `GET /events`. The stream carries no game data. It only says that something changed, and the page then asks `/api` for the state. So match data still has one way out, `viewFor()`.
+
+- `server/live.js` holds the open streams. Whatever changes a player's screen calls `nudge()`. The page that made the change is left out, because it already has its answer.
+- `client/live.js` decides when to ask. It sends one request at a time, and finishes showing one answer before it asks for the next. When nothing happens, the page sends nothing.
+- **Without a stream** the page asks every 2 seconds in a fight or a waiting room, and every 10 seconds otherwise.
+- **After a restart** the browser opens the stream again by itself, and the fight goes on. If the server answers with an error, the browser gives up, and `client/live.js` tries again after 2, 4, 8, 16 and then every 30 seconds.
+- **A dead connection** can look open to the browser. So the game sends a `beat` on every stream each 10 seconds, and a page that hears nothing for 25 seconds opens a new one.
+- **Leaving the page** closes the stream, so nobody is matched with a player who is gone.
+- **After an error** the page always asks for the state, because the answer to its last action may have been lost.
+- A player can have four streams open. A fifth tab does without, and tries again now and then.
+
+## Accounts
+
+This part is only for online mode. `server/accounts.js` sends the player to GitHub, checks who came back and starts a session. The game asks GitHub for no permissions and doesn't keep GitHub's token.
+
+- The session cookie lasts 90 days. The database keeps only a hash of it.
+- `/login?room=<code>` remembers an invite, so the player lands back on it after logging in.
+- Player names are unique online. A new player starts with a free name close to their GitHub name, and the page asks them to choose one.
+- When nobody is logged in, `/api` answers `state` with `{signedOut: true}`, and the page then plays inside the browser. `board` works for everyone. Any other request is refused. A login that ends while a page is open has the same result.
+- `PLAYERS` lists the GitHub names that may log in, or is `*` for everyone. The game doesn't start without it. Someone else is sent back to `/?login=closed#arena`, and no account is made. When the game starts, it ends the sessions of players who are no longer listed.
+- Rooms are private: only someone with the code or the link gets in.
+
+## Fights and what they pay
+
+A fight has a `kind`. `server/fights.js` runs all three, and `settle()` in `shared/rewards.js` works out what each player gets.
+
+| Kind | Opponent | Levels | Pays |
+| :--- | :--- | :--- | :--- |
+| `ranked` | Someone with about as many trophies, or the computer | Each player's own | Trophies, and coins by league for a win |
+| `room` | A friend, by code | Everyone at 1 | Nothing |
+| `practice` | The computer | The player's own, and their average for the computer | A few coins for a win |
+
+`solo` in the state means that side 1 is the computer. That can be a ranked fight too.
+
+**Finding an opponent.** Someone who looks for a ranked fight waits in memory, never in the database, so a restart ends the search. Once a second, `look()` goes through everyone who waits. The distance in trophies that is allowed grows with every second, and the closest player with a page open is taken. When nobody fits in time, the computer steps in, at the level and difficulty that `cpuFor()` gives for the player's trophies. The search ends when its page has been gone for a few seconds. All the numbers are in `MATCH` in `shared/settings.js`.
+
+**What is at stake** is worked out when the fight begins and stored with it as `worth`. The player sees it, and gets exactly that. After `computerADay` ranked fights against the computer in one day (UTC), the rest are worth no trophies.
+
+**The end of a fight.** `finish()` saves both players, a row in `results` and the end of the fight in one transaction. If that fails, nothing has changed, and `tick()` tries again a second later.
+
+**Where values change.** Coins, trophies, levels, unlocks and badges change only in `shared/rewards.js` and the two modules it calls, `unlocks.js` and `achievements.js`. After every fight and every report, `claim()` looks for leagues, agents and badges the player has now reached. Each is marked on the player with its time, so it pays once.
 
 ## Pages
 
-`client/index.html` contains all four pages, and the address picks one: `#` (landing), `#arena`, `#agents` or `#agents/<id>`, and `#progress`. `route()` in `client/app.js` switches between them. Two cases skip the landing page: an invite link (`?room=`) and a duel in progress.
+`client/index.html` contains every page, and the address picks one: `#` (landing), `#arena`, `#agents` or `#agents/<id>`, `#leagues`, `#progress`, and `#connect` or `#connect/<tool>`. `route()` in `client/app.js` switches between them. Three cases skip the landing page: an invite link (`?room=`), a fight in progress and coming back from a login.
 
 | File | Job |
 | :--- | :--- |
-| `client/app.js` | State, server calls, the lobby and Progress page, dialogs and hotkeys |
+| `client/app.js` | State, switching pages, what each button does, and hotkeys |
+| `client/live.js` | When to ask the server for news. It has no DOM and no network, so tests run it in Node |
+| `client/api.js` | The requests to `/api` and the event stream |
+| `client/words.js` | The text that differs between the ways to play |
+| `client/header.js` | The bar at the top: pages, trophies, coins and the player's name |
+| `client/landing.js` | The landing page |
+| `client/arena-page.js` | The Arena outside a fight: league, getting started, ways to fight, the team |
 | `client/fight.js` | The fight screen: team bars, choosing, the reveal and playing each round |
+| `client/result.js` | What a fight brought, and what a win or a loss would bring |
+| `client/agents-page.js` | The Agents page: stage, stats, what an agent needs, upgrades, filters |
+| `client/leagues-page.js` | The Leagues page: the road, the leaderboard and the last fights |
+| `client/progress-page.js` | The Progress page: tokens, computers, what comes next, badges |
+| `client/connect-page.js` | The Connect page. Its `SETUP` table has every line that players paste |
+| `client/goals.js` | What an agent still needs, and the next thing a player can do about it |
+| `client/steps.js` | The getting started list |
+| `client/news.js` | Which agents, badges and leagues are new to the player |
 | `client/tutorial.js` | Runs the tutorial fight and shows its tips. `client/tutorial-script.js` has the opponent's moves and all the text |
-| `client/landing.js` | The landing page's battle loop and family panels |
-| `client/agents-page.js` | The Agents page: stage, details, filters |
-| `client/art/demo.js` | Sets up single moves outside a duel, for those two pages and the Attack Lab |
-| `client/ui.js` | HTML helpers shared by pages |
+| `client/overlay.js` | Dialogs, short messages, and where the keyboard goes after a redraw |
+| `client/dialogs.js` | What is in the dialogs |
+| `client/cards.js`, `road.js`, `stats.js`, `icons.js`, `ui.js` | Pieces that several pages share |
+| `client/store.js` | What this browser remembers, such as the team and the volume |
+| `client/art/demo.js` | Sets up single moves outside a duel, for the landing page, the Agents page and the Attack Lab |
 
 Buttons use `data-do="action"` or `data-do="action:value"`, and one click listener in `app.js` handles them all.
 
 ## The tutorial fight
 
-A player's first solo fight is a tutorial, run by `client/practice.js` inside the page with its own opponent, Beta. `ask()` in `app.js` sends its picks there instead of to the server, so it can't touch score, streaks or achievements. When it is finished or skipped, the browser sends `tutored`, which sets that flag on the player in `save.json`. The offline build keeps the flag in `localStorage`.
+A player's first solo fight is a tutorial, run by `client/practice.js` inside the page with its own opponent, Beta. `ask()` in `app.js` sends its picks there instead of to the server, so it can't touch trophies, coins or badges. When it is finished or skipped, the browser sends `tutored`, which saves that flag on the player. The offline build, and visitors to an online game, keep the flag in `localStorage`. The page tells the server after a visitor logs in.
 
 - **Beta** follows a script for 5 rounds, then plays into the habits it saw in past rounds. It commits first, like every CPU. It starts with less HP, and leaves after `LIMIT` rounds, so careless play still wins. `tutorial.test.js` checks how often.
 - **Tips** come from `tipFor()`, which looks at the fight on screen and returns the text and the `data-do` of the button to highlight. Tips go in `#coach`, a speech bubble over the arena. In the guided rounds the tip has `only` set: `tutorial.js` switches off every other choice, `allows()` does the same for the keyboard, and `#spot` dims the rest of the page around the button. Skipping always works. Numbers in the text come from `RULES`.
@@ -64,39 +137,51 @@ After changing a rule or an agent's damage, run the tests: they check that the g
 
 ## Usage tracking
 
-`server/tracker.js` checks the three tools' logs every 2 seconds and reports `{tool, day, night, prompts, tokens}`. Prompt text is read only to decide whether a line is a real prompt.
+[Counting usage](tracking.md) explains what is counted and sent, and what stops cheating. This is how the code is split:
 
-- **Host:** `db.trackedAt` stores when tracking last saved, so the next start catches up on what happened in between.
-- **Guests:** `server/track.js` sends the same reports with the guest's pairing key, and also catches up on its next start. The first run counts from now on.
-  - **Position:** `server/position.js` keeps one file per pairing key in `~/.battle-agents` (or `BATTLE_AGENTS_HOME`), named by a hash of the key. It holds the byte each log was read up to and the reports the host hasn't confirmed. Both are saved in one write, before anything is sent, so a crash can't lose or repeat work. Byte offsets are used because rows can share a timestamp or be logged late; time only decides for logs the file doesn't list.
-  - **Resending:** each batch of up to 20 reports carries `from` (a random id for this tracker) and `batch` (a random id). The host keeps the last batch of each tracker in the player's `batches`, and only confirms one it has already counted.
-  - **Unclear replies:** before sending such a batch again, the tracker asks with the same ids and no `reports`. An older host answers with an error, and the tracker then drops that batch, so it counts at most once.
-  - **Rejections:** nothing is dropped. The reports wait in the file and are tried again.
-  - **One at a time:** a `.lock` file beside the position stops a second tracker for the same player.
-- **Where the logs are:** see the table in the README. `CODEX_HOME`, `CLAUDE_CONFIG_DIR` and `ANTIGRAVITY_HOME` override the defaults.
+- `plugin/lib/harnesses/` has one reader for each coding tool. It is the only place that knows a log's format.
+- `plugin/lib/usage.js` finds what is new in the logs since last time.
+- `plugin/lib/position.js` remembers how far it got, and `plugin/lib/tracker.js` sends the counts. The place in the logs and the waiting counts are saved in one write before anything is sent, so a crash can't lose or repeat work.
+- `track()` in `server/app.js` checks a request, and `recordReport()` in `shared/rewards.js` applies the daily maximum and pays.
+- A local game counts its own computer with the same readers. `trackedAt` in the database stores when it last saved, so the next start catches up.
 
-These log formats are undocumented and can change without notice. If a count stops moving, compare a recent log's field names with what the parser expects. Tests should copy the real structure with made-up text: Antigravity prompts once went uncounted because the tests used `source: "USER"` while real logs say `USER_EXPLICIT`.
+The log formats are undocumented and can change without notice. Tests should copy the real structure with made-up text: Antigravity prompts once went uncounted because the tests used `source: "USER"` while real logs say `USER_EXPLICIT`.
 
-## The save file
+## The database
 
-`save.json` is `{version, host, trackedAt, users}`. `users` maps a private 32-character key to a player; `host` is the key of whoever plays on the server's own computer.
+`save.db` is an SQLite database, and `server/store.js` is the only file that touches it.
 
-A player has a name, title, score, streaks, `tutored` (has had the tutorial), a `tracker` pairing key, `batches` (the last batch counted from each guest tracker), `progress` (raw counts) and `earned` (achievement id to time). Unlocked agents are never stored. `owned()` works them out from `earned`.
+| Table | Holds |
+| :--- | :--- |
+| `players` | One row per player. What the database searches or sorts by has a column: name, country, trophies, wins, connection key (`tracker`) and GitHub login. `data` holds the rest as JSON |
+| `fights` | Every unfinished fight and waiting room as JSON, so they survive a restart |
+| `results` | One row per finished fight, for 90 days. Recent fights and the daily limits on opponents come from here |
+| `logs` | Which computer counts a log of a coding tool, so that a synced folder doesn't count twice |
+| `sessions` | The logins of an online game |
+| `meta` | The few single values, such as which player is the host |
 
-`server/save.js` repairs damaged fields when loading and refuses files it can't read. If you change the format, raise `VERSION`, upgrade old files, copy the original aside first and add a test.
+`newPlayer()` in `shared/player.js` shows everything that is kept about a player. `unlocked`, `leagues` and `earned` map an id to the time it was reached. The three starters are in nobody's `unlocked`, so ask `owned()` or `hasAgent()`. An agent without an entry in `levels` is at level 1, so ask `levelOf()`.
+
+Change a player only inside `store.update(id, fn)`, which reads the row, lets `fn` change it and writes it back. Don't keep a player from before another update and save it afterwards: that undoes the other change.
+
+Before the database, players were kept in `save.json`. On the first start the store copies one that sits beside the database, through `server/save.js`, which repairs damaged fields, upgrades version 1 files and refuses files it can't read. The old score becomes coins, and token counts start again at nothing, because they included rereading. The old file is never changed. If you change the format, raise `SCHEMA`, upgrade older databases and add a test.
 
 ## Recipes
 
-**Change a stat or move name.** Edit the row in `shared/agents.js`, then update the README tables. Check with `node tools/simulate-team-fights.js` that one change doesn't make an agent dominate.
+**Change a stat or move name.** Edit the row in `shared/agents.js`, then run `npm run docs`, which fills the tables in the README and `docs/`. Check with `node tools/simulate-team-fights.js` that one change doesn't make an agent dominate.
 
 **Change a rule.** Its number is probably in `RULES` in `shared/fight.js`. Try it in the tuning lab first. Anything that depends on which agent is fighting belongs in `resolve()`.
 
-**Add an achievement.** Add it in `shared/achievements.js` with an id, a goal and a function that reads `progress`. It then appears on the Progress page. If it needs a new count, add it to `newProgress()` and to `cleanUser()` in `server/save.js`, which drops fields it doesn't know. Update the totals in `shared/achievements.test.js` and the README. Never rename an id: saves refer to it.
+**Change what a fight, a level or a league is worth.** Every number is in `shared/settings.js`, and [Settings](settings.md) explains them. Run `node tools/simulate-climb.js` before and after: it shows on which day a weak, an average and a strong player reach each league and agent. `node tools/simulate-team-fights.js --levels=2,1` shows how much one level helps.
+
+**Add an achievement.** Add it in `shared/achievements.js` with an id, a goal, its coins and a function that reads the player. It then appears on the Progress page. If it needs a new count, add it to `newProgress()`, to `cleanUser()` in `server/save.js`, which drops fields it doesn't know, and to the players already in the database. Update the totals in `shared/achievements.test.js`. Never rename an id: saves refer to it.
 
 **Change a sound.** Edit its `draw` in `client/audio/effects.js` (or `element-audio.js` for an element's attacks), or the melody in `client/audio/music.js`, then listen with `npm run build:sound`. `loud` sets how loud it is next to the others. Mark something `tune` if it should wait for the tune before it and turn the music down.
 
 **Change an attack's art or timing.** Work in `tools/art/`, following [art-style.md](art-style.md). `client/fx/attacks.js` must keep drawing exactly what the review pages show.
 
-**Add a server action.** Add a branch to `api()` in `server/server.js`, validate everything the browser sends, and cover it in `server/server.test.js`. If solo play needs it, add it to `client/practice.js` too.
+**Add a server action.** Anything about rooms and fights is a function in `acts` in `server/fights.js`. The rest goes in `play()` in `server/app.js`. If it changes what another player sees, call `tell()`, or their page won't know. Validate everything the browser sends, and cover it in `server/app.test.js`. If solo play needs it, add it to `client/practice.js` too.
+
+**Change text that depends on the way to play.** Edit the table in `client/words.js`. `client/words.test.js` checks what every way needs.
 
 **Add a browser file.** Put it in `client/` or `shared/`. The server and builds pick it up through imports.

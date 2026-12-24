@@ -1,0 +1,127 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { clock, pick, start, TEAM } from './testkit.js'
+
+const lan = '192.168.1.45', HOUR = 36e5
+async function duel(t) {
+  const game = start(t), guest = game.client(lan)
+  await game.host('name', {name:'Host'})
+  await guest('name', {name:'Guest'})
+  const {code} = (await game.host('create', {team:TEAM})).game
+  return { ...game, guest, code, theirs:(await guest('join', {code,team:TEAM})).game }
+}
+const won = saved => Object.fromEntries(saved().users.map(u => [u.name,u.progress.lanWins]))
+
+test('a fight survives a restart, with its picks still secret and the round\'s full time back', async t => {
+  const tick = clock(t), {host,guest,code,theirs,restart} = await duel(t)
+  await host('pick', pick(theirs,1))
+  tick(30000)
+  const before = await guest('state')
+  assert.equal(before.left, 5000)
+  restart()
+  const after = await guest('state')
+  assert.equal(after.left, 35000)
+  assert.deepEqual(after.game, before.game)
+  assert.deepEqual([after.game.locked,after.game.mine], [[false,true],null])
+  assert.deepEqual((await host('state')).game.mine, {agent:0,move:1,id:'barista'})
+  await host('pick', pick(theirs,2), 400)
+  const next = (await guest('pick', {...pick(theirs,0),code})).game
+  assert.deepEqual(next.log[0].picks.map(p => p.move), [0,1])
+})
+
+test('waiting rooms and solo fights survive a restart too', async t => {
+  const {host,client,restart} = start(t), guest = client(lan)
+  const {code} = (await host('create', {team:TEAM})).game
+  let {game} = await guest('solo', {team:TEAM,difficulty:'boss'})
+  game = (await guest('pick', pick(game,0))).game
+  restart()
+  assert.deepEqual((await guest('state')).game, game)
+  assert.equal((await guest('pick', pick(game,0))).game.round, 2)
+  await guest('leave')
+  assert.equal((await guest('join', {code,team:TEAM})).game.p.length, 2)
+})
+
+test('cancelling just as someone joins does not give up the fight', async t => {
+  const {host,client} = start(t), guest = client(lan)
+  const {code} = (await host('create', {team:TEAM})).game
+  await guest('join', {code,team:TEAM})
+  assert.equal((await host('leave', {code,waiting:true})).game.winner, null)
+  assert.equal((await host('leave', {code})).game, undefined)
+  assert.equal((await guest('state')).game.ended, 'left')
+})
+
+test('a finished fight counts once, and is not brought back', async t => {
+  const {host,guest,theirs,restart,saved} = await duel(t)
+  let g = theirs
+  for (let i = 0; i < 3; i++) {
+    await host('pick', pick((await host('state')).game,2))
+    g = (await guest('pick', pick(g,2))).game
+  }
+  await guest('leave')
+  assert.deepEqual(won(saved), {Host:1,Guest:0})
+  restart()
+  assert.equal((await host('state')).game, undefined)
+  assert.deepEqual([won(saved),(await host('history')).history.length], [{Host:1,Guest:0},1])
+})
+
+test('a fight nobody watches still ends', async t => {
+  const tick = clock(t), {host,guest,theirs,saved} = await duel(t)
+  await host('pick', pick(theirs,0))
+  tick(35000)
+  assert.deepEqual(won(saved), {Host:0,Guest:0})
+  tick(2000)
+  tick(37000)
+  assert.deepEqual(won(saved), {Host:0,Guest:0})
+  const end = (await guest('state')).game
+  assert.deepEqual([end.winner,end.ended,end.round], [1,'time',1])
+  tick(HOUR / 2)
+  assert.deepEqual(won(saved), {Host:0,Guest:0})
+  assert.equal((await host('state')).game.winner, 0)
+})
+
+test('neither side picking twice in a row is a draw', async t => {
+  const tick = clock(t), {host,saved} = await duel(t)
+  tick(37000)
+  tick(37000)
+  const {game} = await host('state')
+  assert.deepEqual([game.winner,game.ended], [2,'time'])
+  assert.deepEqual(won(saved), {Host:0,Guest:0})
+})
+
+test('a room nobody comes back to for an hour is left for them, and a fight with the computer after a day', async t => {
+  const tick = clock(t), {host,client,saved} = start(t), guest = client(lan)
+  await guest('name', {name:'Guest'})
+  await host('name', {name:'Host'})
+  const {code} = (await host('create', {team:TEAM})).game
+  await guest('solo', {team:TEAM})
+  tick(HOUR - 60000)
+  await guest('state')
+  tick(120000)
+  assert.equal((await host('state')).game, undefined)
+  assert.equal((await guest('state')).game.code.length, 6)
+  tick(23 * HOUR)
+  assert.equal((await guest('state')).game.winner, null)
+  await host('join', {code,team:TEAM}, 400)
+  tick(24 * HOUR + 60000)
+  assert.equal((await guest('state')).game, undefined)
+  assert.deepEqual([won(saved),(await guest('history')).history], [{Host:0,Guest:0},[]])
+})
+
+test('a room stays open for as long as its page does', async t => {
+  const tick = clock(t), {host} = start(t), page = await host.listen('one'), {code} = (await host('create', {team:TEAM})).game
+  tick(5 * HOUR)
+  assert.equal((await host('state')).game.code, code)
+  page.close()
+  tick(HOUR + 60000)
+  assert.equal((await host('state')).game, undefined)
+})
+
+test('a room that is joined just before its hour is up becomes a fight like any other', async t => {
+  const tick = clock(t), {host,client} = start(t), guest = client(lan)
+  const {code} = (await host('create', {team:TEAM})).game
+  tick(HOUR - 30000)
+  await guest('join', {code,team:TEAM})
+  tick(30000)
+  const {game} = await guest('state')
+  assert.deepEqual([game.winner,game.round], [null,0])
+})

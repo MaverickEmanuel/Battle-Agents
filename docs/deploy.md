@@ -1,0 +1,112 @@
+# Put the online game on Fly.io
+
+These steps take the game from this repo to a public address. You need a [Fly.io](https://fly.io) organization with a card on it, and a GitHub account that can register an OAuth app.
+
+The game keeps all its data in one SQLite file on one disk. Run exactly one machine. A second machine would get its own disk, and players would see two different games.
+
+## Set it up the first time
+
+1. Install the Fly command line tool and log in.
+
+   ```bash
+   brew install flyctl
+   fly auth login
+   ```
+
+2. Choose an app name. It becomes the address, `https://<name>.fly.dev`. Create the app in your organization.
+
+   ```bash
+   fly apps create <name> --org <organization>
+   ```
+
+3. In `fly.toml`, set `app` to that name and `PUBLIC_URL` to that address.
+
+4. On GitHub, open **Settings**, **Developer settings**, **OAuth Apps** and click **New OAuth App**. To let more than one person manage it, register it under a GitHub organization instead. Fill in these values.
+
+   | Field | Value |
+   |---|---|
+   | Homepage URL | `https://<name>.fly.dev` |
+   | Authorization callback URL | `https://<name>.fly.dev/login/callback` |
+
+5. Click **Generate a new client secret**. Give both values to Fly, together with the GitHub names of the people who may log in. The game refuses to start without that list. This command reads from the keyboard, so the secret stays out of your shell history. Paste the three lines, then press Control-D.
+
+   ```bash
+   fly secrets import --stage
+   GITHUB_CLIENT_ID=<client id>
+   GITHUB_CLIENT_SECRET=<client secret>
+   PLAYERS=<name>,<name>
+   ```
+
+6. Deploy. `--ha=false` stops Fly from adding a second machine.
+
+   ```bash
+   fly deploy --ha=false
+   ```
+
+7. Check the result.
+
+   ```bash
+   fly status                               # one machine, one passing check
+   curl https://<name>.fly.dev/health       # battle-agents-v2
+   ```
+
+   Open the address, log in with GitHub, and finish a fight from two different networks.
+
+## Before you invite players
+
+`fly.toml` is set up for testing at the lowest cost. The machine sleeps when no page is open and nobody is coding, and the first visit after that takes a few seconds. Each reply in a connected coding tool wakes it for a few minutes. Set `auto_stop_machines = "off"` and `min_machines_running = 1`, then deploy.
+
+The disk starts at 1 GB. It can grow with `fly volumes extend <volume id> --size <GB>`, but it can never shrink.
+
+## Let someone in, or shut them out
+
+```bash
+fly secrets set PLAYERS=<name>,<name>
+```
+
+This replaces the whole list and restarts the game. Whoever is no longer on it is logged out. Their account stays, and works again once they are back on the list.
+
+`*` lets everyone in. Before you do that, slow down players who trade wins: two friends can give each other trophies by leaving at once, and `sameFoeADay` in `shared/settings.js` only limits how often.
+
+## Deploy a new version
+
+Merge to `main`, then run `fly deploy` from an up-to-date `main`. The game is away for a few seconds. Open pages reconnect, and unfinished fights continue where they were.
+
+## Use your own domain
+
+1. Run `fly certs add <domain>` and add the DNS records it prints.
+2. Set `PUBLIC_URL` in `fly.toml` to the new address and deploy.
+3. Change both URLs in the GitHub OAuth app. Until you do, nobody can log in.
+
+Links to the old address keep working. The game sends them to the new one.
+
+## Go back to an earlier day
+
+Fly copies the disk every day and keeps each copy for 14 days. A restore loses everything after the copy.
+
+1. Find the disk, then the copy to go back to.
+
+   ```bash
+   fly volumes list
+   fly volumes snapshots list <volume id>
+   ```
+
+2. Remove the machine. The disk stays, so you can still return to it.
+
+   ```bash
+   fly scale count 0
+   ```
+
+3. Start a new machine on a new disk made from the copy.
+
+   ```bash
+   fly scale count 1 --with-new-volumes --from-snapshot <snapshot id>
+   ```
+
+4. Check the game. When all is well, delete the old disk with `fly volumes destroy <volume id>`. This cannot be undone.
+
+Practice this once before you invite players.
+
+## Run the online game on your own computer
+
+`npm run online` starts the game in online mode with a stand-in for GitHub, so you can log in as anyone without an OAuth app. Never point a public address at it.

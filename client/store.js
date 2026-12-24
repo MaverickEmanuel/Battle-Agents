@@ -8,5 +8,7 @@ function safe(open){
  }
 }
 export const store=safe(()=>localStorage)
+// Several players can use one browser. created tells them apart, because a name can change.
+export const keyFor=(name,me)=>name+':'+(me.created??'')
 // Only for this tab, until it closes.
 export const tabStore=safe(()=>sessionStorage)

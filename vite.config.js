@@ -9,5 +9,5 @@ const proxy = {target, changeOrigin: true, headers: {Origin: target}}
 
 export default defineConfig({
   root: 'client',
-  server: {proxy: {'/api': proxy, '/health': proxy, '/sprites': proxy}},
+  server: {proxy: {'/api': proxy, '/events': proxy, '/login': proxy, '/health': proxy, '/sprites': proxy}},
 })

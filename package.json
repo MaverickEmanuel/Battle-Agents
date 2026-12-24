@@ -1,11 +1,11 @@
 {
-  "name": "battle-agents",
+  "name": "swarmbrawl",
   "version": "1.0.0",
   "description": "Zero-dependency retro pixel-art battle game where using your AI coding agents (Codex, Claude Code, Antigravity) unlocks their fighters for solo & LAN Wi-Fi duels.",
   "license": "MIT",
   "type": "module",
   "engines": {
-    "node": ">=22.0.0"
+    "node": ">=22.13.0"
   },
   "keywords": [
     "game",
@@ -23,12 +23,14 @@
   ],
   "scripts": {
     "start": "node server/server.js",
+    "online": "node tools/play-online.js",
     "dev": "vite --config vite.config.js",
     "build": "npm run build:game && npm run build:art && npm run build:sound && npm run build:team",
     "build:game": "node tools/build-game.js",
     "build:art": "node tools/build-art-review.js",
     "build:sound": "node tools/build-sound-lab.js",
     "build:team": "node tools/build-team-fights.js",
+    "docs": "node tools/write-docs.js",
     "lint": "eslint .",
     "test": "node --test"
   },

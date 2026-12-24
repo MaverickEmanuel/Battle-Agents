@@ -1,31 +1,34 @@
 // The fight screen: both teams' bars, choosing a move or another agent, the reveal, and playing each round.
 // app.js owns the server calls. Here, side 0 is always the player. Nothing in this file decides a result.
 import {agent} from '../shared/agents.js'
-import {alive,damageOf,fillOf,MOVES,options,POWER,QUICK,ready,RULES,SHIELD,smashOf,wearOf} from '../shared/fight.js'
-import {mini} from './art/minis.js'
+import {alive,damageOf,fillOf,hpOf,MOVES,options,POWER,QUICK,ready,RULES,SHIELD,smashOf,wearOf} from '../shared/fight.js'
+import {leagueOf} from '../shared/league.js'
+import {shield} from './icons.js'
+import {count,esc,mini} from './ui.js'
 
-const HP=RULES.hp,BLOCKS=RULES.blocks,LOW=HP/4
+const BLOCKS=RULES.blocks,LOW=.25
 const name=id=>agent(id).name
 const blocks=a=>'<span class="ctx" role="img" aria-label="Context '+a.context+' of '+BLOCKS+'">'+
  Array.from({length:BLOCKS},(_,i)=>'<i class="'+(a.compacting||i<a.context?'full':'')+'"></i>').join('')+'</span>'
-const hpBar=a=>'<span class="bar" role="img" aria-label="'+a.hp+' of '+HP+' HP"><i style="width:'+a.hp/HP*100+'%"></i></span>'
+const hpBar=a=>'<span class="bar" role="img" aria-label="'+a.hp+' of '+hpOf(a.level)+' HP"><i style="width:'+a.hp/hpOf(a.level)*100+'%"></i></span>'
 const looks=(a,on)=>'fighter'+(!a.hp?' down':a.compacting?' compacting':'')+(on?' on':'')
+const level=a=>'<i class="lv">Lv '+a.level+'</i>'
 const extra=a=>Math.round((wearOf(a)-1)*100)
 // A small card, always on screen: portrait, name, HP, context, and the extra damage it takes.
-export const teamCard=(a,on)=>'<div class="'+looks(a,on)+'">'+mini(a.id,{asleep:!a.hp||a.compacting})+'<span class="info"><b>'+name(a.id)+'</b>'
- +'<span class="hp">'+hpBar(a)+'<span class="num">'+(a.hp||'KO')+'</span>'+(a.hp&&a.compacted?'<span class="wear">+'+extra(a)+'%</span>':'')+'</span>'+blocks(a)+'</span></div>'
+const teamCard=(a,on)=>'<div class="'+looks(a,on)+'">'+mini(a.id,{asleep:!a.hp||a.compacting})+'<span class="info"><b>'+name(a.id)+'</b>'
+ +'<span class="hp">'+hpBar(a)+'<span class="num">'+(a.hp?a.hp+'<small>/'+hpOf(a.level)+'</small>':'KO')+'</span>'+(a.hp&&a.compacted?'<span class="wear">+'+extra(a)+'%</span>':'')+'</span><span class="hp">'+blocks(a)+level(a)+'</span></span></div>'
 // The large ones are the buttons on the Change screen.
 function choice(a,i,on){
  const status=!a.hp?'Knocked out':a.compacting?'Compacting':a.context?a.context+' of '+BLOCKS+' context':'Empty context'
  return '<button class="'+looks(a,on)+'" data-do="agentin:'+i+'" aria-pressed="'+on+'"'+(ready(a)?'':' disabled')+'>'+mini(a.id,{asleep:!a.hp||a.compacting})+'<span class="info"><b><kbd>'+(i+1)+'</kbd> '+name(a.id)+'</b>'
-  +'<span class="hp">'+hpBar(a)+a.hp+' HP</span>'+blocks(a)+'<small>'+status+(a.hp&&a.compacted?'<span class="wear">Takes +'+extra(a)+'% damage</span>':'')+'</small></span></button>'
+  +'<span class="hp">'+hpBar(a)+a.hp+' HP</span><span class="hp">'+blocks(a)+level(a)+'</span><small>'+status+(a.hp&&a.compacted?'<span class="wear">Takes +'+extra(a)+'% damage</span>':'')+'</small></span></button>'
 }
 // The cost is drawn as the blocks a move fills. A move that fills the last one says so.
 function moveButton(a,m,{off,alone}){
- const fill=fillOf(m),full=a&&a.context+fill>=BLOCKS&&!alone,hit=a?damageOf(a.id,m):0
+ const fill=fillOf(m),full=a&&a.context+fill>=BLOCKS&&!alone,hit=a?damageOf(a.id,m,a.level):0
  const cost=full?'<span class="cost full">Compacts</span>':'<span class="cost" role="img" aria-label="Fills '+fill+' context">'+'<i></i>'.repeat(fill)+'</span>'
- const note=m===QUICK?'Smashes Shield'+(a?' for '+smashOf(a.id):''):m===POWER?'Hits hardest, stopped by Shield':'Stops Power'+(a?', hits back '+hit:'')+', loses to Quick'
- return '<button class="pick'+(m===POWER?' gold':'')+'" data-do="move:'+m+'"'+(off?' disabled':'')+'><span class="line"><kbd>'+'QWE'[m]+'</kbd> '+(a?agent(a.id).moves[m].name:MOVES[m])+(a&&m!==SHIELD?' '+hit:'')+cost+'</span><small><b>'+MOVES[m]+'.</b> '+note+'</small></button>'
+ const note=m===QUICK?'Smashes Shield'+(a?' for '+smashOf(a.id,a.level):''):m===POWER?'Hits hardest, stopped by Shield':'Stops Power'+(a?', hits back '+hit:'')+', loses to Quick'
+ return '<button class="pick'+(m===POWER?' gold':'')+'" data-do="move:'+m+'"'+(off?' disabled':'')+'><span class="line"><kbd>'+'QWE'[m]+'</kbd> '+(a?agent(a.id).moves[m].name:MOVES[m])+(a&&m!==SHIELD?' '+hit:'')+cost+'</span><small>'+(a?'<b>'+MOVES[m]+'.</b> ':'')+note+'</small></button>'
 }
 export function describe({picks,events}){
  const [a,b]=picks.map(k=>k.move),late=picks[0].auto?'You ran out of time, so a random move was played. ':''
@@ -50,7 +53,7 @@ export function createFight(root,{arena,vfx,play,sounds}){
  const mayPick=()=>!!view&&!playing&&view.winner==null&&!view.mine
 
  function teams(){
-  $('#teams').innerHTML=view.p.map((p,s)=>'<div class="side"><h2>'+(s?p.name:'You')+'</h2><div class="team">'
+  $('#teams').innerHTML=view.p.map((p,s)=>'<div class="side"><h2>'+(s?esc(p.name):'You')+(p.trophies==null?'':'<span>'+shield(leagueOf(p.trophies).id)+count(p.trophies)+' trophies</span>')+'</h2><div class="team">'
    +p.team.map((a,i)=>teamCard(a,!!a.hp&&!a.compacting&&(s?shown[1]===a.id:chosen===i))).join('')+'</div></div>').join('')
  }
  // The last agents shown stay on the field. The player's own changes as they choose.
@@ -81,7 +84,7 @@ export function createFight(root,{arena,vfx,play,sounds}){
  const card=(who,pick)=>'<span class="m'+(pick?.move??'')+'"><small>'+who+'</small>'+(pick?MOVES[pick.move]:'?')+'</span>'
  // Before the reveal, the other side only ever shows a question mark.
  function hidden(){
-  const el=$('#reveal'),foe=view.p[1].name
+  const el=$('#reveal'),foe=esc(view.p[1].name)
   el.hidden=view.winner!=null
   el.innerHTML=(view.mine?card('You',view.mine):'')+'<span class="hidden-pick'+(view.locked[1]?' in':'')+'"><small>'+foe+'</small>'+(view.locked[1]?'?':'…')+'</span>'
  }
@@ -130,7 +133,7 @@ export function createFight(root,{arena,vfx,play,sounds}){
    place(guards,came.includes(1)?1:came.length?0:-1)
    teams()
    say('Reveal!')
-   $('#reveal').innerHTML=r.picks.map((k,s)=>card(s?view.p[1].name:'You',k)).join('')
+   $('#reveal').innerHTML=r.picks.map((k,s)=>card(s?esc(view.p[1].name):'You',k)).join('')
    $('#reveal').hidden=false
    if(came.length)play('swap')
    if(guards.includes(true))play('raise')
@@ -138,10 +141,10 @@ export function createFight(root,{arena,vfx,play,sounds}){
    if(!ok())return
    say(describe(r))
    const hurt=(s,n)=>{
-    const a=team(s)[r.active[s]],was=a.hp
+    const a=team(s)[r.active[s]],was=a.hp,low=hpOf(a.level)*LOW
     a.hp=Math.max(0,was-n)
     if(was&&!a.hp)play('ko',{delay:.14})
-    else if(!s&&was>LOW&&a.hp<=LOW)play('low',{delay:.42})
+    else if(!s&&was>low&&a.hp<=low)play('low',{delay:.42})
     teams()
    }
    // If both attack and someone is knocked out, that hit plays first, and the fallen agent makes a last stand.
@@ -195,7 +198,7 @@ export function createFight(root,{arena,vfx,play,sounds}){
   if(!view?.log.length)return ''
   const tally=s=>MOVES.map((m,i)=>m+' '+view.log.filter(r=>r.picks[s].move===i).length).join(' · ')
   const cell=(r,s)=>'<td class="m'+r.picks[s].move+(wonBy(r)===s?' won':'')+'">'+name(r.picks[s].id)+' <b>'+MOVES[r.picks[s].move]+'</b></td>'
-  return '<div class="row title"><h2>Past rounds</h2></div><div class="log-box"><table><thead><tr><th>#</th><th>You<small>'+tally(0)+'</small></th><th>'+view.p[1].name+'<small>'+tally(1)+'</small></th><th>Result</th></tr></thead><tbody>'
+  return '<div class="row title"><h2>Past rounds</h2></div><div class="log-box"><table><thead><tr><th>#</th><th>You<small>'+tally(0)+'</small></th><th>'+esc(view.p[1].name)+'<small>'+tally(1)+'</small></th><th>Result</th></tr></thead><tbody>'
    +view.log.toReversed().map(r=>'<tr><td>'+r.round+'</td>'+cell(r,0)+cell(r,1)+'<td>'+describe(r)+'</td></tr>').join('')+'</tbody></table></div>'
  }
  return {

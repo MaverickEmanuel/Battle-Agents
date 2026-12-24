@@ -1,7 +1,7 @@
 // One whole fight: secret picks, reveals and what each player may see. The server and the offline build both run it.
 import {isLegal,newFight,options,resolve} from './fight.js'
 
-export const newMatch=teams=>({...newFight(teams),picks:[null,null],up:[null,null],log:[]})
+export const newMatch=(teams,levels)=>({...newFight(teams,undefined,levels),picks:[null,null],up:[null,null],log:[]})
 // Stores a pick. The round is played as soon as both sides have one, so nobody can react to the other's.
 // Returns true if that happened.
 export function lockIn(g,side,pick,{auto=false}={}){

@@ -1,0 +1,25 @@
+{
+  "name": "swarmbrawl",
+  "displayName": "SwarmBrawl",
+  "version": "1.0.0",
+  "description": "Counts your prompts and new tokens for SwarmBrawl. Your text never leaves your computer.",
+  "author": { "name": "MaverickEmanuel", "url": "https://github.com/MaverickEmanuel" },
+  "homepage": "https://swarmbrawl.fly.dev",
+  "repository": "https://github.com/MaverickEmanuel/Battle-Agents",
+  "license": "MIT",
+  "hooks": "./hooks/claude.json",
+  "userConfig": {
+    "key": {
+      "type": "string",
+      "title": "Key",
+      "description": "Your key from the Connect page of the game",
+      "sensitive": true
+    },
+    "game": {
+      "type": "string",
+      "title": "Game",
+      "description": "The address of the game",
+      "default": "https://swarmbrawl.fly.dev"
+    }
+  }
+}

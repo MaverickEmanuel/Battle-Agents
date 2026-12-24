@@ -1,13 +1,14 @@
 // The roster. One record per fighter, keyed by a stable text id that saves, rooms and art files all use.
-// art names the folder in assets/sprites/.
+// harness is the tool in harnesses.js that unlocks the family. art names the folder in assets/sprites/.
 export const FAMILIES=Object.freeze({
- claude:{name:'Claude',tool:'Claude Code',art:'clawd',tint:'#ffe0d0'},
- codex:{name:'Codex',tool:'Codex',art:'codex',tint:'#d5e2ff'},
- antigravity:{name:'Antigravity',tool:'Antigravity',art:'spark',tint:'#fff0b8'}
+ claude:{name:'Claude',harness:'claude',art:'clawd',tint:'#ffe0d0'},
+ codex:{name:'Codex',harness:'codex',art:'codex',tint:'#d5e2ff'},
+ antigravity:{name:'Antigravity',harness:'antigravity',art:'spark',tint:'#fff0b8'}
 })
 // Elements are labels: they set an agent's sounds and colours, and count towards the element goals.
 export const TYPES=Object.freeze(['Caffeinated','Focus','Debug','Ship','Research','Refactor'])
 export const agents=[
+ // The order within a family is the order they unlock in, after the starter.
  // id, family, name, element, then [move, damage] for quick, power and shield (what it hits back for)
  ['barista','claude','Barista','Caffeinated',['Espresso Shot',16],['Boil Over',32],['Steam Screen',13]],
  ['headphones','claude','Headphones','Focus',['Sharp Note',17],['Bass Drop',38],['Noise Cancelling',10]],

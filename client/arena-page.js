@@ -1,0 +1,171 @@
+// The Arena page around a fight: where the player stands, the first steps, which fight to start, the team, and what a
+// fight brought. fight.js draws the fight itself.
+import {agent,STARTERS} from '../shared/agents.js'
+import {cpuTeam,isLevel} from '../shared/cpu.js'
+import {isTeam,TEAM} from '../shared/fight.js'
+import {levelOf} from '../shared/player.js'
+import {today} from '../shared/rewards.js'
+import {COINS} from '../shared/settings.js'
+import {hasAgent} from '../shared/unlocks.js'
+import {agentCard,movesLine} from './cards.js'
+import {teamOrder,upgradable} from './goals.js'
+import {CPU_LEVELS} from './dialogs.js'
+import {coin,icon,shield,trophy} from './icons.js'
+import {again,endOf,resultLines,worthText} from './result.js'
+import {whereIs} from './road.js'
+import {nextStep,steps} from './steps.js'
+import {keyFor,store} from './store.js'
+import {bar,btn,count,esc,mini,names,write} from './ui.js'
+import {isPlayer,WORDS} from './words.js'
+
+const HIDDEN='stepsHidden'
+export function createArenaPage(root,{arena,vfx,fight}){
+ const $=s=>root.querySelector(s)
+ // rivals: the computer's team in practice, or null for the next one in line. ends: when the search ends.
+ let state=null,team=[...STARTERS],rivals=null,room=null,ends=0
+ let difficulty=isLevel(store.get('leagueDiff')??'')?store.get('leagueDiff'):'rival'
+
+ function strip(){
+  const {me,mode}=state
+  if(!isPlayer(mode))return '<p>'+WORDS[mode].strip+'</p>'
+  const {league,part,text}=whereIs(me.trophies),day=today(me,Date.now())
+  return '<a class="place" href="#leagues">'+shield(league.id)+'<span><b>'+league.name+'</b><small>'+count(me.trophies)+' trophies</small></span></a>'
+   +'<div class="to-next">'+bar(part,text)+'<small>'+text+'</small></div>'
+   +'<div class="day-coins">'+coin()+'<span><b>'+day.coins+' of '+COINS.fightsADay+' coins today</b><small>'+(day.won?'From fights. It starts again at midnight UTC.':'+'+COINS.firstWin+' more for your first ranked win today')+'</small></span></div>'
+   +(me.streak>1?'<div class="on-a-run"><b>'+me.streak+'</b><small>wins in a row</small></div>':'')
+ }
+ // The steps and the fight buttons share one gold button: the next step, or the main fight.
+ const mainAct=()=>state.mode==='visitor'?'login':state.mode==='practice'?'practice':'ranked'
+ function openSteps(){
+  const list=steps(state)
+  if(!list.length||isPlayer(state.mode)&&store.get(keyFor(HIDDEN,state.me))==='1')return []
+  if(nextStep(list))return list
+  store.set(keyFor(HIDDEN,state.me),'1')
+  return []
+ }
+ function stepsCard(list){
+  const next=nextStep(list),done=list.filter(s=>s.done).length
+  return '<div class="row"><h2>Getting started</h2><span class="pill">'+done+' of '+list.length+' done</span>'+(isPlayer(state.mode)?'<button class="plain" data-do="hidesteps">Hide</button>':'')+'</div><ol>'
+   +list.map((s,i)=>'<li class="'+(s.done?'done':s===next?'next':'')+'"'+(s===next?' aria-current="step"':'')+'><span class="n">'+(s.done?icon('tick')+'<span class="sr">Done</span>':i+1)+'</span><div><b>'+s.title+'</b><small>'+(s===next&&s.act===mainAct()?s.text+' The button is below.':s.text)+'</small></div>'
+    +(s===next&&s.act!==mainAct()?'<button class="gold" data-do="'+s.act+'">'+s.label+'</button>':'')+'</li>').join('')+'</ol>'
+ }
+ const big=(act,label,lines,{gold=false,off=''}={})=>'<button class="fight-button'+(gold?' gold':'')+'" data-do="'+act+'"'+(off?' disabled':'')+'><span class="line">'+icon(act)+(off||label)+'</span>'+lines.map(l=>'<small>'+l+'</small>').join('')+'</button>'
+ function lobbyButtons(gold){
+  const {me,mode,computerLeft}=state,off=team.length===TEAM?'':'Pick '+(TEAM-team.length)+' more'
+  const invited=room?btn('joinroom',(mode==='visitor'?'Log in to join room ':'Join room ')+room,'gold wide'):''
+  const practice=(gold=false)=>big('practice','Practice',['Against the computer.',isPlayer(mode)?'No trophies, few coins.':mode==='visitor'?'No account needed.':'Pick how hard it plays.'],{gold,off})
+  if(mode==='practice')return practice(true)
+  if(mode==='visitor')return invited+big('login','Log in with GitHub',['To fight other players for trophies.'],{gold:gold&&!room})+practice()
+  return invited+big('ranked','Ranked fight',worthText(me.trophies,computerLeft??0),{gold:gold&&!room,off})
+   +big('friend','Play a friend',['Everyone fights at level 1.','No trophies.'],{off})+practice()
+ }
+ const waiting=g=>g.kind==='ranked'
+  ?'<span class="invite"><b>Looking for someone near '+count(state.me.trophies)+' trophies…</b><br><small id="looking"></small></span>'+btn('leave','Cancel','exit')
+  :'<span class="invite">'+WORDS[state.mode].room+' <b>'+g.code+'</b><br><code>'+esc(link(g))+'</code></span>'+btn('copy','Copy invite','gold')+btn('leave','Cancel','exit')
+ function doneButtons(g){
+  const {act,label}=again(g,{mode:state.mode,rivals})
+  return btn(act,label,'gold')+(act==='leave'?'':btn('leave','Back to the arena',''))
+ }
+ function controls(gold){
+  const g=state.game
+  if(!g)return lobbyButtons(gold)
+  if(g.p.length<2)return waiting(g)
+  if(g.winner!=null)return doneButtons(g)
+  return fight.controls()+btn(g.kind==='ranked'?'askgiveup':'leave',g.tutorial?'Skip':'Give up','exit')
+ }
+ const ICONS={trophy,coin,lost:trophy}
+ function resultPanel(g){
+  const {me,mode}=state
+  if(g.tutorial)return ''
+  if(!isPlayer(mode))return '<p>'+WORDS[mode].after+'</p>'
+  const mine=upgradable(me).find(id=>team.includes(id)),won=resultLines(g,me)
+  const {league,part,text}=whereIs(me.trophies)
+  const picture=l=>l.league?shield(l.league):l.agent?mini(l.agent):ICONS[l.icon]?.()??icon(l.icon==='badge'?'board':l.icon)
+  const line=l=>{
+   const inside='<span class="pic">'+picture(l)+'</span><span><b>'+l.text+'</b>'+(l.more?'<small>'+l.more+'</small>':'')+'</span>'
+   return l.agent?'<li><button data-do="agent:'+l.agent+'">'+inside+'</button></li>':'<li class="'+l.icon+'">'+inside+'</li>'
+  }
+  return '<ul>'+won.map(line).join('')+(mine?line({icon:'up',agent:mine,text:'You can upgrade '+agent(mine).name,more:'Press to see what it gets.'}):'')+'</ul>'
+   +(g.kind==='ranked'?'<div class="to-next">'+shield(league.id)+bar(part,text)+'</div>':'')
+ }
+ function kindOf(g){
+  if(!g||g.tutorial||g.p.length<2)return ''
+  if(g.kind==='room')return 'A friendly fight. Everyone is at level 1.'
+  if(g.kind==='practice')return 'Practice against the computer: '+CPU_LEVELS[g.difficulty].name
+  return 'Ranked fight'+(!g.worth?'':g.worth.win||g.worth.lose?': win +'+g.worth.win+(g.worth.lose?', lose −'+g.worth.lose:', lose nothing'):' for coins only')
+ }
+ function card(id){
+  const at=team.indexOf(id)
+  if(!hasAgent(state.me,id))return agentCard(state.me,id,{act:'agent'})
+  return agentCard(state.me,id,{act:'card',cls:at<0?'':'selected place',attrs:(at<0?'':'data-place="'+(at+1)+'" ')+'aria-pressed="'+(at>=0)+'"',
+   extra:movesLine(id,levelOf(state.me,id))})
+ }
+ function stage(g){
+  if(g?.p.length===2)return fight.show(g)
+  fight.clear()
+  arena.release()
+  arena.set([team[0]??null,null],[false,false])
+  arena.bench(0,team.slice(1).map(id=>({id})))
+  arena.bench(1,[])
+  vfx.setMatchup(team[0]?agent(team[0]).type:null,null)
+ }
+ function render(next){
+  if(next.game?.looking!=null&&next!==state)ends=Date.now()+next.game.looking
+  state=next
+  const {me,mode,game:g}=state,two=g?.p.length===2,done=g?.winner!=null,list=g||room?[]:openSteps()
+  const show=(s,on,html)=>{$(s).hidden=!on;if(on&&html!=null)write($(s),html)}
+  show('#strip',!g,g?null:strip())
+  show('#steps',list.length>0,list.length?stepsCard(list):null)
+  stage(g)
+  show('#teams',two)
+  show('#turn',two&&!done)
+  $('#stage').innerHTML=done?'<div class="result">'+endOf(g)+'</div>':two?'':'<div class="vs">'+(!g?'VS':g.kind==='ranked'?'Looking…':'Waiting…')+'</div><div class="unknown" aria-hidden="true">?</div>'
+  const panel=done?resultPanel(g):''
+  show('#result',!!panel,panel)
+  $('#controls').innerHTML=controls(!list.length||nextStep(list)?.act===mainAct())
+  $('#kind').textContent=kindOf(g)
+  show('#lobby',!g)
+  if(!g){
+   $('#picked').textContent=team.length+' of '+TEAM
+   $('#cards').innerHTML=teamOrder(me).map(card).join('')
+  }
+  $('#history').innerHTML=two?fight.history():''
+  root.dataset.mode=mode
+ }
+ function toggle(id){
+  team=team.includes(id)?team.filter(x=>x!==id):[...team.slice(team.length===TEAM?1:0),id]
+  if(!isPlayer(state.mode))store.set('team',JSON.stringify(team))
+ }
+ const link=g=>state.url+'/?room='+g.code
+ const foes=()=>cpuTeam(rivals,state.me.progress.cpuWins,team)
+ return {
+  render,link,foes,toggle,
+  get team(){return team},
+  get room(){return room},
+  set room(code){room=code},
+  get rivals(){return rivals},
+  get difficulty(){return difficulty},
+  enter(me,mode){
+   let last=me.team
+   if(!isPlayer(mode))try{last=JSON.parse(store.get('team'))}catch{/* unreadable: the starters */}
+   team=isTeam(last)&&last.every(id=>hasAgent(me,id))?[...last]:[...STARTERS]
+  },
+  setDifficulty(d){difficulty=d;store.set('leagueDiff',d)},
+  setRival(place,id){
+   const list=foes(),had=list.indexOf(id)
+   if(had>=0)list[had]=list[place]
+   list[place]=id
+   rivals=list
+  },
+  against(id){rivals=[id,...foes().filter(x=>x!==id)].slice(0,TEAM)},
+  ladder(){rivals=null},
+  bring(id){if(!team.includes(id))toggle(id)},
+  payload:()=>({team,difficulty,cpu:rivals??undefined}),
+  hideSteps(){store.set(keyFor(HIDDEN,state.me),'1')},
+  names:()=>names(team),
+  tick(){
+   const el=$('#looking'),left=Math.ceil((ends-Date.now())/1000)
+   if(el)el.textContent=left>0?'A computer opponent steps in after '+left+(left===1?' second.':' seconds.'):'A computer opponent is on its way.'
+  }
+ }
+}

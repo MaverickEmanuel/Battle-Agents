@@ -1,0 +1,38 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {TOOLS} from '../shared/harnesses.js'
+import {newPlayer} from '../shared/player.js'
+import {arrival,commandHtml,forFriend,pasteOf,target,WATCH} from './connect-page.js'
+
+const KEY='0123456789abcdef0123456789abcdef',SITE='https://play.test'
+const me=(more={})=>({...newPlayer(),tracker:KEY,...more})
+const plain=html=>html.replace(/<[^>]+>/g,'').replaceAll('&#34;','"')
+
+test('the lines are the ones the plugin documents',()=>{
+ const readme=readFileSync(new URL('../plugin/README.md',import.meta.url),'utf8').split('\n')
+ for(const paste of [...TOOLS.map(pasteOf),WATCH])assert.ok(readme.includes(paste('ADDRESS','KEY')),paste('ADDRESS','KEY'))
+})
+test('a line names the game and this player, and hides the key until asked',()=>{
+ const to=target({mode:'online',me:me()},SITE),line=shown=>plain(commandHtml(pasteOf('claude'),to,shown))
+ assert.equal(line(true),'claude plugin install swarmbrawl --marketplace MaverickEmanuel/Battle-Agents --config key='+KEY+' --config game=https://play.test')
+ assert.equal(line(false),'claude plugin install swarmbrawl --marketplace MaverickEmanuel/Battle-Agents --config key=•••••••• --config game=https://play.test')
+})
+test('whose key a line has',()=>{
+ const visitor=target({mode:'visitor',me:me()},SITE)
+ assert.deepEqual(visitor,{game:SITE,key:null})
+ assert.match(plain(commandHtml(pasteOf('claude'),visitor,true)),/key=your-key --config game=https:\/\/play\.test$/)
+ assert.deepEqual(target({mode:'local',local:false,me:me()},'http://192.168.0.7:4321'),{game:'http://192.168.0.7:4321',key:KEY})
+ assert.equal(forFriend({url:'http://192.168.0.7:4321'}),'http://192.168.0.7:4321/#connect')
+})
+test('the line under the steps says what has arrived and what is left to do',()=>{
+ const now=Date.now(),said=(player,tool)=>{const {done,text,more}=arrival(player,tool,now);return [done,text,more]}
+ const computers={a:{os:'darwin',at:now-3*6e4}},counted=me({computers})
+ counted.progress.tools.claude.days=['2026-12-24']
+ assert.deepEqual(said(me(),'claude'),[false,'Waiting for your computer…','This changes by itself, a moment after Claude Code has answered your message.'])
+ assert.deepEqual(said(me(),'codex'),[false,'Waiting for your computer…','This changes by itself once you have pasted the line.'])
+ assert.deepEqual(said(me({computers}),'codex'),[true,'Connected.','Now do step 3. Codex counts nothing before that.'])
+ assert.deepEqual(said(me({computers}),'antigravity'),[true,'Connected.','The next reply counts.'])
+ assert.deepEqual(said(counted,'codex'),[true,'Connected. Last seen 3 minutes ago.',''])
+ assert.equal(said({...counted,computers:{}},'claude')[0],false,'a new key disconnects every computer')
+})

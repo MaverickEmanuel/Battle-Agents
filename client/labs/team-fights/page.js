@@ -57,7 +57,7 @@ function moveButton(m){
  const filled=a&&a.context+fill>=rules.blocks,stays=alive(me).length===1&&rules.last==='stays'
  // The cost is drawn as the blocks it fills. A move that fills the last one says so.
  const cost=filled&&!stays?'<span class="cost full">Compacts</span>':fill?'<span class="cost" role="img" aria-label="Fills '+fill+' context">'+'<i></i>'.repeat(Math.min(fill,rules.blocks))+'</span>':''
- const hit=a?damageOf(a.id,m,rules):0
+ const hit=a?damageOf(a.id,m,a.level,rules):0
  const beats=m===QUICK?'Smashes Shield'+(a?' for '+Math.round(hit*rules.smash):''):
   m===POWER?'Hits hardest, stopped by Shield':'Stops Power'+(a?', hits back '+hit:'')+', loses to Quick'
  return '<button class="pick'+(m===POWER?' gold':'')+'" data-move="'+m+'" title="'+title+'"'+(off?' disabled':'')+'><span class="line"><kbd>'+'QWE'[m]+'</kbd> '+MOVES[m]+(a&&m!==SHIELD?' '+hit:'')+cost+'</span><small>'+beats+'</small></button>'
