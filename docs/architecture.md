@@ -11,16 +11,23 @@ One Node process does everything: it serves the browser files, runs every fight 
 
 ```mermaid
 flowchart LR
-    Logs["Claude Code, Codex and Antigravity logs"] --> Tracker["server/tracker.js"]
-    Tracker -- "local mode" --> Server["server/server.js"]
-    Guest["A player's server/track.js"] -- counts only --> Server
+    Plugin["plugin/ on each player's computer"] -- "counts, POST /api" --> Server["server/"]
+    Host["Logs of this computer"] -- "local mode" --> Server
     GitHub -- "who is logging in, online mode" --> Server
     Server <--> Save["save.db"]
-    Browser["client/app.js"] -- "POST /api" --> Server
+    Browser["client/"] -- "POST /api" --> Server
     Server -- "/events: something changed" --> Browser
     Shared["shared/ rules"] --- Server
     Shared --- Browser
 ```
+
+| Folder | What is in it |
+| :--- | :--- |
+| `shared/` | The rules: fights, leagues, coins, levels, unlocks and badges. Every number of the progression is in `shared/settings.js` |
+| `server/` | Requests, fights between players, logins and the database |
+| `client/` | The page in the browser |
+| `plugin/` | What players install in their coding tools to count tokens |
+| `tools/` | Builds, simulations, and a test game with a stand-in for GitHub |
 
 - `shared/` holds the rules, and both sides import it. The server uses it to decide what happens; the browser uses it to preview damage and show progress.
 - The offline build has no server. `client/practice.js` answers the same calls inside the browser. An online game uses it too, for solo fights by people who are not logged in.
@@ -105,7 +112,7 @@ Buttons use `data-do="action"` or `data-do="action:value"`, and one click listen
 
 ## The tutorial fight
 
-A player's first solo fight is a tutorial, run by `client/practice.js` inside the page with its own opponent, Beta. `ask()` in `app.js` sends its picks there instead of to the server, so it can't touch score, streaks or achievements. When it is finished or skipped, the browser sends `tutored`, which saves that flag on the player. The offline build, and visitors to an online game, keep the flag in `localStorage`. The page tells the server after a visitor logs in.
+A player's first solo fight is a tutorial, run by `client/practice.js` inside the page with its own opponent, Beta. `ask()` in `app.js` sends its picks there instead of to the server, so it can't touch trophies, coins or badges. When it is finished or skipped, the browser sends `tutored`, which saves that flag on the player. The offline build, and visitors to an online game, keep the flag in `localStorage`. The page tells the server after a visitor logs in.
 
 - **Beta** follows a script for 5 rounds, then plays into the habits it saw in past rounds. It commits first, like every CPU. It starts with less HP, and leaves after `LIMIT` rounds, so careless play still wins. `tutorial.test.js` checks how often.
 - **Tips** come from `tipFor()`, which looks at the fight on screen and returns the text and the `data-do` of the button to highlight. Tips go in `#coach`, a speech bubble over the arena. In the guided rounds the tip has `only` set: `tutorial.js` switches off every other choice, `allows()` does the same for the keyboard, and `#spot` dims the rest of the page around the button. Skipping always works. Numbers in the text come from `RULES`.
@@ -119,18 +126,15 @@ After changing a rule or an agent's damage, run the tests: they check that the g
 
 ## Usage tracking
 
-`server/tracker.js` checks the three tools' logs every 2 seconds and reports `{tool, day, night, prompts, tokens}`. Prompt text is read only to decide whether a line is a real prompt.
+[Counting usage](tracking.md) explains what is counted and sent, and what stops cheating. This is how the code is split:
 
-- **Host, in local mode:** `trackedAt` in the database stores when tracking last saved, so the next start catches up on what happened in between.
-- **Everyone else:** Wi-Fi guests and online players run `server/track.js`. It sends the same reports with the player's pairing key, and also catches up on its next start. The first run counts from now on.
-  - **Position:** `server/position.js` keeps one file per pairing key in `~/.battle-agents` (or `BATTLE_AGENTS_HOME`), named by a hash of the key. It holds the byte each log was read up to and the reports the host hasn't confirmed. Both are saved in one write, before anything is sent, so a crash can't lose or repeat work. Byte offsets are used because rows can share a timestamp or be logged late; time only decides for logs the file doesn't list.
-  - **Resending:** each batch of up to 20 reports carries `from` (a random id for this tracker) and `batch` (a random id). The host keeps the last batch of each tracker in the player's `batches`, and only confirms one it has already counted.
-  - **Unclear replies:** before sending such a batch again, the tracker asks with the same ids and no `reports`. An older host answers with an error, and the tracker then drops that batch, so it counts at most once.
-  - **Rejections:** nothing is dropped. The reports wait in the file and are tried again.
-  - **One at a time:** a `.lock` file beside the position stops a second tracker for the same player.
-- **Where the logs are:** see the table in the README. `CODEX_HOME`, `CLAUDE_CONFIG_DIR` and `ANTIGRAVITY_HOME` override the defaults.
+- `plugin/lib/harnesses/` has one reader for each coding tool. It is the only place that knows a log's format.
+- `plugin/lib/usage.js` finds what is new in the logs since last time.
+- `plugin/lib/position.js` remembers how far it got, and `plugin/lib/tracker.js` sends the counts. The place in the logs and the waiting counts are saved in one write before anything is sent, so a crash can't lose or repeat work.
+- `track()` in `server/app.js` checks a request, and `recordReport()` in `shared/rewards.js` applies the daily maximum and pays.
+- A local game counts its own computer with the same readers. `trackedAt` in the database stores when it last saved, so the next start catches up.
 
-These log formats are undocumented and can change without notice. If a count stops moving, compare a recent log's field names with what the parser expects. Tests should copy the real structure with made-up text: Antigravity prompts once went uncounted because the tests used `source: "USER"` while real logs say `USER_EXPLICIT`.
+The log formats are undocumented and can change without notice. Tests should copy the real structure with made-up text: Antigravity prompts once went uncounted because the tests used `source: "USER"` while real logs say `USER_EXPLICIT`.
 
 ## The database
 
