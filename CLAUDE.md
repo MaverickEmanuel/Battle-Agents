@@ -23,7 +23,7 @@ More than one person works on this, each with their own coding agents. The board
 - Ask the user before creating or closing issues. The repo is public.
 
 ## Layout
-- `client/`: browser game, plain ES modules (`art/`, `audio/`, `fx/`, `labs/`). Four pages in one `index.html`, chosen by the address hash
+- `client/`: browser game, plain ES modules (`art/`, `audio/`, `fx/`, `labs/`). One `index.html` with a landing page and five others (Arena, Agents, Leagues, Progress, Connect), chosen by the address hash
 - `server/`: Node only (HTTP server, fights between players, logins, database)
 - `shared/`: pure game logic used by both sides (agents, fight rules, leagues, coins, unlocks, badges, CPU). `settings.js` has every number of the progression
 - `plugin/`: what players install in Claude Code, Codex or Antigravity to count tokens. It must run without the rest of the repo

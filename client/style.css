@@ -383,7 +383,7 @@ a.tile canvas.mini{filter:grayscale(1);opacity:.6}
 .first p{margin:0}
 .tab{border:3px solid var(--ink);border-bottom:0;padding:10px 18px;text-decoration:none;background:#e4e1ce}
 .tab[aria-current]{background:var(--tint);padding-bottom:15px;margin-bottom:-5px;position:relative;z-index:1}
-#connect .tabs{margin:22px 0 0;gap:6px;align-items:end;padding-left:14px}
+#connect-view .tabs{margin:22px 0 0;gap:6px;align-items:end;padding-left:14px}
 .setup{background:var(--white);padding:22px 24px}
 .setup ol{margin:0;padding:0;list-style:none;counter-reset:step;display:grid;gap:18px}
 .setup li{counter-increment:step;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 14px;align-items:center}
@@ -681,7 +681,7 @@ kbd,.kbd{font:bold 11px monospace;border:1px solid #20263f88;padding:0 4px}
  .rank{width:3em}
  .tiles{grid-template-columns:minmax(0,1fr)}
  .first{flex-direction:column;align-items:stretch}
- #connect .tabs{padding-left:0;gap:4px;flex-wrap:nowrap}
+ #connect-view .tabs{padding-left:0;gap:4px;flex-wrap:nowrap}
  .tab{flex:1 1 auto;text-align:center;padding:9px 4px;font-size:13px}
  .setup{padding:16px 12px}
  .setup li{gap:10px}

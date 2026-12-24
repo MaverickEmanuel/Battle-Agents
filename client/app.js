@@ -37,15 +37,15 @@ const vfx=createVfx(scene),arena=createArena(scene,field,{rows:92})
 const fight=createFight($('#arena-view'),{arena,vfx,play,sounds}),tutorial=createTutorial(),news=createNews()
 const lobby=createArenaPage($('#arena-view'),{arena,vfx,fight})
 const landing=createLanding($('#home')),dex=createAgentsPage($('#agents-view'),{team:()=>lobby.team,sounds})
-const leagues=createLeaguesPage($('#leagues-view'),{ask:post}),progress=createProgressPage($('#progress')),connect=createConnectPage($('#connect'),{copy,toast})
+const leagues=createLeaguesPage($('#leagues-view'),{ask:post}),progress=createProgressPage($('#progress-view')),connect=createConnectPage($('#connect-view'),{copy,toast})
 // The address says which page is open, so Back, refresh and links to one agent or one tool all work.
 const pages={
  home:{root:$('#home'),render:s=>landing.render(s,loginUrl()),start:landing.start,stop:landing.stop},
  arena:{root:$('#arena-view'),render:lobby.render},
  agents:{root:$('#agents-view'),render:dex.render,start(id){if(id)dex.choose(id);dex.layout()},stop:dex.stop},
  leagues:{root:$('#leagues-view'),...leagues},
- progress:{root:$('#progress'),...progress},
- connect:{root:$('#connect'),...connect}
+ progress:{root:$('#progress-view'),...progress},
+ connect:{root:$('#connect-view'),...connect}
 }
 const fighting=g=>!!g&&g.p.length===2&&g.winner==null
 const duelling=g=>fighting(g)&&!g.solo

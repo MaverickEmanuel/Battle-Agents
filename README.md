@@ -47,7 +47,7 @@
 <div align="center">
   <img src="assets/battle-demo.gif" alt="A team fight: both sides pick in secret, then the two moves are revealed and play out" width="84%" />
   <br />
-  <sub><em>Both sides pick in secret. Barista guesses right, and Steam Screen stops Scholar's power. All 54 attacks are drawn by hand, pixel by pixel.</em></sub>
+  <sub><em>Both sides pick in secret, then the two moves are revealed together. All 54 attacks are drawn by hand, pixel by pixel.</em></sub>
 </div>
 
 <br />
@@ -55,26 +55,38 @@
 <table>
   <tr>
     <td width="50%" align="center">
-      <img src="assets/screenshot-lobby.png" alt="SwarmBrawl lobby with the arena and the agents you own" width="100%" />
+      <img src="assets/screenshot-lobby.png" alt="The arena: league, coins, three ways to fight and the player's agents" width="100%" />
       <br />
-      <sub><strong>Battle Arena &amp; Roster</strong> — Choose your team of three and who to fight.</sub>
+      <sub><strong>Arena.</strong> Choose your team of three and how to fight.</sub>
     </td>
     <td width="50%" align="center">
-      <img src="assets/screenshot-battle.png" alt="A 3v3 fight in progress" width="100%" />
+      <img src="assets/screenshot-battle.png" alt="A fight of three against three in progress" width="100%" />
       <br />
-      <sub><strong>Team Fights</strong> — Secret picks, both teams' health and context, and every past round to read your rival by.</sub>
+      <sub><strong>Fights.</strong> Secret picks, and the health, context and level of all six agents.</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <img src="assets/screenshot-agents.png" alt="The Agents page playing Scientist's Chain Reaction" width="100%" />
+      <img src="assets/screenshot-agents.png" alt="The Agents page with the stats, level and family of Detective" width="100%" />
       <br />
-      <sub><strong>Agents</strong> — See all 18, locked or not. Play any attack on its own or into a shield.</sub>
+      <sub><strong>Agents.</strong> What each one can do, what it needs to unlock, and what the next level adds.</sub>
     </td>
     <td width="50%" align="center">
-      <img src="assets/screenshot-landing.png" alt="The landing page with two agents battling behind the Play button" width="100%" />
+      <img src="assets/screenshot-leagues.png" alt="The six leagues with their rewards, and the leaderboard" width="100%" />
       <br />
-      <sub><strong>Landing Page</strong> — A live battle, how it works, and one big Play button.</sub>
+      <sub><strong>Leagues.</strong> What each league pays and opens, and who leads the world or your country.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="assets/screenshot-progress.png" alt="The Progress page with counted tokens, connected computers and next goals" width="100%" />
+      <br />
+      <sub><strong>Progress.</strong> What your coding tools have counted, and what comes next.</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="assets/screenshot-landing.png" alt="The landing page with two agents behind the Play button" width="100%" />
+      <br />
+      <sub><strong>Landing page.</strong> A live battle and one big Play button.</sub>
     </td>
   </tr>
 </table>
