@@ -92,6 +92,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   http.createServer(handler).listen(PORT, '127.0.0.1', () => {
     const me = 'http://127.0.0.1:' + PORT
     console.log('A stand-in for GitHub is at ' + me + '. Start the game in another terminal with:\n')
-    console.log(`PORT=${game.port || 4321} PUBLIC_URL=${game.origin} GITHUB_URL=${me} GITHUB_API_URL=${me} GITHUB_CLIENT_ID=${GITHUB_CLIENT_ID} GITHUB_CLIENT_SECRET=${GITHUB_CLIENT_SECRET} SAVE=/tmp/battle-online.db npm start`)
+    console.log(`PORT=${game.port || 4321} PUBLIC_URL=${game.origin} GITHUB_URL=${me} GITHUB_API_URL=${me} GITHUB_CLIENT_ID=${GITHUB_CLIENT_ID} GITHUB_CLIENT_SECRET=${GITHUB_CLIENT_SECRET} PLAYERS='*' SAVE=/tmp/swarmbrawl-online.db npm start`)
   })
 }

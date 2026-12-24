@@ -16,7 +16,7 @@ const github = http.createServer(handler).listen(0, '127.0.0.1', () => {
   const SAVE = env.SAVE || join(os.tmpdir(), 'swarmbrawl-online.db')
   const game = spawn(process.execPath, [resolve(import.meta.dirname, '../server/server.js')], {
     stdio: 'inherit',
-    env: {...env, PORT, PUBLIC_URL, SAVE, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, GITHUB_URL: url, GITHUB_API_URL: url},
+    env: {PLAYERS: '*', ...env, PORT, PUBLIC_URL, SAVE, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, GITHUB_URL: url, GITHUB_API_URL: url},
   })
   game.on('exit', code => process.exit(code ?? 1))
   for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => game.kill(signal))

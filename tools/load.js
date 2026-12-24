@@ -143,7 +143,7 @@ const github = http.createServer(createFakeGithub({clientId: 'fake-id', clientSe
 await new Promise(done => github.listen(0, '127.0.0.1', done))
 const hub = 'http://host.docker.internal:' + github.address().port
 docker('run', '-d', '--rm', '--name', name, '--memory', values.memory, '--cpu-period', '80000', '--cpu-quota', '80000', '--tmpfs', '/data', '-p', '127.0.0.1:' + values.port + ':8080',
-  ...Object.entries({PUBLIC_URL: url, IP_HEADER: 'x-player', GITHUB_CLIENT_ID: 'fake-id', GITHUB_CLIENT_SECRET: 'fake-secret', GITHUB_URL: hub, GITHUB_API_URL: hub}).flatMap(([k, v]) => ['-e', k + '=' + v]), values.image)
+  ...Object.entries({PUBLIC_URL: url, PLAYERS: '*', IP_HEADER: 'x-player', GITHUB_CLIENT_ID: 'fake-id', GITHUB_CLIENT_SECRET: 'fake-secret', GITHUB_URL: hub, GITHUB_API_URL: hub}).flatMap(([k, v]) => ['-e', k + '=' + v]), values.image)
 try {
   for (let i = 0; i < 100 && !await send(url + '/health').catch(() => null); i++) await sleep(100)
   const players = Array.from({length: count}, (_, i) => createPlayer(i))
