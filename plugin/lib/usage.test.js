@@ -181,6 +181,14 @@ test('a clock that was ahead neither loses nor repeats what is in known logs', t
   assert.equal(pc.total('claude', 'prompts'), 2)
 })
 
+test('a new log counts when the date of its file is a little behind the clock', t => {
+  const pc = counting(t), path = pc.paths.session('a'), behind = new Date(Date.now() - 1500)
+  pc.log(path, rows.reply('m0', 1, Date.now() - 1000), rows.reply('m1', 1))
+  utimesSync(path, behind, behind)
+  pc.look()
+  assert.equal(pc.total('claude'), 111)
+})
+
 test('a line that a harness cannot read does not stop the others', t => {
   const pc = counting(t)
   pc.log(pc.paths.codex('a'), rows.codexMeta(), line({ timestamp: 'x', type: 'event_msg', payload: { type: 'item_completed', item: { type: 'UserMessage', content: 5 } } }), 'not json\n', 'null\n', rows.codexUse(70, 70))

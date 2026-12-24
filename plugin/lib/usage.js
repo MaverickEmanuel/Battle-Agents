@@ -6,6 +6,8 @@ import { harnesses } from './harnesses/index.js'
 
 const CHUNK = 2 ** 20
 const REMEMBERED_LOGS = 2000
+// A file's date can be a little behind the clock, up to 2 seconds on some drives. The rows inside have their own dates.
+const STAMP_LAG = 2000
 const REMEMBERED_IDS = 50_000
 const shortHash = text => createHash('sha256').update(text).digest('hex').slice(0, 16)
 
@@ -107,7 +109,7 @@ export function openUsage(state, { tools = harnesses, env = process.env } = {}) 
     for (const target of find()) {
       let file = state.files[target.key]
       if (!file || target.size < file.at) {
-        const untouched = since > now || target.mtimeMs < since
+        const untouched = since > now || target.mtimeMs < since - STAMP_LAG
         file = { from: since, at: untouched ? target.size : 0 }
       }
       delete state.files[target.key]
