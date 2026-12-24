@@ -39,9 +39,9 @@ button:disabled{cursor:default;opacity:.6;transform:none;filter:none;box-shadow:
 button svg{width:21px;height:21px;flex-shrink:0}
 input{padding:12px 14px;background:#fff}
 select{background:#fff;padding:8px 10px;cursor:pointer;min-width:0}
-:is(button,.button).gold{background:var(--gold);box-shadow:inset 0 3px #fff3b0,inset 0 -4px #e2a42b,0 4px var(--deep)}
-:is(button,.button).gold:hover{box-shadow:inset 0 3px #fff3b0,inset 0 -4px #e2a42b,0 6px var(--deep)}
-:is(button,.button).gold:active{box-shadow:inset 0 -2px #e2a42b,0 0 var(--deep)}
+:where(button,.button).gold{background:var(--gold);box-shadow:inset 0 3px #fff3b0,inset 0 -4px #e2a42b,0 4px var(--deep)}
+:where(button,.button).gold:hover{box-shadow:inset 0 3px #fff3b0,inset 0 -4px #e2a42b,0 6px var(--deep)}
+:where(button,.button).gold:active{box-shadow:inset 0 -2px #e2a42b,0 0 var(--deep)}
 .plain,.plain:hover,.plain:active{background:none;border:none;box-shadow:none;padding:6px;font-size:14px;color:#434c60;text-decoration:underline;text-underline-offset:3px}
 a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:4px solid #57a5ff;outline-offset:3px}
 .px{display:inline-block;flex:none;vertical-align:-.25em;width:auto;height:1.25em}
@@ -118,21 +118,20 @@ nav a:hover .glyph,nav a[aria-current] .glyph{transform:translateY(-2px) scale(1
 #user{padding:0 12px 0 4px;overflow:hidden}
 #user canvas.mini{width:40px;height:40px;margin-bottom:-4px}
 #login{background:var(--gold);color:var(--ink);border-color:var(--deep);font:15px bits}
-#help{padding:0;width:42px;justify-content:center}
+#help{flex:none;padding:0;width:42px;justify-content:center}
 #help[aria-current]{color:var(--gold);border-color:var(--gold)}
 @media(prefers-reduced-motion:no-preference){
  .brand:hover .jab{animation:jab .5s steps(4) infinite}
  .brand:hover .cross{animation:jab .5s .25s steps(4) infinite}
 }
 @keyframes jab{50%{transform:translate(0,-6px)}}
-@media(max-width:1160px){.brand strong>span{display:none}#user span{max-width:8ch;overflow:hidden;text-overflow:ellipsis}}
+@media(max-width:1200px){.brand strong>span{display:none}#user span{max-width:8ch;overflow:hidden;text-overflow:ellipsis}}
+@media(max-width:960px){#user{padding:0 4px}#user span{display:none}}
 @media(max-width:900px){
  body{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
  header .row{height:62px;gap:7px}
  .bee{height:42px}
  .brand{padding-right:4px}
- #user{padding:0 4px}
- #user span{display:none}
  .purse{gap:7px}
  .purse a,header button,#login,#help{height:40px;padding-inline:8px}
  #login span{display:none}
@@ -476,7 +475,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{text-align:left;padding:8px 10px;border-bottom:2px solid var(--line);font-weight:normal}
 th{font-weight:bold;font-size:13px}
 th small{display:block;font-weight:normal}
-tr:last-child td{border-bottom:0}
+:where(tr:last-child) td{border-bottom:0}
 th.num,td.num{text-align:right;font-variant-numeric:tabular-nums}
 th.num+th,td.num+td{padding-left:34px}
 .log-box{overflow-x:auto;background:var(--white);border:3px solid var(--ink);margin-bottom:14px}
