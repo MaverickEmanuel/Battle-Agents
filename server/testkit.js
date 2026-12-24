@@ -26,6 +26,17 @@ export function onDisk(save) {
   db.close()
   return { host, users, sessions }
 }
+// Sets a player's columns or data from outside, for what would take a test weeks to reach.
+export function adjust(save, name, { trophies, wins, ...data }) {
+  const db = new DatabaseSync(save)
+  const { changes } = db.prepare('UPDATE players SET trophies=coalesce(?,trophies), wins=coalesce(?,wins), data=json_patch(data,?) WHERE name=?').run(trophies ?? null, wins ?? null, JSON.stringify(data), name)
+  db.close()
+  assert.equal(changes, 1, 'no player ' + name)
+}
+export function clock(t, now = 1e12) {
+  t.mock.timers.enable({ apis:['setInterval','Date'], now })
+  return ms => t.mock.timers.tick(ms)
+}
 export function start(t, options) {
   const save = join(folder(t), 'test.db')
   const open = () => createApp({ save, url:'http://game.test', ...options })
@@ -78,7 +89,7 @@ export function start(t, options) {
     await app.handler(Object.assign(Readable.from([]), { method:'GET', url, headers:sent, socket:{remoteAddress:'127.0.0.1'} }), res)
     return { status:res.statusCode, type:headers['content-type'], tag:headers.etag, size:out.body.length, text:String(out.body) }
   }
-  return { get, host: client('127.0.0.1'), client, restart, saved: () => onDisk(save) }
+  return { get, host: client('127.0.0.1'), client, restart, saved: () => onDisk(save), adjust: (name, data) => adjust(save, name, data) }
 }
 export function browser(base) {
   const jar = new Map()
@@ -148,7 +159,7 @@ export async function online(t, options = {}) {
   app = open()
   t.after(() => app.close())
   return {
-    url, save, github, said, saved:() => onDisk(save), browser:() => browser(url),
+    url, save, github, said, saved:() => onDisk(save), adjust:(name, data) => adjust(save, name, data), browser:() => browser(url),
     async player(name) {
       const page = browser(url)
       await page.login(name)

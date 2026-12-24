@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
+import { worth } from '../shared/league.js'
+import { COINS } from '../shared/settings.js'
 import { online, pick, report, start, TEAM } from './testkit.js'
 
 test('two accounts finish a fight by room code, told by their streams when to look', async t => {
@@ -121,27 +123,38 @@ test('leaving at once gives the other side nothing, and leaving later does', asy
   assert.deepEqual(await fight(3), [0,'left',1])
 })
 
-test('a result that could not be saved is saved as soon as it can be', async t => {
+test('a result is saved whole or not at all, and as soon as it can be', async t => {
   t.mock.timers.enable({ apis:['setInterval'] })
-  const game = await online(t), ada = await game.player('ada'), bob = await game.player('bob')
-  const {code} = (await ada('create', {team:TEAM})).game
-  let theirs = (await bob('join', {code,team:TEAM})).game
+  const game = await online(t), ada = await game.player('ada'), bob = await game.player('bob'), adas = await ada.listen('a')
+  await ada('ranked', {team:TEAM})
+  let theirs = (await bob('ranked', {team:TEAM})).game
   for (let i = 0; i < 3; i++) {
     await ada('pick', pick((await ada('state')).game,2))
     theirs = (await bob('pick', pick(theirs,2))).game
   }
+  const standing = async () => {
+    const {me,game:{winner,result}} = await ada('state'), {history} = await ada('history')
+    return [me.trophies,me.coins,me.wins,(await bob('state')).me.streak,history.length,winner,result?.trophies]
+  }
+  await bob('state')
   const other = new DatabaseSync(game.save)
-  other.exec("CREATE TRIGGER broken BEFORE UPDATE ON players BEGIN SELECT RAISE(ABORT,'no room'); END")
+  other.exec("CREATE TRIGGER broken BEFORE INSERT ON results BEGIN SELECT RAISE(ABORT,'no room'); END")
   await bob('leave', {}, 500)
-  assert.equal((await ada('state')).me.streak, 0)
+  assert.deepEqual(await standing(), [0,0,0,0,0,0,undefined])
+  t.mock.timers.tick(1000)
+  assert.deepEqual(await standing(), [0,0,0,0,0,0,undefined])
   other.exec('DROP TRIGGER broken')
   other.close()
+  await adas.told()
   t.mock.timers.tick(1000)
-  assert.equal((await ada('state')).me.streak, 1)
+  await adas.told()
+  const paid = await standing(), {win} = worth(0,0)
+  assert.deepEqual([paid[0],paid[1] >= COINS.win.bronze + COINS.firstWin,...paid.slice(2)], [win,true,1,0,1,0,win])
   t.mock.timers.tick(5000)
   game.restart()
   const {me,game:left} = await ada('state')
-  assert.deepEqual([me.streak,left], [1,undefined])
+  assert.deepEqual([me.trophies,me.coins,left], [win,paid[1],undefined])
+  await adas.close()
 })
 
 test('a link to an older address leads to the public one', async t => {

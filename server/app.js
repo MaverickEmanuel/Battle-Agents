@@ -98,6 +98,7 @@ export function createApp({save,url,github,ipHeader,log=console}){
  function play(key,b){
   const by={id:key,tab:b.tab}
   if(b.act==='board')return leaderboard(b,key)
+  if(b.act==='history')return {history:store.history(key)}
   if(b.act==='name')rename(key,b,by)
   // The tutorial fight runs in the browser. All the server keeps is that this player has had it.
   if(b.act==='tutored'){
@@ -153,7 +154,6 @@ export function createApp({save,url,github,ipHeader,log=console}){
   limit(playing,key??addressOf(req))
   check(key,'Log in to do that',401)
   live.open(key,query(req).get('tab'),res,online&&accounts.sessionOf(req))
-  fights.back(key)
  }
  function json(res,status,body){
   res.statusCode=status

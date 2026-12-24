@@ -1,21 +1,32 @@
-// Rooms, fights in progress and the clock. It is told who does what, and knows nothing about HTTP.
+// Rooms, the search for a ranked fight, fights and their clock. It is told who does what, and knows nothing about HTTP.
 import {randomBytes} from 'node:crypto'
 import {isLegal,isTeam} from '../shared/fight.js'
 import {knockoutsBy,lockIn,movesOf,newMatch,randomPick,viewFor} from '../shared/match.js'
 import {chooseCpu,cpuTeam,isLevel} from '../shared/cpu.js'
+import {DAY} from '../shared/days.js'
+import {cpuFor,worth} from '../shared/league.js'
+import {levelOf} from '../shared/player.js'
 import {settle} from '../shared/rewards.js'
+import {MATCH} from '../shared/settings.js'
 import {hasAgent} from '../shared/unlocks.js'
 
 // Picks against another player have a time limit. It starts once both pages have shown the last round, or after SHOW
 // at the latest. LATE allows for a pick already on its way.
 const PICK=20000,SHOW=15000,LATE=1000
-// A fight or room that nobody comes back to for this long is left on their behalf.
+// A room or a finished fight that nobody comes back to for this long is left on their behalf. Against the computer there is
+// no clock, so there it is a day.
 const IDLE=3600000
 export const check=(ok,msg,status=400)=>{if(!ok)throw Object.assign(Error(msg),{status})}
-const level=(d,other)=>typeof d==='string'&&isLevel(d)?d:other
+const difficultyOf=(d,other)=>typeof d==='string'&&isLevel(d)?d:other
 const waiting=g=>g.p.length===1
 const running=g=>g?.p.length===2&&g.winner==null
+const idsOf=p=>p.team.map(a=>a.id)
+const levelsOf=(u,team)=>team.map(a=>levelOf(u,a))
+// A search widens with every second.
+const reach=({since},now)=>Math.min(MATCH.widest,MATCH.window+MATCH.widen*(now-since)/1000)
 
+// A fight is ranked, room or practice. A room that waits has one side, and so does someone looking for a ranked fight, who
+// also has `search`. A search is never saved, so a restart ends it.
 // listed: waiting rooms are on everyone's screen. here(id): does this player have a page open?
 // tell(ids,by): what these players see has changed, or what everyone sees if ids is null. by is the page that did it.
 export function createFights({store,listed,here,tell}){
@@ -37,15 +48,19 @@ export function createFights({store,listed,here,tell}){
   g.touched=Date.now()
   store.saveFight(g)
  }
+ // Both players, the result and the end of the fight are saved together, or not at all. tick() tries again.
  function finish(g,w){
   g.winner=w
   const now=Date.now()
   g.results=store.transaction(()=>{
    const results=g.keys.map((k,s)=>{
     let result=null
-    if(k)store.update(k,u=>{result=settle(u,{kind:g.kind,difficulty:g.difficulty,cpu:g.solo,won:w===2?null:s===w,rounds:g.round,ended:g.ended,foes:g.p[1-s].team.map(a=>a.id),knockouts:knockoutsBy(g,s)},now)})
+    if(k)store.update(k,u=>{
+     result=settle(u,{kind:g.kind,cpu:g.solo,difficulty:g.difficulty,won:w===2?null:s===w,worth:g.worth?.[s],rounds:g.round,ended:g.ended,foes:idsOf(g.p[1-s]),knockouts:knockoutsBy(g,s)},now)
+    })
     return result
    })
+   store.addResult({at:now,keys:g.keys,winner:w,kind:g.kind,rounds:g.round,ended:g.ended,trophies:results.map(r=>r?.trophies??0)})
    store.dropFight(g.code)
    return results
   })
@@ -73,79 +88,114 @@ export function createFights({store,listed,here,tell}){
   }
   tell(g.keys)
  }
+ // Who sees it when something about this player changes. null is everyone.
+ const listedRoom=g=>listed&&g.kind==='room'
  function audience(id){
   const g=active.get(id)
-  return !g?[id]:listed&&waiting(g)?null:g.keys
+  return !g?[id]:listedRoom(g)&&waiting(g)?null:g.keys
  }
- function begin(g,by){
+ // The fight is saved before anything else changes, so if that fails nobody is left halfway into it.
+ function open(g,by){
   keep(g)
   fights.set(g.code,g)
-  active.set(g.keys[0],g)
-  tell(audience(g.keys[0]),by)
+  for(const id of g.keys)if(id)active.set(id,g)
+  tell(listedRoom(g)?null:g.keys,by)
  }
- function beginSolo(id,team,cpu,difficulty,by){
-  const g={...newMatch([team,cpuTeam(cpu,store.player(id).progress.cpuWins,team)]),code:newCode(),kind:'practice',keys:[id,null],solo:true,difficulty}
+ // Both sides are there. code: the room or the search it came from.
+ function begin({code=newCode(),keys,teams,levels,...rest},by){
+  const g={...newMatch(teams,levels),code,keys,solo:keys[1]==null,missed:[false,false],...rest}
   openRound(g)
-  begin(g,by)
+  open(g,by)
  }
- const beginRoom=(id,team,kind,by)=>begin({...newMatch([team]),code:newCode(),kind,keys:[id],solo:false,missed:[false,false]},by)
- function join(g,id,team,by){
-  Object.assign(g,newMatch([g.p[0].team.map(a=>a.id),team]),{keys:[g.keys[0],id]})
-  openRound(g)
-  keep(g)
-  active.set(id,g)
-  tell(listed?null:g.keys,by)
+ function practise(id,team,cpu,difficulty,by){
+  const u=store.player(id),levels=levelsOf(u,team),level=Math.round(levels.reduce((a,b)=>a+b)/levels.length)
+  begin({kind:'practice',keys:[id,null],teams:[team,cpuTeam(cpu,u.progress.cpuWins,team)],levels:[levels,team.map(()=>level)],difficulty},by)
+ }
+ // Ranked fights against each other today, or with the computer if there is no b.
+ const metToday=(a,b)=>store.met(a,b,Date.now()-Date.now()%DAY)
+ const computerLeft=id=>Math.max(0,MATCH.computerADay-metToday(id))
+ function meet(first,second,by){
+  const both=[first,second],keys=both.map(g=>g.keys[0]),teams=both.map(g=>idsOf(g.p[0])),users=keys.map(store.player),[a,b]=users.map(u=>u.trophies)
+  begin({code:first.code,kind:'ranked',keys,teams,levels:teams.map((team,s)=>levelsOf(users[s],team)),worth:[worth(a,b),worth(b,a)]},by)
+  fights.delete(second.code)
+ }
+ function meetComputer({code,keys:[id],p:[side]}){
+  const u=store.player(id),team=idsOf(side),{level,difficulty}=cpuFor(u.trophies)
+  const stake=computerLeft(id)?worth(u.trophies,u.trophies,{cpu:true}):{win:0,lose:0}
+  begin({code,kind:'ranked',keys:[id,null],teams:[team,cpuTeam(null,u.progress.cpuWins,team)],levels:[levelsOf(u,team),team.map(()=>level)],difficulty,worth:[stake,null]})
+ }
+ // Who else is looking, near enough for one of the two, with a page open, and not met too often today. The closest first,
+ // then whoever has waited longest.
+ function opponentFor(g){
+  const now=Date.now(),gap=o=>Math.abs(o.search.trophies-g.search.trophies)
+  return [...fights.values()]
+   .filter(o=>o.search&&o!==g&&here(o.keys[0])&&gap(o)<=Math.max(reach(o.search,now),reach(g.search,now)))
+   .sort((a,b)=>gap(a)-gap(b)||a.search.since-b.search.since)
+   .find(o=>metToday(g.keys[0],o.keys[0])<MATCH.sameFoeADay)
+ }
+ // Someone whose page is gone can't be put into a fight. A reload gets a few seconds.
+ function look(g){
+  const now=Date.now(),{search,keys:[id]}=g
+  if(!here(id)){
+   if(now-search.there>=MATCH.away*1000)leave(id)
+   return
+  }
+  search.there=now
+  const other=opponentFor(g)
+  if(other)meet(other,g)
+  else if(now-search.since>=MATCH.wait*1000)meetComputer(g)
  }
  function leave(id,by){
   const g=active.get(id),others=running(g)||waiting(g)?audience(id):[id]
   if(running(g)){g.ended='left';finish(g,1-g.keys.indexOf(id))}
   else if(waiting(g)){
-   store.dropFight(g.code)
+   if(!g.search)store.dropFight(g.code)
    fights.delete(g.code)
   }
   active.delete(id)
   tell(others,by)
  }
- // Someone else who wants a fight now and has a page open. Private rooms are only for whoever has the code.
- const opponentFor=id=>[...fights.values()].find(g=>waiting(g)&&(g.kind==='ranked'||listed)&&g.keys[0]!==id&&here(g.keys[0]))
- function back(id){
-  const mine=active.get(id)
-  if(mine?.kind!=='ranked'||!waiting(mine))return
-  const g=opponentFor(id)
-  if(!g)return
-  leave(id)
-  join(g,id,mine.p[0].team.map(a=>a.id))
+ function checkFree(id){
+  const g=active.get(id)
+  check(!g||g.winner!=null,'Leave your current fight first')
  }
- const checkFree=id=>check(!active.has(id),'Leave your current fight first')
- const checkTeam=(id,team)=>{
+ // The team is remembered for the next fight.
+ function bring(id,team){
   const u=store.player(id)
   check(isTeam(team)&&team.every(a=>hasAgent(u,a)),'Choose three different agents you have unlocked')
-  return team
+  if(team.join()!==u.team.join())store.update(id,u=>{u.team=[...team]})
+  return [...team]
  }
  const acts={
   solo(id,b,by){
    checkFree(id)
-   beginSolo(id,checkTeam(id,b.team),b.cpu,level(b.difficulty,'rival'),by)
+   practise(id,bring(id,b.team),b.cpu,difficultyOf(b.difficulty,'rival'),by)
   },
   rematch(id,b,by){
    const g=active.get(id)
-   if(g?.solo&&g.winner!=null)beginSolo(id,checkTeam(id,b.team??g.p[0].team.map(a=>a.id)),b.cpu,level(b.difficulty,g.difficulty),by)
+   if(g?.kind==='practice'&&g.winner!=null)practise(id,bring(id,b.team??idsOf(g.p[0])),b.cpu,difficultyOf(b.difficulty,g.difficulty),by)
   },
   create(id,b,by){
    checkFree(id)
-   beginRoom(id,checkTeam(id,b.team),'room',by)
-  },
-  ranked(id,b,by){
-   checkFree(id)
-   const team=checkTeam(id,b.team),g=opponentFor(id)
-   if(g)join(g,id,team,by)
-   else beginRoom(id,team,'ranked',by)
+   open({...newMatch([bring(id,b.team)]),code:newCode(),kind:'room',keys:[id],solo:false},by)
   },
   join(id,b,by){
    checkFree(id)
-   const team=checkTeam(id,b.team),g=fights.get(b.code)
-   check(g&&waiting(g),'Room unavailable')
-   join(g,id,team,by)
+   const g=fights.get(b.code)
+   check(g?.kind==='room'&&waiting(g),'Room unavailable')
+   begin({code:g.code,kind:'room',keys:[g.keys[0],id],teams:[idsOf(g.p[0]),bring(id,b.team)]},by)
+  },
+  // Pressed again while looking or fighting, it changes nothing.
+  ranked(id,b,by){
+   const g=active.get(id)
+   if(g?.kind==='ranked'&&g.winner==null)return
+   checkFree(id)
+   const now=Date.now(),mine={...newMatch([bring(id,b.team)]),code:newCode(),kind:'ranked',keys:[id],solo:false,search:{trophies:store.player(id).trophies,since:now,there:now}}
+   const other=opponentFor(mine)
+   if(other)return meet(other,mine,by)
+   fights.set(mine.code,mine)
+   active.set(id,mine)
+   tell([id],by)
   },
   pick(id,b,by){
    const g=active.get(id),i=g?.keys.indexOf(id),pick={agent:b.agent,move:b.move}
@@ -157,10 +207,9 @@ export function createFights({store,listed,here,tell}){
   },
   leave(id,b,by){
    const g=active.get(id)
-   if(!g)return
-   check(!b.code||g.code===b.code,'Room changed')
    // Someone joined just as this player pressed Cancel. That isn't giving up a fight.
-   if(b.waiting&&running(g))return
+   if(!g||b.waiting&&running(g))return
+   check(!b.code||g.code===b.code,'Room changed')
    leave(id,by)
   }
  }
@@ -182,26 +231,28 @@ export function createFights({store,listed,here,tell}){
  // A fight with a winner is only still here if saving the result failed.
  function tick(){
   for(const g of fights.values()){
-   if(running(g)&&!g.solo)expire(g)
-   else if(g.winner!=null)finish(g,g.winner)
+   if(g.search)look(g)
+   else if(running(g)&&!g.solo)expire(g)
+   else if(g.winner!=null){finish(g,g.winner);tell(g.keys)}
   }
  }
  function sweep(){
-  for(const [id,g] of active){
-   const longest=!g.solo?IDLE:listed?Infinity:24*IDLE
-   if(Date.now()-g.touched>=longest)leave(id)
-  }
+  for(const [id,g] of active)if(!g.search&&Date.now()-g.touched>=(g.solo?DAY:IDLE))leave(id)
  }
  // Everything one player may see of a fight. Never the other side's pick, and never anyone's key.
  function gameFor(g,i){
-  const view=viewFor(g,i)
-  return {...view,code:g.code,kind:g.kind,solo:g.solo,difficulty:g.difficulty,ended:g.ended,result:g.results?.[i],
-   p:view.p.map((p,s)=>{const k=g.keys[i?1-s:s],{name,title}=k?store.player(k):{name:'CPU',title:''};return {...p,name,title}})}
+  const {code,kind,solo,difficulty,ended,search}=g,view=viewFor(g,i)
+  return {...view,code,kind,solo,difficulty,ended,worth:g.worth?.[i],result:g.results?.[i],
+   ...(search&&{looking:Math.max(0,search.since+MATCH.wait*1000-Date.now())}),
+   p:view.p.map((p,s)=>{
+    const k=g.keys[i?1-s:s],{name,title,trophies,country}=k?store.player(k):{name:'Computer',title:'',trophies:null,country:''}
+    return {...p,name,title,trophies,country}
+   })}
  }
  function view(id){
   const g=active.get(id)
-  const openRooms=!listed?[]:[...fights.values()].filter(r=>waiting(r)&&r.keys[0]!==id).map(r=>{const {name,title}=store.player(r.keys[0]);return {code:r.code,host:name,title}})
-  return {openRooms,game:g&&gameFor(g,g.keys.indexOf(id)),...(running(g)&&!g.solo&&{left:Math.max(0,g.deadline-Date.now())})}
+  const openRooms=!listed?[]:[...fights.values()].filter(r=>listedRoom(r)&&waiting(r)&&r.keys[0]!==id).map(r=>{const {name,title}=store.player(r.keys[0]);return {code:r.code,host:name,title}})
+  return {openRooms,computerLeft:computerLeft(id),game:g&&gameFor(g,g.keys.indexOf(id)),...(running(g)&&!g.solo&&{left:Math.max(0,g.deadline-Date.now())})}
  }
- return {act,view,audience,back,tick,sweep}
+ return {act,view,audience,tick,sweep}
 }
