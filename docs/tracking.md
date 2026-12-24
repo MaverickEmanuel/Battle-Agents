@@ -4,21 +4,21 @@ How the tokens you use in Claude Code, Codex and Antigravity reach the game, and
 
 ## The short version
 
-1. You install the SwarmBrawl plugin in your coding tool, with a key from the game's **Connect** page.
+1. You install the SwarmBrawl plugin in the coding tool you use most, with a key from the game's **Connect** page.
 2. Your tool runs the plugin when a session starts and after each reply.
-3. The plugin reads the new lines in the tool's own logs, counts prompts and new tokens, and sends the counts.
+3. The plugin reads the new lines in the logs of all three tools, counts prompts and new tokens, and sends the counts.
 4. The server checks the counts, cuts them to the daily maximum and gives you what they are worth.
 
 ```mermaid
 flowchart LR
-    Tool["Your coding tool"] -- writes --> Logs["Its own logs"]
-    Tool -- "starts it after each reply" --> Plugin["SwarmBrawl plugin"]
+    Tool["Your coding tools"] -- write --> Logs["Their own logs"]
+    Tool -- "start it after each reply" --> Plugin["SwarmBrawl plugin"]
     Logs -- "new lines" --> Plugin
     Plugin -- "counts and your key" --> Server["The game's server"]
     Server -- "tokens, coins, unlocks" --> Player["Your account"]
 ```
 
-The plugin stops as soon as it has sent the counts. How to install it is in the [plugin's README](../plugin/README.md).
+The plugin stops as soon as it has sent the counts. You can install it in all three tools, and nothing counts twice. How to install it is in the [plugin's README](../plugin/README.md).
 
 ## What counts
 
@@ -43,7 +43,7 @@ Each request also carries your key, a random id for the computer and its operati
 
 ## Several computers
 
-Coding tools keep their logs on the computer you use them on, not in your account. So you install the plugin on each computer, and the server adds the counts together. The daily maximum is for your account and doesn't grow with more computers.
+Coding tools keep their logs on the computer you use them on, not in your account. So you install the plugin on each computer with the same line, and the server adds the counts together. The daily maximum is for your account and doesn't grow with more computers.
 
 Some people sync their logs between computers. The server gives each conversation to the first computer that reports it and ignores the others, so it counts once. If that computer is silent for a week, another one may take over.
 
