@@ -9,7 +9,7 @@ You use your coding tools as usual. That unlocks agents. You fight with a team o
 3. Play the practice fight. It takes a few minutes and teaches the three moves.
 4. Open **Connect** and paste the line for the coding tool you use most. The plugin it installs also counts the other two. The page says "Connected" when it first hears from your computer.
 
-While we test, only people on a list can log in. [Deploy](deploy.md#choose-who-can-log-in) says how to add someone. Everyone else can still play practice fights without an account.
+While we test, only people on a list can log in. [Deploy](deploy.md#let-someone-in-or-shut-them-out) says how to add someone. Everyone else can still play practice fights without an account.
 
 ## Fight
 
