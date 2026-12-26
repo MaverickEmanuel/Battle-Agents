@@ -93,7 +93,7 @@ Every agent is drawn pixel by pixel on a 40×40 grid and has three attacks of it
     <td width="50%" align="center">
       <img src="assets/screenshot-battle.png" alt="A fight of three against three in progress" width="100%" />
       <br />
-      <sub><strong>Fights.</strong> Secret picks, and the health, context and level of all six agents.</sub>
+      <sub><strong>Fights.</strong> Secret picks, and the HP, context and level of all six agents.</sub>
     </td>
   </tr>
   <tr>

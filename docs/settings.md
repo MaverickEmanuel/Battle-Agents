@@ -44,7 +44,7 @@ The numbers you are most likely to change, where they live, and how to change on
 `LEVELS` in `shared/settings.js`.
 
 <!-- table:levels -->
-| Level | Coins | Coins in total | Health | Damage |
+| Level | Coins | Coins in total | HP | Damage |
 | --- | --- | --- | --- | --- |
 | 1 | None | None | 100 | +0% |
 | 2 | 50 | 50 | 105 | +5% |
@@ -136,7 +136,7 @@ Its agents gain one level for every 280 trophies you have, up to level 10.
 <!-- table:rules -->
 | Setting | Value | Meaning |
 | --- | --- | --- |
-| `hp` | 100 | Health of a level 1 agent |
+| `hp` | 100 | HP of a level 1 agent |
 | `blocks` | 4 | Context blocks an agent has before it has to compact |
 | `quickFill` | 1 | Blocks a Quick fills |
 | `powerFill` | 2 | Blocks a Power fills |

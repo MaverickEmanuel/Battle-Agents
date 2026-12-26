@@ -25,7 +25,7 @@ export const tables={
  })),
  unlocks:()=>table(['Agent',...families.map(f=>FAMILIES[f].name),'New tokens','League'],UNLOCKS.map((u,i)=>
   [nth[i],...families.map(f=>locked(f)[i].name),million(u.tokens),leagueAt(u.league).name])),
- levels:()=>table(['Level','Coins','Coins in total','Health','Damage'],Array.from({length:LEVELS.max},(_,i)=>{
+ levels:()=>table(['Level','Coins','Coins in total','HP','Damage'],Array.from({length:LEVELS.max},(_,i)=>{
   const spent=LEVELS.costs.slice(0,i).reduce((a,b)=>a+b,0)
   return [i+1,i?n(LEVELS.costs[i-1]):'None',i?n(spent):'None',hpOf(i+1),'+'+percent(LEVELS.growth*i)]
  })),
@@ -64,7 +64,7 @@ export const tables={
    '\n\nIts agents gain one level for every '+n(CPU.perLevel)+' trophies you have, up to level '+LEVELS.max+'.'
  },
  rules:()=>settings([
-  ['hp',RULES.hp,'Health of a level 1 agent'],
+  ['hp',RULES.hp,'HP of a level 1 agent'],
   ['blocks',RULES.blocks,'Context blocks an agent has before it has to compact'],
   ['quickFill',RULES.quickFill,'Blocks a Quick fills'],
   ['powerFill',RULES.powerFill,'Blocks a Power fills'],

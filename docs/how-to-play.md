@@ -46,13 +46,13 @@ If both sides attack, both attacks land, and the Power hurts more. So each move 
 | Rests on the bench | −1 |
 <!-- /table -->
 
-Every move also fills the agent's context, the purple blocks under its health. When all are full, the agent compacts: it sits out a round, comes back empty, and takes 25% more damage for the rest of the fight. Its card then says "takes +25%", and every time it sits out adds another 25%. Change agents before that happens. Resting on the bench clears blocks again. Your last agent has nobody to change with, so it never sits out.
+Every move also fills the agent's context, the purple blocks under its HP. When all are full, the agent compacts: it sits out a round, comes back empty, and takes 25% more damage for the rest of the fight. Its card then says "takes +25%", and every time it sits out adds another 25%. Change agents before that happens. Resting on the bench clears blocks again. Your last agent has nobody to change with, so it never sits out.
 
 Good to know:
 
 - **Changing agents is free.** It isn't a move, and the other side only finds out at the reveal.
 - **You have <!-- number:pick -->20<!-- /number --> seconds to pick** against another player. If you miss one, the game plays a random move for you. If you miss two in a row, you lose.
-- **A knocked out agent still gets its attack in** if both sides attacked. If the last two agents fall together, the one that had more health left wins.
+- **A knocked out agent still gets its attack in** if both sides attacked. If the last two agents fall together, the one that had more HP left wins.
 - **Nobody can see your pick early.** It isn't sent to the other side before the reveal.
 - **The keyboard works too:** **Q**, **W** and **E** for the three moves, **C** to change agents, and **1**, **2** and **3** to choose one.
 
@@ -111,10 +111,10 @@ The **Agents** page shows both needs for every locked agent and how far along yo
 
 ## Level up
 
-Coins pay for levels. Each level gives an agent more health and more damage.
+Coins pay for levels. Each level gives an agent more HP and more damage.
 
 <!-- table:levels -->
-| Level | Coins | Coins in total | Health | Damage |
+| Level | Coins | Coins in total | HP | Damage |
 | --- | --- | --- | --- | --- |
 | 1 | None | None | 100 | +0% |
 | 2 | 50 | 50 | 105 | +5% |
@@ -145,7 +145,7 @@ Losing a fight never costs coins.
 
 ## All the moves
 
-This is the damage at level 1. Every agent starts with the same health. A Quick into a Shield does 25% more, and each level adds 5%.
+This is the damage at level 1. Every agent starts with the same HP. A Quick into a Shield does 25% more, and each level adds 5%.
 
 <!-- table:moves -->
 | Agent | Quick | Power | Shield, hits back for |

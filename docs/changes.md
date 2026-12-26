@@ -19,6 +19,12 @@ What changed in the game, newest day first. Add a line here when players or the 
 - Practice starts with **Learn the rules** and shows Easy, Medium and Hard. Choosing the opponents is folded away.
 - A new agent says what earned it, and joins your team with one press. When someone has to make room, the game says who.
 - The buttons say what a fight is worth in short words, and the coins of today are easier to read.
+- On a slow phone, the landing page shows its button almost at once. "The game doesn't answer" appears only when something really failed, with a button to reload.
+- On phones, buttons are large enough for a thumb, no text is tiny, and Progress starts with what you unlock next.
+- The Leaderboard shows three free steps while nobody has won, and titles on the podium are small again.
+- The agent's panel has larger numbers. A visitor's Arena starts with Practice.
+- "Disconnect all" asks with the safe answer in gold, and logs you out everywhere else too.
+- The keyboard keeps its place on every page, and each page has its own name in the browser tab.
 - The Connect page copies the real line when you select it with the mouse, and helps when nothing arrives for a minute.
 - The guide starts with a fight in one minute, has links to its parts, and explains the 20 seconds.
 - The README is shorter and starts with how to play. The rules of a fight are now all in [How to play](how-to-play.md).
