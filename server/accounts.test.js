@@ -123,6 +123,7 @@ test('someone who is not on the access list gets no account, and is told', async
   assert.equal(await eve.login('eve', '/login?room=ab12cd'), '/?login=closed#arena')
   assert.deepEqual([eve.jar.size,game.saved().users,(await eve('state')).signedOut], [0,[],true])
   assert.equal(await game.browser().login('ADA'), '/#arena')
+  assert.equal((await (await game.player('ada'))('state')).closed, true, 'so that Ada can tell a friend')
 })
 
 test('someone taken off the list is logged out at the next start, and is known by their new name', async t => {

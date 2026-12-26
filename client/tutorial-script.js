@@ -40,6 +40,7 @@ const leak=move=>FOE+'’s commit says “'+COMMITS[move]+'”, so it will pick 
 const cheat='Quick smashes Shield, Shield stops Power, and Power outhits Quick.'
 const full='At '+RULES.blocks+', it sits out a round.'
 const wear='and takes '+percent(RULES.wear)+' more damage from now on.'
+const emptied='It comes back empty, but takes '+percent(RULES.wear)+' more damage, and more each time.'
 
 // The tip for what is on screen: {id, title, text, todo, point, only}. point is the data-do of the suggested button.
 // only: a guided round, so nothing else can be chosen.
@@ -65,22 +66,22 @@ function nextTip(g,{chosen=null,picking=false,told={}}={}){
  if(picking){
   const step={todo:'Send in '+name(me.team[best])+'.',point:'agentin:'+best}
   if(!g.round&&chosen==null)return {id:'start',title:'Knock out all '+TEAM+' to win',text:'One agent fights at a time. '+FOE+' shipped too early, so its agents only have '+BETA_HP+' HP.',todo:'Send in '+name(me.team[0])+' first.',point:'agentin:0'}
-  if(chosen==null&&resting&&fresh('compact'))return {id:'compact',title:name(resting)+' sits out this round',text:'Its '+RULES.blocks+' blocks are full, so it compacts. It comes back empty, '+wear,...step}
+  if(chosen==null&&resting&&fresh('compact'))return {id:'compact',title:name(resting)+' sits out this round',text:'Its '+RULES.blocks+' blocks are full. '+emptied,...step}
   if(chosen==null&&resting)return {id:'back',title:name(resting)+' sits out this round',text:'It comes back with empty blocks.',...step}
   if(chosen==null&&last?.fallen.some(f=>!f.side))return {id:'ko',title:'Knocked out',text:'That agent is gone for this fight. You have '+agents(alive(me).length)+' left.',...step}
-  return {id:'choose',title:'Changing is free',text:FOE+' only finds out at the reveal.',...step}
+  return {id:'choose',title:'Changing is free',text:FOE+' only finds out at the reveal. It can change too, so another agent may come.',...step}
  }
  if(!up)return null
  const act=guided?{todo:'Pick '+MOVES[answer]+'.',point:'move:'+answer}:{todo:'Guess its next move, then pick the best answer.'}
  // What gives Beta away, for tips that are about something else.
  const hint=guided?' '+leak(move):''
  // An agent that sits out comes first: it changes who can fight right now.
- if(resting&&fresh('compact'))return {id:'compact',title:name(resting)+' sits out this round',text:'Its blocks are full, so it compacts. It comes back empty, '+wear+hint,...act}
+ if(resting&&fresh('compact'))return {id:'compact',title:name(resting)+' sits out this round',text:'Its blocks are full. '+emptied+hint,...act}
  // The suggested move would fill this agent up, and somebody else has room for it.
  const swap=!room(up,answer??QUICK)&&room(me.team[best],answer??QUICK)
  const change={todo:'Change to '+name(me.team[best])+'.',point:'change'}
  if(swap&&fresh('context'))return {id:'context',title:'Every move fills blocks',text:name(up)+' has '+up.context+' of '+RULES.blocks+' purple blocks full. '+full,...change}
- if(broken&&fresh('compact'))return {id:'compact',title:name(broken)+' sits out this round',text:'Its blocks were full, so it compacts. It comes back empty, '+wear+hint,...act}
+ if(broken&&fresh('compact'))return {id:'compact',title:name(broken)+' sits out this round',text:'Its blocks were full. '+emptied+hint,...act}
  if(!guided&&fresh('free'))return {id:'free',title:'No more leaks',text:FOE+' made its repo private. From now on its picks are secret.'+(swap?' And '+name(up)+' is nearly full.':''),...(swap?change:act)}
  if(g.round>=LIMIT-3&&fresh('limit'))return {id:'limit',title:FOE+' has to leave soon',text:'Its usage limit runs out after round '+LIMIT+'. If you are still standing then, you win.',...act}
  const rest='An agent that isn’t fighting clears '+RULES.rest+' block a round. Touching grass works.'

@@ -872,8 +872,9 @@ header:has(+#home:not([hidden])) #login{background:var(--deep);color:var(--gold)
 #reveal .hidden-pick:not(.in){opacity:.6}
 #reveal .m0,.m0 b{background:#cfe4ff}#reveal .m1,.m1 b{background:var(--gold)}#reveal .m2,.m2 b{background:#c9f2d3}
 .teams{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:9px 12px 12px;background:var(--white)}
-.side h2{font-size:14px;margin:0 0 7px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.side h2 span{display:inline-flex;align-items:center;gap:5px;font:normal 12px var(--text)}
+.side h2{font-size:14px;min-height:18px;margin:0 0 7px;display:flex;align-items:center;gap:12px}
+.side h2 b{font:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.side h2 span{flex:none;display:inline-flex;align-items:center;gap:5px;font:normal 12px var(--text)}
 .side h2 .shield{height:18px}
 .team{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .fighter{display:flex;align-items:center;gap:6px;padding:3px 6px;box-shadow:none;border:3px solid var(--ink);background:var(--white);min-width:0;opacity:1}

@@ -66,10 +66,10 @@ export function createArenaPage(root,{arena,vfx,fight,goTo}){
  const waiting=g=>g.kind==='ranked'
   ?'<span class="invite"><b>Looking for someone near '+plural(state.me.trophies,'trophy','trophies')+'…</b><br><small id="looking"></small></span>'+btn('leave','Cancel','exit')
   :g.meant?'<span class="invite"><b>Waiting for '+esc(g.meant)+'…</b><br><small>They see it if they are still on the result. If not, send them the invite.</small></span>'+btn('copy','Copy invite')+btn('leave','Cancel','exit')
-  :'<span class="invite">'+WORDS[state.mode].room+' <b>'+g.code+'</b><br><code>'+esc(link(g))+'</code></span>'+btn('copy','Copy invite','gold')+btn('leave','Cancel','exit')
+  :'<span class="invite">'+WORDS[state.mode].room+' <b>'+g.code+'</b><br><code>'+esc(link(g))+'</code>'+(state.closed?'<br><small>For now, your friend can only log in if they are on the list of testers.</small>':'')+'</span>'+btn('copy','Copy invite','gold')+btn('leave','Cancel','exit')
  function doneButtons(g){
   const {act,label}=again(g,{mode:state.mode,rivals})
-  return invited()+btn(act,label,room?'':'gold')+(state.mode==='visitor'?btn('login','Log in to keep what you win'):'')+btn('leave','Back to the arena')
+  return invited()+btn(act,label,room?'':'gold')+(state.mode==='visitor'?btn('login',g.winner?'Log in with GitHub':'Log in to keep what you win'):'')+btn('leave','Back to the arena')
  }
  function controls(gold){
   const g=state.game

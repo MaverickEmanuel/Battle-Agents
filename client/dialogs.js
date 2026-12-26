@@ -9,7 +9,6 @@ import {COINS,COUNTRY,MATCH} from '../shared/settings.js'
 import {unlockFor} from '../shared/unlocks.js'
 import {coin} from './icons.js'
 import {amount,btn,countries,dateOf,esc,mini,names,plural,tag,titleOf} from './ui.js'
-import {WORDS} from './words.js'
 
 const ERROR='<p class=error role=alert></p>'
 const options=(list,now)=>list.map(([value,name])=>'<option value="'+value+'"'+(value===now?' selected':'')+'>'+name+'</option>').join('')
@@ -24,9 +23,9 @@ export function accountDialog(me,{first=false,online=false,now=Date.now()}={}){
 // host: who waits in the room. fresh: this player hasn't learned the rules yet. closed: only invited testers can log in.
 export function inviteDialog({host},{visitor,fresh,closed,team}){
  const them=host?esc(host):'Your friend'
- return [them+' wants to fight you','<p><b>Pick a move in secret.</b> Quick beats Shield, Shield beats Power, Power beats Quick.</p>'
-  +'<p>'+(visitor?closed?WORDS.visitor.closed:'Log in with GitHub first. You come straight back here.':'You bring '+team+'. Everyone fights at level 1.')+'</p>'+ERROR
-  +btn('joinroom',(visitor?'Log in to fight ':'Fight ')+them,'gold')+(fresh?btn('warmup','Practice first (2 minutes)'):'')+btn('ok',visitor?'Not now':'Change my team first')]
+ return [them+' wants to fight you','<p><b>Pick a move in secret.</b> Quick beats Shield, Shield beats Power, Power beats Quick. You have '+MATCH.pick+' seconds each round.</p>'
+  +'<p>'+(visitor?closed?'SwarmBrawl is still being tested. For now, you can only log in if your GitHub name is on the list of testers.':'Log in with GitHub first. You come straight back here.':'You bring '+team+'. Everyone fights at level 1.')+'</p>'+ERROR
+  +btn('joinroom',(visitor?'Log in to fight ':'Fight ')+them,'gold')+(fresh?btn('warmup','Practice first (2&nbsp;minutes)'):'')+btn('ok',visitor?'Not now':'Change my team first')]
 }
 export const roomGoneDialog=visitor=>['This room is closed','<p>Your friend has left, or the fight has already started. Ask for a new link.</p>'+btn(...visitor?['try','Play the computer']:['friend','Open your own room'],'gold')+btn('ok','Close')]
 export const loginFailedDialog=()=>['Login didn’t work','<p>GitHub didn’t confirm who you are, so you are not logged in. You can still practice.</p>'+btn('login','Try again','gold')+btn('ok','Not now')]
@@ -68,7 +67,7 @@ export const newAgentsDialog=ids=>[ids.length>1?ids.length+' new agents':'New ag
 export const badgeNews=list=>(list.length===1?'New badge: '+list[0].name:list.length+' new badges')+'. +'+plural(list.reduce((n,a)=>n+a.coins,0),'coin')
 export const disconnectDialog=(n,online)=>['Disconnect all?','<p>'+(n===1?'Your computer stops':'Your '+n+' computers stop')+' counting until you paste the new line on '+(n===1?'it':'each of them')+'. The old key stops working at once.'+(online?' You are also logged out everywhere but here.':'')+'</p><p>You keep everything that has counted.</p>'+ERROR+btn('ok','Stay connected','gold')+btn('newkey','Disconnect all')]
 export const giveUpDialog=g=>['Give up?','<p>'+esc(g.p[1].name)+' wins.'+(g.kind==='ranked'?' You lose '+(g.worth?.lose?plural(g.worth.lose,'trophy','trophies'):'no trophies')+'.':'')+'</p>'+btn('ok','Keep fighting','gold')+btn('giveup','Give up')]
-export const rulesDialog=canLearn=>['How fights work','<div class="guide"><div><b>Pick in secret</b><p>Both sides choose a move, then both are revealed together. Your agent stays in until you change it. Changing is free, and hidden until the reveal.</p></div>'
+export const rulesDialog=canLearn=>['How fights work','<div class="guide"><div><b>Pick in secret</b><p>Both sides choose a move, then both are revealed together. Your agent stays in until you change it. Changing is free, and hidden until the reveal. The other side can do it too.</p></div>'
  +'<div><b>Attacks and shields</b><p>If both sides attack, both attacks land, and <span class="m1"><b class="m">Power</b></span> hits hardest. <span class="m2"><b class="m">Shield</b></span> stops Power and hits back, but <span class="m0"><b class="m">Quick</b></span> smashes it for '+Math.round((RULES.smash-1)*100)+'% more damage.</p></div>'
  +'<div><b>Purple blocks</b><p>Each agent has '+RULES.blocks+'. Quick fills '+fillOf(0)+', Power and Shield fill '+fillOf(1)+', and a round of rest clears '+RULES.rest+'. A full agent sits out a round, comes back empty, and takes '+RULES.wear*100+'% more damage for the rest of the fight. This adds up each time. Your last agent never sits out.</p></div>'
  +'<div><b>Levels</b><p>Each level gives '+Math.round(RULES.growth*100)+'% more HP and damage. An agent starts with '+RULES.hp+' HP.</p></div>'

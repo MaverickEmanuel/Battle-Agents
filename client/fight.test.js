@@ -14,6 +14,12 @@ function told(...rounds){
  }
  return [0,1].map(side=>describe(viewFor(g,side).log.at(-1)))
 }
+test('a name that ends in s gets no second one',()=>{
+ const g=newMatch([HOST,['headphones','barista','tracer']])
+ lockIn(g,0,{agent:0,move:POWER})
+ lockIn(g,1,{agent:0,move:SHIELD})
+ assert.match(describe(viewFor(g,0).log.at(-1)),/^Headphones’ Shield stops your Power/)
+})
 test('both players read about the same round from their own side',()=>{
  assert.deepEqual(told([POWER,QUICK]),['Both attacks land: you deal 41 and take 16.','Both attacks land: you deal 16 and take 41.'])
  assert.deepEqual(told([QUICK,QUICK]),['Clash! Both attacks land: you deal 19 and take 16.','Clash! Both attacks land: you deal 16 and take 19.'])
