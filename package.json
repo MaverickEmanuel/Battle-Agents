@@ -32,7 +32,7 @@
     "build:team": "node tools/build-team-fights.js",
     "docs": "node tools/write-docs.js",
     "lint": "eslint .",
-    "test": "node --test"
+    "test": "node --test --test-timeout=120000 --test-force-exit"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

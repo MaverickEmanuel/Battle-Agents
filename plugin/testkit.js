@@ -87,6 +87,8 @@ export function computer(t, logs = folder(t)) {
     },
     saved: () => JSON.parse(readFileSync(files()[0], 'utf8')),
     connect: (url, key = KEY) => start('connect.js', [url, key]).done,
+    // Antigravity's hook leaves the counting to a program that outlives it. Its lock goes last.
+    counted: () => until(() => !readdirSync(home).some(name => name.endsWith('.lock')), 'still counting'),
     // A hook may never print or fail, whatever happens.
     async count(extra) {
       assert.deepEqual(await start('count.js', [], extra).done, { code: 0, out: '', err: '' })

@@ -42,6 +42,7 @@ test('every tool counts when a session starts and when a reply ends', { skip: wi
     pc.prompt()
     assert.deepEqual(await run(hook, pc.env), { code: 0, out: hook.answer, err: '' }, hook.name)
     await until(() => g.me.prompts === 1, hook.name)
+    await pc.counted()
   }))
 })
 
