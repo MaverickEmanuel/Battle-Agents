@@ -1,15 +1,18 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {newPlayer} from '../shared/player.js'
-import {again,endOf,resultLines,worthText} from './result.js'
+import {POWER,QUICK,SHIELD} from '../shared/fight.js'
+import {lockIn,newMatch,viewFor} from '../shared/match.js'
+import {again,endOf,lessonOf,resultLines,worthText} from './result.js'
 
 const won={won:true,trophies:30,coins:37,firstWin:25,league:null,leagueCoins:0,unlocked:[],badges:[],badgeCoins:0}
 const fight=(result,more={})=>({kind:'ranked',winner:0,round:8,p:[{name:'Me'},{name:'Ada'}],result,...more})
 const lines=(g,trophies=442)=>resultLines(g,{...newPlayer(),trophies}).map(l=>l.more?l.text+' | '+l.more:l.text)
 
 test('what a ranked fight is worth, before it',()=>{
- assert.deepEqual(worthText(412,8),['Against a player: win about +30, lose about −15.','Against the computer: +15 or −8, 8 of 10 left today.'])
- assert.deepEqual(worthText(0,10),['Against a player: win about +30, lose nothing.','Against the computer: +15, 10 of 10 left today.'])
+ assert.deepEqual(worthText(412,8),['Against a player: +30 trophies or −15.','Against the computer: +15 or −8. 8 fights left today.'])
+ assert.deepEqual(worthText(0,10),['Against a player: +30 trophies. Nothing to lose.','Against the computer: +15. 10 fights left today.'])
+ assert.equal(worthText(412,1)[1],'Against the computer: +15 or −8. 1 fight left today.')
  assert.equal(worthText(412,0)[1],'Against the computer: coins only, until tomorrow.')
 })
 test('a win says what it brought, and why there are more coins',()=>{
@@ -21,7 +24,8 @@ test('a win that reaches a league shows it with its agent and badge',()=>{
 })
 test('a loss, and a loss that costs nothing',()=>{
  assert.deepEqual(lines(fight({...won,won:false,trophies:-15,coins:0,firstWin:0},{winner:1}),397),['−15 trophies | You have 397. 303 to Gold.'])
- assert.deepEqual(lines(fight({...won,won:false,trophies:0,coins:0,firstWin:0},{winner:1}),300),['No trophies lost | Nobody falls out of Silver.'])
+ assert.deepEqual(lines(fight({...won,won:false,trophies:0,coins:0,firstWin:0},{winner:1}),300),['No trophies lost | You stay in Silver.'])
+ assert.deepEqual(lines(fight({...won,won:false,trophies:0,coins:0,firstWin:0},{winner:1}),0),['No trophies lost | You had none to lose.'])
 })
 test('a win without coins or trophies says why',()=>{
  const none={...won,trophies:0,coins:0,firstWin:0}
@@ -30,6 +34,30 @@ test('a win without coins or trophies says why',()=>{
  const room='A friendly fight | The fight itself brings no trophies or coins.'
  assert.deepEqual(lines(fight(none,{kind:'room'})),[room])
  assert.deepEqual(lines(fight({...none,badges:['lan-champion']},{kind:'room'})),[room,'Badge: Head to Head | Win a fight against another player. +50 coins'])
+})
+// Plays these rounds, [mine, theirs], and says what the player on this side learns. Agents change before they fill up.
+function lesson(rounds,{side=0,stay=false}={}){
+ const team=['barista','tracer','astronomer'],g=newMatch([team,team])
+ for(const p of g.p)for(const a of p.team)a.hp=1000
+ const next=s=>stay&&s===side?g.p[s].team.findIndex(a=>!a.compacting):g.p[s].team.reduce((best,a,i,all)=>!a.compacting&&a.context<all[best].context?i:best,0)
+ for(const round of rounds){
+  const picks=(side?round.toReversed():round).map((move,s)=>({agent:next(s),move}))
+  picks.forEach((pick,s)=>lockIn(g,s,pick))
+ }
+ return lessonOf(viewFor(g,side))
+}
+test('a defeat names what went wrong most often, and the answer to it',()=>{
+ const stopped=[POWER,SHIELD],smashed=[SHIELD,QUICK],outhit=[QUICK,POWER],fine=[QUICK,QUICK]
+ assert.equal(lesson([stopped,smashed,stopped,fine,stopped]),'Their Shield stopped your Power 3 times. When you expect a Shield, pick Quick.')
+ assert.equal(lesson([stopped,smashed,fine,smashed]),'Their Quick smashed your Shield 2 times. When you expect a Quick, pick Power.')
+ assert.equal(lesson([outhit,fine,outhit]),'Their Power beat your Quick 2 times. When you expect a Power, pick Shield.')
+ assert.equal(lesson([outhit,fine,outhit],{side:1}),'Their Power beat your Quick 2 times. When you expect a Power, pick Shield.','whoever joined second')
+ assert.equal(lesson([stopped,smashed,outhit,fine]),'','nothing twice')
+})
+test('agents that sat out count too, but not one that filled up in the last round',()=>{
+ const both=[POWER,POWER]
+ assert.equal(lesson(Array(7).fill(both),{stay:true}),'Your agents sat out 2 rounds. Change before their 4 blocks are full.')
+ assert.equal(lesson(Array(5).fill(both),{stay:true}),'')
 })
 test('how a fight ended',()=>{
  assert.deepEqual([fight(won),fight(won,{ended:'left'}),fight(won,{ended:'time',winner:1}),fight(won,{winner:2}),fight(won,{ended:'left',winner:1})].map(endOf),
@@ -42,6 +70,8 @@ test('the gold button after a fight',()=>{
  assert.equal(label({kind:'practice'}),'Next opponents')
  assert.equal(label({kind:'practice',winner:1}),'Try again')
  assert.equal(label({kind:'practice',tutorial:true}),'Ranked fight')
- assert.equal(label({kind:'practice',tutorial:true},'visitor'),'Log in with GitHub')
- assert.equal(label({kind:'practice',tutorial:true},'practice'),'Practice')
+ for(const mode of ['visitor','practice']){
+  assert.equal(label({kind:'practice',tutorial:true},mode),'Fight the computer')
+  assert.equal(label({kind:'practice',winner:1},mode),'Try again')
+ }
 })

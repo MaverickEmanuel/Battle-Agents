@@ -290,8 +290,11 @@ canvas,#stage{position:absolute;inset:0;width:100%;height:100%;image-rendering:p
 #result p{margin:0;text-align:center}
 #result ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:12px}
 #result li{flex:1 1 230px;display:flex;align-items:center;gap:12px;border:3px solid var(--ink);background:var(--paper);padding:8px 14px;min-height:64px}
-#result li:has(button){padding:0}
-#result li button{flex:1;align-self:stretch;justify-content:start;text-align:left;gap:12px;border:0;padding:4px 14px;background:none;box-shadow:none}
+#result .lesson{font:18px/1.35 bits;background:var(--gold);margin:-14px -18px 14px;padding:14px 18px;border-bottom:4px solid var(--ink)}
+/* These open an agent, so they look like the other buttons. */
+#result li:has(button){padding:0;border:0;background:none}
+#result li button{flex:1;align-self:stretch;justify-content:start;text-align:left;gap:12px;padding:4px 14px 8px}
+#result li button i{margin-left:auto;font:normal 20px var(--text)}
 #result li b{font:18px bits;display:block}
 #result li small{display:block;font-weight:normal;font-size:13px;line-height:1.35;margin-top:3px}
 #result .pic{display:grid;place-items:center;width:44px;flex:none}

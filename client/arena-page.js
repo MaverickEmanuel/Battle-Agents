@@ -15,7 +15,7 @@ import {agentCard,movesLine} from './cards.js'
 import {teamOrder,upgradable} from './goals.js'
 import {CPU_LEVELS} from './dialogs.js'
 import {coin,icon,shield,trophy} from './icons.js'
-import {again,endOf,resultLines,worthText} from './result.js'
+import {again,endOf,lessonOf,resultLines,worthText} from './result.js'
 import {whereIs} from './road.js'
 import {nextStep,steps} from './steps.js'
 import {keyFor,store} from './store.js'
@@ -68,7 +68,7 @@ export function createArenaPage(root,{arena,vfx,fight,goTo}){
   :'<span class="invite">'+WORDS[state.mode].room+' <b>'+g.code+'</b><br><code>'+esc(link(g))+'</code></span>'+btn('copy','Copy invite','gold')+btn('leave','Cancel','exit')
  function doneButtons(g){
   const {act,label}=again(g,{mode:state.mode,rivals})
-  return btn(act,label,'gold')+(act==='leave'?'':btn('leave','Back to the arena',''))
+  return btn(act,label,'gold')+(state.mode==='visitor'?btn('login','Log in to keep what you win'):'')+(act==='leave'?'':btn('leave','Back to the arena'))
  }
  function controls(gold){
   const g=state.game
@@ -81,15 +81,16 @@ export function createArenaPage(root,{arena,vfx,fight,goTo}){
  function resultPanel(g){
   const {me,mode}=state
   if(g.tutorial)return ''
-  if(!isPlayer(mode))return '<p>'+WORDS[mode].after+'</p>'
+  const lesson=g.winner===1&&lessonOf(g),first=lesson?'<p class="lesson">'+lesson+'</p>':''
+  if(!isPlayer(mode))return first+'<p>'+WORDS[mode].after+'</p>'
   const mine=upgradable(me).find(id=>team.includes(id)),won=resultLines(g,me)
   const {league,part,text}=whereIs(me.trophies)
   const picture=l=>l.league?shield(l.league):l.agent?mini(l.agent):ICONS[l.icon]?.()??icon(l.icon==='badge'?'board':l.icon)
   const line=l=>{
    const inside='<span class="pic">'+picture(l)+'</span><span><b>'+l.text+'</b>'+(l.more?'<small>'+l.more+'</small>':'')+'</span>'
-   return l.agent?'<li><button data-do="agent:'+l.agent+'">'+inside+'</button></li>':'<li class="'+l.icon+'">'+inside+'</li>'
+   return l.agent?'<li><button data-do="agent:'+l.agent+'">'+inside+'<i aria-hidden="true">▸</i></button></li>':'<li class="'+l.icon+'">'+inside+'</li>'
   }
-  return '<ul>'+won.map(line).join('')+(mine?line({icon:'up',agent:mine,text:'You can upgrade '+agent(mine).name,more:'Press to see what it gets.'}):'')+'</ul>'
+  return first+'<ul>'+won.map(line).join('')+(mine?line({icon:'up',agent:mine,text:'You can upgrade '+agent(mine).name,more:'Press to see what it gets.'}):'')+'</ul>'
    +(g.kind==='ranked'?'<div class="to-next">'+shield(league.id)+bar(part,text)+'</div>':'')
  }
  function kindOf(g){
