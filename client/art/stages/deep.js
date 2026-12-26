@@ -197,7 +197,6 @@ function kelp(px,t,x,y,tall,seed){
  }
 }
 export default {
- id:'deep',name:'Sunken City',
  still(p){
   p.fade(-50,FLOOR+4,WATER)
   // The city far behind, only just there.

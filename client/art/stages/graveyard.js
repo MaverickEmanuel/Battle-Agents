@@ -202,7 +202,6 @@ function slab(p,x){
  for(const [d,y,h] of CANDLES){p.box(x+d-2,y-h,5,h+1,INK);p.box(x+d-1,y-h,3,h,'e9dcc0');p.box(x+d+(d<0?1:-1),y-h,1,h,'b59a94');p.box(x+d-1,y-h+1,1,2,'fff6df')}
 }
 export default {
- id:'graveyard',name:'Midnight Manor',
  still(p){
   sky(p);banks(p);ground(p);manor(p);doorlight(p);fence(p)
   for(const g of GRAVES)grave(p,...g)

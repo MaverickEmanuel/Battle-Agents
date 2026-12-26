@@ -248,7 +248,6 @@ function petals(p,t){
  }
 }
 export default {
- id:'sakura',name:'Blossom Temple',
  still(p){
   p.fade(-50,92,['8f86d2','ab92d8','cf9fd6','f0a9c8','ffbdb8','ffd3b4','ffe6c2'])
   p.oval(292,42,15,15,'ff8a6a');p.oval(292,42,14,14,'f2604a')

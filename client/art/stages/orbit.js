@@ -116,7 +116,6 @@ function far(px,x,y,w,h,c){
 }
 const fly=(px,rows,x,y,flip)=>rows.forEach((row,j)=>{for(let i=0;i<row.length;i++){const c=PAINT[row[i]];if(c)far(px,x+(flip?row.length-1-i:i),y+j,1,1,c)}})
 export default {
- id:'orbit',name:'Orbit Nine',
  still(p){
   // Space, and a nebula that burns in it.
     for(let y=-50;y<EDGE;y++)for(let x=0;x<W;x++){

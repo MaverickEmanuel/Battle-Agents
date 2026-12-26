@@ -222,7 +222,6 @@ function steam(p,t){
  }
 }
 export default {
- id:'desk',name:'The Desk',
  still(p){p.copy(whole)},
  live(p,t){
   rain(p,t)

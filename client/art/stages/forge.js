@@ -330,7 +330,6 @@ function embers(p,t){
  }
 }
 export default {
- id:'forge',name:"Dragon's Forge",
  still(p){cave(p);dragon(p);ground(p)},
  live(p,t){
   breathe(p,t);flow(p,t);wake(p,t);bubbles(p,t);embers(p,t)

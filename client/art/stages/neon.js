@@ -289,7 +289,6 @@ function rain(p,t){
  }
 }
 export default {
- id:'neon',name:'Neon Rooftops',
  still(p){p.copy(whole)},
  live(p,t){
   searchlights(p,t);cars(p,t);lay(p,whole,mid)

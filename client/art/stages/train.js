@@ -206,7 +206,6 @@ function beam(p,x){
 }
 const RUSH=.42,TURN=36000
 export default {
- id:'train',name:'Night Express',
  still(p){
   p.fade(-50,88,['0b1036','101a4c','182a68','233f88','3560a8','5f88c8','93b2e2'])
   p.box(0,88,400,62,'8fabdd')

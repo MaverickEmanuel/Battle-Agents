@@ -224,7 +224,6 @@ function swarm(p,u){
 }
 const star=(p,x,y,r)=>{p.box(x-r,y,2*r+1,1,'ffffff');p.box(x,y-r,1,2*r+1,'ffffff');if(r>2)p.box(x-1,y-1,3,3,'ffffff')}
 export default {
- id:'hive',name:'The Great Hive',
  still(p){
   p.box(0,-50,400,200,'3a2047')
   comb(p)

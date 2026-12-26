@@ -329,7 +329,6 @@ function wind(p,t){
   p.dot(x+(noise(y-Math.floor(t/45),k)>.8?1:0),y,SAND[(y&3)?5:6])
 }
 export default {
- id:'dunes',name:'The Buried Giant',
  still(p){
   p.fade(-50,92,SKY)
   desert(p);reach(p);giant(p);camp(p)

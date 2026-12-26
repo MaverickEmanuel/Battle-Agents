@@ -184,7 +184,6 @@ function mist(p,t){
  }
 }
 export default {
- id:'server',name:'Core Zero',
  still(p){p.copy(whole)},
  live(p,t){
   lamps(p,t);pulses(p,t);core(p,t);wave(p,t);mist(p,t);robot(p,t)

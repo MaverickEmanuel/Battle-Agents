@@ -166,7 +166,6 @@ function lightning(p,px,t){
 }
 const SWELL=[ink([...FOAM,'4a8594','2f5f76','264e68']),ink([...FOAM,'4f9c98','27707c','1c5468']),ink([...FOAM,'62b8a0','2b7f80','1b5a68'])]
 export default {
- id:'kraken',name:'Kraken Storm',
  still(p){
   p.fade(-50,100,['142341','1d3553','42707f','74a39a','42707f','2a4d68','1d3553'])
   // Clouds turn around the one hole in the storm. They are light on the side of the hole.
