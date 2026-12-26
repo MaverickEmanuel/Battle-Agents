@@ -51,7 +51,7 @@ Work is tracked on the board under the repo's [Projects tab](https://github.com/
 1. Pick a card from **Ready**, assign yourself and move it to **In progress**. If someone is already assigned, talk to them first.
 2. Branch from an up-to-date `main`, for example `git switch -c 12-safari-check`.
 3. Open a pull request with `Closes #12` in the description. Keep it to one card.
-4. Merge it yourself once CI passes, then check that the card is in **Done**.
+4. Merge it yourself once CI passes, then check that the card is in **Done**. Merging also puts your change online, at https://swarmbrawl.fly.dev.
 
 Columns: **Backlog** (not decided or not ready), **Ready** (clear enough to start), **In progress**, **Done**.
 

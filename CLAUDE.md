@@ -17,7 +17,7 @@ Before finishing a change, run lint, test and build; CI runs the same three.
 More than one person works on this, each with their own coding agents. The board is under the repo's Projects tab (https://github.com/MaverickEmanuel/Battle-Agents/projects), and every card is a GitHub issue. `CONTRIBUTING.md` has the full steps.
 - Before starting, look for an existing issue (`gh issue list`). If someone else is assigned, tell the user before going on.
 - When starting on an issue, assign the user and move its card to In progress.
-- Work on a branch and open a PR with `Closes #<number>`. Don't push to `main`.
+- Work on a branch and open a PR with `Closes #<number>`. Don't push to `main`: whatever lands there is deployed to the live game as soon as CI passes.
 - Keep the cards true. When your work or a user decision changes what another open card says (rules, scope, dependencies, "Done when"), update that card without asking, and tell the user which cards you changed. Check for this before finishing a card. Change only what is out of date, and move a card from Backlog to Ready once nothing blocks it.
 - Cards are the only instructions the next agent gets, so put needed details and open questions there, not in separate prompt files. Link to a decision instead of copying it.
 - Ask the user before creating or closing issues. The repo is public.

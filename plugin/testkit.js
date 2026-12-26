@@ -52,6 +52,9 @@ export async function nowhere() {
 }
 
 export function computer(t, logs = folder(t)) {
+  const running = []
+  // Before folder(), because the first cleanup runs first: a folder can't be removed while a program still writes in it.
+  t.after(() => Promise.all(running.map(child => { child.kill('SIGKILL'); return child.done })))
   const root = folder(t), home = join(root, 'swarmbrawl')
   // HOME too: nothing here may read the real logs.
   const env = { PATH: process.env.PATH, HOME: root, USERPROFILE: root, SWARMBRAWL_HOME: home, CLAUDE_CONFIG_DIR: join(logs, 'claude'), CODEX_HOME: join(logs, 'codex'), ANTIGRAVITY_HOME: join(logs, 'ag') }
@@ -64,8 +67,8 @@ export function computer(t, logs = folder(t)) {
   }
   function start(script, args = [], extra = {}) {
     const child = spawn(process.execPath, [join(import.meta.dirname, 'bin', script), ...args], { env: { ...env, ...extra }, stdio: ['ignore', 'pipe', 'pipe'] })
-    t.after(() => child.kill('SIGKILL'))
     child.done = Promise.all([once(child, 'exit'), text(child.stdout), text(child.stderr)]).then(([[code], out, err]) => ({ code, out, err }))
+    running.push(child)
     return child
   }
   const files = () => readdirSync(home).filter(name => /^[a-f0-9]{16}\.json$/.test(name)).map(name => join(home, name))
