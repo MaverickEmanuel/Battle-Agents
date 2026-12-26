@@ -16,10 +16,10 @@ export function priceLine(me,id){
  const label='Level '+(level+1)+': '+count(cost)+' coins'
  return '<span class="needs"><span class="need">'+coin()+bar(me.coins/cost,'You have '+count(me.coins)+' of '+count(cost)+' coins')+'<small>'+label+'</small></span></span>'
 }
-// extra: more to say under the name of an agent the player has.
-export function agentCard(me,id,{act,cls='',attrs='',extra=''}){
+// about: a line under the family. extra: more to say about an agent the player has.
+export function agentCard(me,id,{act,cls='',attrs='',about='',extra=''}){
  const x=agent(id),mine=hasAgent(me,id),level=levelOf(me,id)
  return '<button data-do="'+act+':'+id+'" style="--tint:'+FAMILIES[x.family].tint+'" class="card'+(mine?'':' unowned')+' '+cls+'" '+attrs+'>'
   +(mine?'<span class="lv">Lv '+level+'</span>'+(upgradeProblem(me,id,level+1)?'':'<span class="ready" title="You can upgrade this agent">'+icon('up')+'<span class="sr">You can upgrade this agent</span></span>'):'<span class="lv">'+icon('lock')+'<span class="sr">Locked</span></span>')
-  +mini(id,{asleep:!mine})+'<b>'+x.name+'</b>'+tag(id)+'<small>'+x.type+'</small>'+(mine?extra:needs(me,id))+'</button>'
+  +mini(id,{asleep:!mine})+'<b>'+x.name+'</b>'+tag(id)+(about?'<small>'+about+'</small>':'')+(mine?extra:needs(me,id))+'</button>'
 }

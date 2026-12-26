@@ -3,6 +3,7 @@
 import {agent} from '../shared/agents.js'
 import {alive,damageOf,fillOf,hpOf,MOVES,options,POWER,QUICK,ready,RULES,SHIELD,smashOf,wearOf} from '../shared/fight.js'
 import {leagueOf} from '../shared/league.js'
+import {movesLine} from './cards.js'
 import {shield} from './icons.js'
 import {count,esc,mini} from './ui.js'
 
@@ -13,32 +14,38 @@ const blocks=a=>'<span class="ctx" role="img" aria-label="Context '+a.context+' 
 const hpBar=a=>'<span class="bar" role="img" aria-label="'+a.hp+' of '+hpOf(a.level)+' HP"><i style="width:'+a.hp/hpOf(a.level)*100+'%"></i></span>'
 const looks=(a,on)=>'fighter'+(!a.hp?' down':a.compacting?' compacting':'')+(on?' on':'')
 const level=a=>'<i class="lv">Lv '+a.level+'</i>'
-const extra=a=>Math.round((wearOf(a)-1)*100)
-// A small card, always on screen: portrait, name, HP, context, and the extra damage it takes.
+const percent=x=>Math.round(x*100)+'%'
+// The extra damage an agent takes since it sat out.
+const takes=(a,after='')=>a.hp&&a.compacted?'<span class="wear"><span>takes </span>+'+percent(wearOf(a)-1)+after+'</span>':''
+// A small card, always on screen: portrait, name, HP, context, and its level or the extra damage it takes.
 const teamCard=(a,on)=>'<div class="'+looks(a,on)+'">'+mini(a.id,{asleep:!a.hp||a.compacting})+'<span class="info"><b>'+name(a.id)+'</b>'
- +'<span class="hp">'+hpBar(a)+'<span class="num">'+(a.hp?a.hp+'<small>/'+hpOf(a.level)+'</small>':'KO')+'</span>'+(a.hp&&a.compacted?'<span class="wear">+'+extra(a)+'%</span>':'')+'</span><span class="hp">'+blocks(a)+level(a)+'</span></span></div>'
+ +'<span class="hp">'+hpBar(a)+'<span class="num">'+(a.hp?a.hp+'<small>/'+hpOf(a.level)+'</small>':'KO')+'</span></span><span class="hp">'+blocks(a)+(takes(a)||level(a))+'</span></span></div>'
 // The large ones are the buttons on the Change screen.
 function choice(a,i,on){
- const status=!a.hp?'Knocked out':a.compacting?'Compacting':a.context?a.context+' of '+BLOCKS+' context':'Empty context'
+ const what=!a.hp?'Knocked out':a.compacting?'Sits out this round':movesLine(a.id,a.level)
  return '<button class="'+looks(a,on)+'" data-do="agentin:'+i+'" aria-pressed="'+on+'"'+(ready(a)?'':' disabled')+'>'+mini(a.id,{asleep:!a.hp||a.compacting})+'<span class="info"><b><kbd>'+(i+1)+'</kbd> '+name(a.id)+'</b>'
-  +'<span class="hp">'+hpBar(a)+a.hp+' HP</span><span class="hp">'+blocks(a)+level(a)+'</span><small>'+status+(a.hp&&a.compacted?'<span class="wear">Takes +'+extra(a)+'% damage</span>':'')+'</small></span></button>'
+  +'<span class="hp">'+hpBar(a)+a.hp+' HP</span><span class="hp">'+blocks(a)+level(a)+'</span><small>'+what+takes(a,' damage')+'</small></span></button>'
 }
+// The move is the big word, the same on every agent. The agent's own name for it stands below, with what it does.
 // The cost is drawn as the blocks a move fills. A move that fills the last one says so.
 function moveButton(a,m,{off,alone}){
  const fill=fillOf(m),full=a&&a.context+fill>=BLOCKS&&!alone,hit=a?damageOf(a.id,m,a.level):0
- const cost=full?'<span class="cost full">Compacts</span>':'<span class="cost" role="img" aria-label="Fills '+fill+' context">'+'<i></i>'.repeat(fill)+'</span>'
- const note=m===QUICK?'Smashes Shield'+(a?' for '+smashOf(a.id,a.level):''):m===POWER?'Hits hardest, stopped by Shield':'Stops Power'+(a?', hits back '+hit:'')+', loses to Quick'
- return '<button class="pick'+(m===POWER?' gold':'')+'" data-do="move:'+m+'"'+(off?' disabled':'')+'><span class="line"><kbd>'+'QWE'[m]+'</kbd> '+(a?agent(a.id).moves[m].name:MOVES[m])+(a&&m!==SHIELD?' '+hit:'')+cost+'</span><small>'+(a?'<b>'+MOVES[m]+'.</b> ':'')+note+'</small></button>'
+ const cost=full?'<span class="cost full">Sits out next</span>':'<span class="cost" role="img" aria-label="Fills '+fill+' context">'+'<i></i>'.repeat(fill)+'</span>'
+ const does=m===QUICK?'Smashes Shield'+(a?' for '+smashOf(a.id,a.level):''):m===POWER?'Beats Quick, stopped by Shield':'Stops Power'+(a?', hits back for '+hit:'')
+ return '<button class="pick'+(m===POWER?' gold':'')+'" data-do="move:'+m+'"'+(off?' disabled':'')+'><span class="line"><kbd>'+'QWE'[m]+'</kbd> '+MOVES[m]+(a&&m!==SHIELD?' '+hit:'')+cost+'</span><small>'+(a?'<i>'+agent(a.id).moves[m].name+'.</i> ':'')+does+'.</small></button>'
 }
+// Why a hit was harder than the button said.
+const worn=(hit,id,side)=>hit?.wear?' '+(side?'Their ':'Your ')+name(id)+' takes +'+percent(hit.wear)+' because it sat out.':''
 export function describe({picks,events}){
  const [a,b]=picks.map(k=>k.move),late=picks[0].auto?'You ran out of time, so a random move was played. ':''
- if(!events.length)return late+'Two shields. Nothing happens.'
+ if(!events.length)return late+'Two Shields. Nothing happens.'
+ const why=events.map(e=>worn(e,picks[1-e.side].id,1-e.side)+worn(e.counter,e.source,e.side)).join('')
  const block=events.find(e=>e.shield)
- if(block)return late+(block.side?'Your shield stops '+name(block.source)+'’s Power':name(block.shield)+'’s shield stops your Power')+' and hits back for '+block.counter.dmg+'.'
+ if(block)return late+(block.side?'Your Shield stops '+name(block.source)+'’s Power':name(block.shield)+'’s Shield stops your Power')+' and hits back for '+block.counter.dmg+'.'+why
  // Two attacks both land, so the only thing left is a quick into a shield.
- if(events.length>1)return late+(a===b?'Clash! ':'')+'Both attacks land: you deal '+events[0].dmg+' and take '+events[1].dmg+'.'
+ if(events.length>1)return late+(a===b?'Clash! ':'')+'Both attacks land: you deal '+events.find(e=>!e.side).dmg+' and take '+events.find(e=>e.side).dmg+'.'+why
  const [e]=events
- return late+(e.side?'Their ':'Your ')+MOVES[e.move]+' smashes '+(e.side?'your ':'their ')+MOVES[SHIELD]+' for '+e.dmg+'.'
+ return late+(e.side?'Their ':'Your ')+MOVES[e.move]+' smashes '+(e.side?'your ':'their ')+MOVES[SHIELD]+' for '+e.dmg+'.'+why
 }
 // Who guessed right. Nobody did if both attacks landed, or if both raised a shield.
 const wonBy=({events})=>events.length!==1?null:events[0].shield?1-events[0].side:events[0].side
@@ -72,9 +79,9 @@ export function createFight(root,{arena,vfx,play,sounds}){
  }
  function controls(){
   const a=team(0)[chosen],off=!mayPick()||!!picking||!a,alone=alive(view.p[0]).length===1
-  const only=options(view.p[0]).every(o=>o.agent===chosen)
+  const only=options(view.p[0]).every(o=>o.agent===chosen),change=alone?'Nobody left to send in':only?'Nobody else is ready':'Free, and hidden until the reveal'
   return [QUICK,POWER,SHIELD].map(m=>moveButton(a,m,{off,alone})).join('')
-   +'<button class="pick change" data-do="change"'+(off||only?' disabled':'')+'><span class="line"><kbd>C</kbd> Change</span><small>Free, and hidden until the reveal</small></button>'
+   +'<button class="pick change" data-do="change"'+(off||only?' disabled':'')+'><span class="line"><kbd>C</kbd> Change</span><small>'+change+'</small></button>'
  }
  function picker(){
   const el=$('#picker'),open=!!picking&&mayPick()
@@ -110,7 +117,7 @@ export function createFight(root,{arena,vfx,play,sounds}){
    if(!last||!ready(last))chosen=null
    const open=team(0).map((a,i)=>i).filter(i=>ready(team(0)[i]))
    if(open.length===1)chosen=open[0]
-   picking=chosen!=null?null:!last?'Choose who starts':name(last.id)+(last.hp?' is compacting. Who steps in?':' is out. Who steps in?')
+   picking=chosen!=null?null:!last?'Choose who starts':name(last.id)+(last.hp?' sits out this round. Who steps in?':' is knocked out. Who steps in?')
   }
   if(g.winner==null)stand()
   draw()

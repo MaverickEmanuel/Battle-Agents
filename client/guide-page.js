@@ -39,7 +39,8 @@ const LOOP=[
  [()=>glyph('arena'),'Fight','Bring three agents. Guess what the other side picks.'],
  [()=>shield('gold'),'Climb','Trophies take you up the leagues. Coins make your agents stronger.']
 ]
-const BEATS=[[QUICK,'smashes',SHIELD,percent(RULES.smash-1)+' more damage'],[SHIELD,'stops',POWER,'and hits back'],[POWER,'outhits',QUICK,'both land, but Power hurts more']]
+export const BEATS='<ul class="beats">'+[[QUICK,'smashes',SHIELD,percent(RULES.smash-1)+' more damage'],[SHIELD,'stops',POWER,'and hits back'],[POWER,'outhits',QUICK,'both land, but Power hurts more']]
+ .map(([a,verb,b,why])=>'<li><span>'+move(a)+' '+verb+' '+move(b)+'</span><small>'+why+'</small></li>').join('')+'</ul>'
 const KINDS=[
  ['ranked','Ranked fight','Against someone near your trophies, with your own levels. Nobody there within '+MATCH.wait+' seconds? The computer steps in.','Trophies and coins'],
  ['friend','Play a friend','Send a link. Everyone fights at level 1, so only skill counts.','Bragging rights'],
@@ -66,17 +67,20 @@ const QUESTIONS=[
  ['What do Debug, Ship and the other labels mean?','They are elements. An element sets how an agent looks and sounds, and some badges ask for all six. It doesn’t change the damage.']
 ]
 const KEYS=[['Q W E','Quick, Power, Shield'],['C','Change agent'],['1 2 3','Choose an agent'],['Esc','Keep the one you have'],['Enter','The gold button']]
+// Every section, in order, with the short name it has in the links at the top.
+const PARTS=[['fight','Moves'],['context','Blocks'],['why','The goal'],['kinds','Kinds of fight'],['leagues','Leagues'],['unlock','Agents'],['coins','Coins'],['questions','Questions'],['keys','Keys']]
 const section=(id,title,html,lead='')=>'<section id="guide-'+id+'"><h2>'+title+'</h2>'+(lead?'<p class="lead">'+lead+'</p>':'')+html+'</section>'
 
 const HTML='<div class="row title"><h1>How to play</h1></div>'
- +'<ol class="loop">'+LOOP.map(([pic,name,text])=>'<li><span class="pic">'+pic()+'</span><h3>'+name+'</h3><p>'+text+'</p></li>').join('')+'</ol>'
+ +'<p class="jump">'+PARTS.map(([id,name])=>btn('view:guide:'+id,name)).join('')+'</p>'
  +section('fight','A fight in one minute',
-  '<ul class="beats">'+BEATS.map(([a,verb,b,why])=>'<li><span>'+move(a)+' '+verb+' '+move(b)+'</span><small>'+why+'</small></li>').join('')+'</ul>'
-  +'<div class="ring tryout"><div class="scene"><canvas></canvas></div><p class="outcome" role="status"></p><div class="choose"><div role="group" aria-label="You pick"><b>You pick</b><span data-side="0"></span></div><div role="group" aria-label="They pick"><b>They pick</b><span data-side="1"></span></div></div></div>',
+  BEATS+'<div class="ring tryout"><div class="scene"><canvas></canvas></div><p class="outcome" role="status"></p><div class="choose"><div role="group" aria-label="You pick"><b>You pick</b><span data-side="0"></span></div><div role="group" aria-label="They pick"><b>They pick</b><span data-side="1"></span></div></div></div>'
+  +'<p class="lead time">Against another player you have <b>'+MATCH.pick+' seconds</b> to pick. Miss one round, and the game picks for you. Miss two in a row, and you lose the fight.</p>',
   'Both sides pick one of three moves in secret. Then both happen at once. Knock out all three agents of the other side to win. Try every pair here.')
- +section('context','Watch the context',
-  '<ol class="story">'+STORY.map(([m,n],i)=>'<li><small>Round '+(i+1)+'</small>'+(m==null?'<b class="m">Rest</b>':move(m))+blocks(n)+'</li>').join('')+'<li class="full"><small>Round '+(STORY.length+1)+'</small><b class="m">Compacting</b><span>Sits out</span></li></ol>',
-  'Your agents run on context, like the real ones. '+MOVES[QUICK]+' fills '+fillOf(QUICK)+' block, '+MOVES[POWER]+' and '+MOVES[SHIELD]+' fill '+fillOf(POWER)+'. At '+RULES.blocks+' the agent compacts: it sits out a round, and takes '+percent(RULES.wear)+' more damage for the rest of the fight. Change agents before that. Every round on the bench clears '+RULES.rest+'.')
+ +section('context','Watch the blocks',
+  '<ol class="story">'+STORY.map(([m,n],i)=>'<li><small>Round '+(i+1)+'</small>'+(m==null?'<b class="m">Rest</b>':move(m))+blocks(n)+'</li>').join('')+'<li class="full"><small>Round '+(STORY.length+1)+'</small><b class="m">Sits out</b>'+blocks(RULES.blocks)+'</li></ol>',
+  'The purple blocks are an agent’s context. '+MOVES[QUICK]+' fills '+fillOf(QUICK)+' block, '+MOVES[POWER]+' and '+MOVES[SHIELD]+' fill '+fillOf(POWER)+'. At '+RULES.blocks+' the agent compacts, like the real ones: it sits out a round, comes back empty, and takes '+percent(RULES.wear)+' more damage for the rest of the fight. Change agents before that. Every round on the bench clears '+RULES.rest+'. Your last agent has nobody to change with, so it never sits out.')
+ +section('why','Code, unlock, fight, climb','<ol class="loop">'+LOOP.map(([pic,name,text])=>'<li><span class="pic">'+pic()+'</span><h3>'+name+'</h3><p>'+text+'</p></li>').join('')+'</ol>')
  +section('kinds','Three kinds of fight','<div class="kinds">'+KINDS.map(([act,name,text,pays])=>'<div class="box"><h3>'+icon(act)+name+'</h3><p>'+text+'</p><small>'+pays+'</small></div>').join('')+'</div>')
  +section('leagues','Climb the leagues',
   '<ol class="small-road">'+LEAGUES.map(l=>'<li>'+shield(l.id)+'<b>'+l.name+'</b><small>'+(l.from?count(l.from):'Start')+'</small></li>').join('')+'</ol><p class="go"><a class="button" href="#leagues">See what each league brings</a><a class="button" href="#leaderboard">See the leaderboard</a></p>',
@@ -127,7 +131,7 @@ export function createGuidePage(root,{sounds}){
     $('.outcome').textContent='Pick a move for each side.'
    }
    const {game,mode}=state,busy=game&&game.winner==null
-   write($('.ready-to'),busy?btn('view:arena',game.p.length===2?'Back to your fight':'Back to the arena','gold'):btn('tutorial','Play the practice fight','gold')+(isPlayer(mode)?btn('view:connect','Connect a coding tool'):mode==='visitor'?btn('login','Log in with GitHub'):''))
+   write($('.ready-to'),busy?btn('view:arena',game.p.length===2?'Back to your fight':'Back to the arena','gold'):btn('tutorial','Learn the rules (2 minutes)','gold')+(isPlayer(mode)?btn('view:connect','Connect a coding tool'):mode==='visitor'?btn('login','Log in with GitHub'):''))
   },
   choose(side,m){picks[side]=m;return play()},
   start(id){if(id)$('#guide-'+CSS.escape(id))?.scrollIntoView()},

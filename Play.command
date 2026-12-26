@@ -30,7 +30,7 @@ if curl --noproxy '*' --max-time 2 -s -o /dev/null "$game_url/"; then
   done
 fi
 if ! command -v node >/dev/null; then
-  print "Node.js 22.13 or newer is needed for Wi-Fi play. Opening solo practice."
+  print "Node.js 22.13 or newer is needed for your own game. Opening practice instead."
   open_solo
   exit 1
 fi
@@ -40,13 +40,13 @@ trap 'kill "$pid" 2>/dev/null' EXIT
 for attempt in {1..60}; do
   kill -0 "$pid" 2>/dev/null || break
   if server_ready; then
-    print "SwarmBrawl is ready. Leave this window open for Wi-Fi play."
+    print "SwarmBrawl is ready. Leave this window open while you play."
     open_game "$game_url/"
     wait "$pid"
     exit $?
   fi
   sleep .2
 done
-print "Wi-Fi startup failed. Opening standalone solo practice."
+print "The game did not start. Opening practice instead."
 open_solo
 exit 1

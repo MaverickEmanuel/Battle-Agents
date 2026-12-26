@@ -2,14 +2,28 @@
 
 Start with the page that matches what you want to know.
 
+**Play**
+
 | You want to know | Read |
 |---|---|
 | How to join, fight, unlock and level up | [How to play](how-to-play.md) |
-| Every number in the game, and how to change one | [Settings](settings.md) |
-| How tokens are counted, what is sent, and how to add a coding tool | [Counting usage](tracking.md) |
-| How the code fits together | [Architecture](architecture.md) |
+| What is counted and sent, and what stops cheating | [Counting usage](tracking.md) |
+
+**Look after the game**
+
+| You want to know | Read |
+|---|---|
+| What changed, day by day | [Changes](changes.md) |
+| Where the live game runs, who may log in, and what to do when something is wrong | [Deploy](deploy.md) |
+| The numbers in the game, and how to change one | [Settings](settings.md) |
 | Why the game works the way it does | [Decisions](decisions.md) |
-| How to put the game online, and who may log in | [Deploy](deploy.md) |
+
+**Change the code**
+
+| You want to know | Read |
+|---|---|
+| How to set up, test and share a change | [CONTRIBUTING.md](../CONTRIBUTING.md) |
+| How the code fits together, and steps for common changes | [Architecture](architecture.md) |
 | How the pixel art is made | [Art style](art-style.md) |
 
-To work on the code, read [CONTRIBUTING.md](../CONTRIBUTING.md) first. [build-log.md](build-log.md) is the history of the first version and is out of date on purpose.
+[build-log.md](build-log.md) is the history of the first version and is out of date on purpose.

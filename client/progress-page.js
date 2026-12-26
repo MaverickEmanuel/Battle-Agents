@@ -44,7 +44,7 @@ const SIGNS=Object.entries({first:'wave',days:'calendar',gauntlet:'fist','5m':'c
  'warm-up':'flame','week-one':'flame','habit-loop':'flame',centurion:'star','night-owl':'moon','weekend-warrior':'calendar',polyglot:'code',
  'first-blood':'fist','first-ranked':'arena',spar:'agents',rival:'agents',boss:'agents','lan-champion':'arena',unbroken:'flame',reach:'leaderboard','first-upgrade':'progress','max-level':'star'})
 const METALS=Object.entries(BADGES.coins).map(([,coins],i)=>[coins,LEAGUES[i].id])
-function signOf({id,family}){
+export function signOf({id,family}){
  const key=family?id.slice(family.length+1):id
  return SIGNS.find(([k])=>k===key)?.[1]??SIGNS.find(([k])=>key.startsWith(k+'-'))?.[1]
 }

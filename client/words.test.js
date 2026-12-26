@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {accountDialog,badgeNews,disconnectDialog,friendDialog,giveUpDialog,inviteDialog,joinDialog,loginClosedDialog,practiceDialog} from './dialogs.js'
+import {accountDialog,badgeNews,disconnectDialog,friendDialog,giveUpDialog,inviteDialog,loginClosedDialog,newAgentsDialog,practiceDialog} from './dialogs.js'
 import {tabTitle,WORDS} from './words.js'
 import {achievements} from '../shared/achievements.js'
 import {newPlayer} from '../shared/player.js'
@@ -37,9 +37,16 @@ test('someone who isn’t on the list is told so, and can still practice',()=>{
  assert.deepEqual([title,buttons(html)],['Not open to everyone yet',['try','ok']])
  assert.match(text(html),/your GitHub account isn’t on the list\. No account was made\./)
 })
-test('an invite leads to the room, or to logging in first',()=>{
- const actions=([title,html])=>[title,buttons(html)[0]]
- assert.deepEqual([actions(joinDialog('0FFCD0','Barista')),actions(inviteDialog('0FFCD0'))],[['Join room 0FFCD0','joinroom'],['Join room 0FFCD0','login']])
+test('an invite says who waits, the rules in one line, and offers practice to someone new',()=>{
+ const show=(who,room={code:'0FFCD0',host:'Ada'})=>inviteDialog(room,{visitor:false,fresh:false,closed:false,team:'Barista',...who})
+ const [title,html]=show({visitor:true,fresh:true})
+ assert.equal(title,'Ada wants to fight you')
+ assert.match(text(html),/^Pick a move in secret\. Quick beats Shield, Shield beats Power, Power beats Quick\. Log in with GitHub first\. You come straight back here\. Log in to fight Ada Practice first \(2 minutes\) Not now$/)
+ assert.deepEqual(buttons(html),['joinroom','warmup','ok'])
+ assert.deepEqual(buttons(show({})[1]),['joinroom','ok'])
+ assert.match(text(show({visitor:true,closed:true})[1]),/For now, only invited testers can log in/)
+ assert.equal(show({},{code:'0FFCD0'})[0],'Your friend wants to fight you')
+ assert.equal(show({},{code:'0FFCD0',host:'<b>'})[0],'&#60;b&#62; wants to fight you')
 })
 test('open rooms come first, and there is one gold button',()=>{
  const team=['barista','tracer','astronomer'],[,html]=friendDialog(team,[{code:'0FFCD0',host:'<b>',title:''}])
@@ -48,12 +55,37 @@ test('open rooms come first, and there is one gold button',()=>{
  assert.match(html,/Fight &#60;b&#62;/)
 })
 test('practice starts with one press on a level, and shows coins only where they count',()=>{
- const show=(pays,chosen=false)=>practiceDialog({difficulty:'rival',foes:['probe','pilot','matcha'],chosen,pays})[1]
- assert.deepEqual(buttons(show(true)),['solo:spar','solo:rival','solo:boss'])
- assert.deepEqual(buttons(show(true,true)),['solo:spar','solo:rival','solo:boss','ladder'])
- assert.match(text(show(true)),/Spar 1 Easy\..*Rival 2 .*Boss 4 .*The coins are for a win\./)
+ const show=(pays,chosen=false)=>practiceDialog(newPlayer(),{foes:['probe','pilot','matcha'],chosen,pays})[1]
+ assert.deepEqual(buttons(show(true)),['tutorial','solo:spar','solo:rival','solo:boss'])
+ assert.deepEqual(buttons(show(true,true)),['tutorial','solo:spar','solo:rival','solo:boss','ladder'])
+ assert.match(text(show(true)),/Easy · Spar 1 .*Medium · Rival 2 .*Hard · Boss 4 .*The coins are for a win\./)
  assert.doesNotMatch(show(false),/coins/)
  assert.deepEqual([...show(true).matchAll(/<option value="(\w+)" selected/g)].map(x=>x[1]),['probe','pilot','matcha'])
+})
+test('in the Practice box, gold is the first thing a player has not done',()=>{
+ const gold=(tutored,beaten)=>{
+  const me={...newPlayer(),tutored}
+  for(const level of beaten)me.progress.cleared[level]=['Debug']
+  return [...practiceDialog(me,{foes:[],chosen:false,pays:true})[1].matchAll(/class="gold" data-do="([^"]+)"/g)].map(x=>x[1])
+ }
+ assert.deepEqual(gold(false,[]),['tutorial'])
+ assert.deepEqual(gold(true,[]),['solo:spar'])
+ assert.deepEqual(gold(true,['spar']),['solo:rival'])
+ assert.deepEqual(gold(true,['rival']),['solo:spar'])
+ assert.deepEqual(gold(true,['spar','rival','boss']),['solo:boss'])
+})
+test('a new agent says what earned it, and can join the team at once',()=>{
+ const [title,html]=newAgentsDialog(['headphones'])
+ assert.equal(title,'New agent')
+ assert.match(text(html),/You used 1M new tokens in Claude Code\. Add to my team/)
+ assert.deepEqual(buttons(html),['use:headphones','agent:headphones'])
+ assert.match(text(newAgentsDialog(['headphones','nightshift'])[1]),/You used 15M new tokens in Codex and reached Silver\. Add Headphones to my team/)
+})
+test('giving up says who wins, and what it costs only where it costs something',()=>{
+ const say=g=>text(giveUpDialog({p:[{name:'me'},{name:'Ada'}],...g})[1])
+ assert.match(say({kind:'room'}),/^Ada wins\. Keep fighting/)
+ assert.match(say({kind:'ranked',worth:{win:30,lose:8}}),/^Ada wins\. You lose 8 trophies\./)
+ assert.match(say({kind:'ranked',worth:{win:15,lose:0}}),/^Ada wins\. You lose no trophies\./)
 })
 test('disconnecting says what stops and what stays',()=>{
  assert.match(text(disconnectDialog(1)[1]),/^Your computer stops counting until you paste the new line on it\. The old key stops working at once\./)

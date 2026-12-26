@@ -79,11 +79,111 @@ test('online, a request from this computer is nobody special', async t => {
   const github = { clientId:'id', clientSecret:'secret', url:'http://github.test', apiUrl:'http://github.test' }
   const {host,client,saved} = start(t, { url:'https://play.test', github })
   for (const who of [host,client('10.0.0.7')]) {
-    assert.deepEqual(await who('state'), {online:true,signedOut:true,url:'https://play.test'})
+    assert.deepEqual(await who('state'), {online:true,signedOut:true,url:'https://play.test',closed:false})
     await who('create', {team:TEAM}, 401)
   }
   assert.equal((await host.listen('one')).status, 401)
   assert.deepEqual([saved().users,saved().host], [[],undefined])
+})
+
+// Plays the fight these two are in until someone has won.
+async function toTheEnd(...players) {
+  for (;;) for (const [i, who] of players.entries()) {
+    const {game:g} = await who('state')
+    if (g.winner != null) return
+    if (!g.mine) await who('pick', pick(g, i))
+  }
+}
+
+test('after a fight in a room, both can ask for another one, and nobody else hears of it', async t => {
+  const game = await online(t), [ada,bob,cy] = await Promise.all(['ada','bob','cy'].map(game.player)), seen = []
+  const ask = async (who, act, data) => { seen.push((await who(act, data)).game); return seen.at(-1) }
+  const {code} = await ask(ada, 'create', {team:TEAM})
+  await ask(bob, 'join', {code,team:TEAM})
+  assert.equal((await ask(ada, 'leave')) , undefined)
+  assert.equal((await ask(bob, 'state')).again, false)
+  const bobs = await bob.listen('b')
+
+  // Ada is back in the arena, so Bob waits. She can still come with the code.
+  const waiting = await ask(bob, 'rematch', {team:TEAM,tab:'b'})
+  assert.deepEqual([waiting.p.length,waiting.meant], [1,'ada'])
+  assert.equal(await ask(ada, 'state'), undefined)
+  await ask(ada, 'join', {code:waiting.code,team:TEAM})
+  await ask(bob, 'pick', pick(await ask(bob, 'state'), 1))
+  await bobs.told()
+
+  // This time Ada stays on the result, and sees that Bob wants to go again. Pressing the same button joins him.
+  const adas = await ada.listen('a')
+  await toTheEnd(ada, bob)
+  await adas.told()
+  const next = await ask(bob, 'rematch', {team:TEAM})
+  await adas.told()
+  assert.equal((await ask(ada, 'state')).again, true)
+  assert.equal(await ask(cy, 'state'), undefined)
+  const g = await ask(ada, 'rematch', {team:TEAM})
+  assert.deepEqual([g.code,g.p.map(p => p.name),g.again,g.meant], [next.code,['ada','bob'],undefined,undefined])
+  assert.equal((await ask(bob, 'state')).code, next.code)
+
+  for (const {id,tracker} of game.saved().users) for (const secret of [id,tracker]) assert(!JSON.stringify(seen).includes(secret))
+  for (const page of [adas,bobs]) await page.close()
+})
+
+test('fighting again brings two players together only if one asked for the other', async t => {
+  const game = await online(t), [ada,bob] = await Promise.all(['ada','bob'].map(game.player))
+  const {code} = (await ada('create', {team:TEAM})).game
+  await bob('join', {code,team:TEAM})
+  await ada('leave')
+  await ada('create', {team:TEAM})
+  assert.equal((await bob('state')).game.again, false, 'this room is for anyone')
+  await ada('leave')
+})
+
+test('who no longer wants to fight again, no longer asks for it', async t => {
+  const game = await online(t), [ada,bob] = await Promise.all(['ada','bob'].map(game.player))
+  await bob('join', {code:(await ada('create', {team:TEAM})).game.code,team:TEAM})
+  await toTheEnd(ada, bob)
+  await bob('rematch', {team:TEAM})
+  const page = await ada.listen('a')
+  assert.equal((await ada('state')).game.again, true)
+  await bob('leave')
+  await page.told()
+  assert.equal((await ada('state')).game.again, false)
+  await page.close()
+})
+
+test('an invite link says who waits there, before logging in, and nothing else', async t => {
+  const game = await online(t), ada = await game.player('ada'), visitor = game.browser()
+  const {code} = (await ada('create', {team:TEAM})).game, seen = []
+  const ask = async (who, code) => { seen.push(await who('invite', {code})); return seen.at(-1) }
+  assert.deepEqual(await ask(visitor, code), {host:'ada'})
+  const bob = await game.player('bob')
+  assert.deepEqual(await ask(bob, code), {host:'ada'})
+  for (const other of ['FFFFFF','',null,{},'__proto__']) assert.deepEqual(await ask(visitor, other), {host:null})
+  const {code:search} = (await bob('ranked', {team:TEAM})).game
+  assert.deepEqual(await ask(visitor, search), {host:null}, 'a search is not a room')
+  await bob('leave')
+  await bob('join', {code,team:TEAM})
+  assert.deepEqual(await ask(visitor, code), {host:null}, 'the fight has started')
+  const {users} = game.saved()
+  for (const u of users) for (const secret of [u.id,u.tracker]) assert(!JSON.stringify(seen).includes(secret))
+})
+
+test('codes of rooms can\'t be guessed by asking who waits there', async t => {
+  const game = await online(t), ada = await game.player('ada'), visitor = game.browser()
+  for (const who of [visitor,ada]) {
+    const ask = async act => (await who.visit('/api', { method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({act,code:'FFFFFF',team:TEAM}) })).status
+    let answers = 0
+    while (answers < 60 && await ask('invite') === 200) answers++
+    assert(answers >= 5 && answers <= 25, String(answers))
+    if (who === ada) assert.equal(await ask('join'), 429, 'joining counts with it')
+    assert.equal(await ask('state'), 200)
+  }
+})
+
+test('visitors hear that only invited players can log in, never who', async t => {
+  const said = await (await online(t, { players:'ada,bob' })).browser()('state')
+  assert.equal(said.closed, true)
+  assert.doesNotMatch(JSON.stringify(said), /ada|bob/)
 })
 
 test('only the game\'s own pages may ask, and its cookies stay on https', async t => {

@@ -11,7 +11,7 @@ const FAILED = '/?login=failed#arena', DAY = 864e5
 
 test('logging in makes an account once, and only a hash of the session is stored', async t => {
   const game = await online(t), ada = game.browser()
-  assert.deepEqual(await ada('state'), {online:true,signedOut:true,url:game.url})
+  assert.deepEqual(await ada('state'), {online:true,signedOut:true,url:game.url,closed:false})
   assert.equal(await ada.login('Ada-Lovelace'), '/#arena')
   const {me,online:on,local,url,openRooms} = await ada('state')
   assert.deepEqual([me.name,me.named,me.trophies,on,local,url,openRooms], ['Ada-Lovelace',false,0,true,false,game.url,[]])
@@ -92,7 +92,7 @@ test('a session ends after 90 days, or when its player logs out', async t => {
   const game = await online(t), ada = await game.player('ada'), phone = await game.player('ada'), start = Date.now()
   const page = await ada.listen('one'), elsewhere = await phone.listen('one')
   const old = ada.jar.get('session')
-  assert.deepEqual(await ada('logout'), {online:true,signedOut:true,url:game.url})
+  assert.deepEqual(await ada('logout'), {online:true,signedOut:true,url:game.url,closed:false})
   assert.equal(ada.jar.has('session'), false)
   await page.ended()
   ada.jar.set('session', old)

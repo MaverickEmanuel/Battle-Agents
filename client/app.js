@@ -6,6 +6,7 @@ import {hangBackdrop} from './art/backdrop.js'
 import {agent} from '../shared/agents.js'
 import {isTeam} from '../shared/fight.js'
 import {NAME_RULE,validName} from '../shared/player.js'
+import {MATCH} from '../shared/settings.js'
 import {createAgentsPage} from './agents-page.js'
 import {createArenaPage} from './arena-page.js'
 import {createConnectPage} from './connect-page.js'
@@ -14,7 +15,7 @@ import {createLanding} from './landing.js'
 import {createLeaderboardPage} from './leaderboard-page.js'
 import {createLeaguesPage} from './leagues-page.js'
 import {createProgressPage} from './progress-page.js'
-import {accountDialog,badgeNews,disconnectDialog,friendDialog,giveUpDialog,inviteDialog,joinDialog,loginClosedDialog,loginEndedDialog,loginFailedDialog,newAgentsDialog,practiceDialog,rulesDialog,shareDialog} from './dialogs.js'
+import {accountDialog,badgeNews,disconnectDialog,friendDialog,giveUpDialog,inviteDialog,loginClosedDialog,loginEndedDialog,loginFailedDialog,newAgentsDialog,practiceDialog,roomGoneDialog,rulesDialog,shareDialog} from './dialogs.js'
 import {copy,dialog,modal,onClose,placeOf,refocus,toast} from './overlay.js'
 import {markPage,renderHeader} from './header.js'
 import {icon} from './icons.js'
@@ -29,6 +30,7 @@ import {store} from './store.js'
 import {post,stream} from './api.js'
 import {createLive} from './live.js'
 import {createTutorial} from './tutorial.js'
+import {plural} from './ui.js'
 
 const practiceMode=typeof OFFLINE_BUILD!=='undefined'&&OFFLINE_BUILD
 const $=s=>document.querySelector(s),scene=$('#arena-view .scene'),field=$('#arena-view canvas')
@@ -47,7 +49,7 @@ const leagues=createLeaguesPage($('#leagues-view'),{ask:post}),leaderboard=creat
 // The address says which page is open, so Back, refresh and links to one agent or one tool all work.
 const pages={
  home:{root:$('#home'),render:s=>landing.render(s,loginUrl()),start:landing.start,stop:landing.stop},
- arena:{root:$('#arena-view'),render:lobby.render},
+ arena:{root:$('#arena-view'),render(s){lobby.render(s);tutorial.show($('#coach'),$('#arena-view'),fight)},start:tutorial.reveal},
  agents:{root:$('#agents-view'),render:dex.render,start(id){if(id)dex.choose(id);dex.layout()},stop:dex.stop},
  leagues:{root:$('#leagues-view'),...leagues},
  leaderboard:{root:$('#leaderboard-view'),...leaderboard},
@@ -60,7 +62,7 @@ const duelling=g=>fighting(g)&&!g.solo
 // On phones, the bar with the pages makes room for a fight.
 const markFight=()=>document.body.classList.toggle('fighting',shown==='arena'&&fighting(state?.game))
 const nameTab=()=>{document.title=tabTitle(shown,duelling(state.game)&&!state.game.mine)}
-const loginUrl=()=>'/login'+(lobby.room?'?room='+lobby.room:'')
+const loginUrl=()=>'/login'+(lobby.room?'?room='+lobby.room.code:'')
 
 // kept: the keyboard's place when a round began, as its buttons are off while it plays.
 let kept=null,shown=null
@@ -73,8 +75,7 @@ function render(){
  $('#music').textContent='♫ Music '+(music.on?'on':'off')
  music.setBattle(fighting(g))
  $('#sound').innerHTML=icon('sound')+'Sound '+(sound?'on':'off')
- lobby.render(state)
- tutorial.show($('#coach'),$('#arena-view'),fight)
+ pages.arena.render(state)
  if(shown&&shown!=='arena')pages[shown].render(state)
  refocus(place)
 }
@@ -90,7 +91,7 @@ function showNext(){
   return modal(...newAgentsDialog(agents))
  }
  const badges=news.take('badge')
- if(badges.length){play('badge');toast(badgeNews(badges),{ms:5000})}
+ if(badges.length){play('badge');toast(badgeNews(badges),{ms:5000,wait:true})}
 }
 function route(){
  const [name,id]=location.hash.slice(1).split('/'),view=Object.hasOwn(pages,name)?name:'home',same=view===shown,place=same&&placeOf(document.activeElement)
@@ -128,16 +129,16 @@ function turnSounds(g,old){
  if(!g.solo&&g.round!==old.round)play('turn')
 }
 
-let inPage=practiceMode?createPractice({everyone:true}):null
+let inPage=practiceMode?createPractice({everyone:true}):null,closed=false
 async function reply(body){
  if(!inPage){
   const v=await post(body)
   if(lost){lost=false;toast('Connected')}
   if(!v.signedOut)return {...v,mode:v.online?'online':'local',streamed:true}
-  inPage=createPractice()
+  inPage=createPractice();closed=v.closed
   body={act:'state'}
  }
- return {...inPage(body),mode:practiceMode?'practice':'visitor'}
+ return {...inPage(body),...(practiceMode?{mode:'practice'}:{mode:'visitor',closed})}
 }
 // The tutorial fight never leaves this page. It ends when it is won, lost, skipped or left for another fight.
 let hadTutorial=store.get('tutored')==='1'
@@ -168,6 +169,17 @@ async function sawTutorial(){
 }
 const live=createLive({ask,show,failed,free,stream}),{call}=live
 const REFUSED={failed:loginFailedDialog,closed:loginClosedDialog}
+const invitation=()=>lobby.room&&modal(...inviteDialog(lobby.room,{visitor:state.mode==='visitor',fresh:needsTutorial(state.me),closed,team:lobby.names()}))
+// Someone came with a link to a room. Whoever waits there may be gone, and that is better heard before logging in.
+async function invited(code,refused){
+ lobby.room={code}
+ const {host}=await post({act:'invite',code}).catch(()=>({}))
+ if(lobby.room?.code!==code)return
+ lobby.room=host===null?null:{code,host}
+ if(!refused)due.push(host===null?()=>modal(...roomGoneDialog(state.mode==='visitor')):invitation)
+ if(state&&!fighting(state.game))render()
+ showNext()
+}
 function enter(v,act){
  say=WORDS[v.mode]
  store.set('mode',v.mode)
@@ -183,8 +195,7 @@ function enter(v,act){
  if(refused)modal(...refused())
  if(v.me.named===false)due.push(()=>modal(...accountDialog(state.me,{first:true})))
  if(!fighting(v.game)&&v.game?.code!==code&&/^[0-9A-F]{6}$/.test(code)){
-  lobby.room=code
-  if(!refused)due.push(()=>lobby.room&&modal(...visitor?inviteDialog(code):joinDialog(code,lobby.names())))
+  invited(code,refused)
  }
  const to=lobby.room||asked.has('login')||duelling(v.game)?'/#arena':v.game&&!location.hash?'#arena':''
  if(to)history.replaceState(null,'',to)
@@ -225,7 +236,11 @@ async function show(v,act){
 }
 function failed(e,act){
  if(!lost)play('error')
- if(act==='join'&&e.refused&&lobby.room){lobby.room=null;render()}
+ if(act==='join'&&e.refused&&lobby.room){
+  lobby.room=null
+  dialog.querySelector('[data-do=joinroom]')?.remove()
+  render()
+ }
  if(act==='state'){
   if(lost&&!state)dispatchEvent(new Event('stuck'))
   lost=true
@@ -264,8 +279,12 @@ function redraw(){
  render()
  $(fight.picking?'#picker button:not(:disabled)':'#controls .pick:not(:disabled)')?.focus({preventScroll:true})
 }
-const openPractice=()=>modal(...practiceDialog({difficulty:lobby.difficulty,foes:lobby.foes(),chosen:!!lobby.rivals,pays:isPlayer(state.mode)}))
-const practice=()=>needsTutorial(state.me)?call('tutorial'):openPractice()
+const openPractice=()=>modal(...practiceDialog(state.me,{foes:lobby.foes(),chosen:!!lobby.rivals,pays:isPlayer(state.mode)}))
+// Whoever joins a full team pushes someone out, and the player should hear who.
+function joined(id,out){
+ const {name}=agent(id)
+ toast(out?name+' is in. '+agent(out).name+' steps out.':name+' is on your team')
+}
 // waiting: what this page shows. Someone may have joined since.
 const leave=()=>call('leave',{code:state.game.code,waiting:state.game.p.length===1})
 const actions={
@@ -290,10 +309,15 @@ const actions={
  },
  hidesteps(){lobby.hideSteps();render()},
  rules(){modal(...rulesDialog(!state.game))},
- try(){dialog.close();go('arena');if(!state.game)practice()},
- practice,
+ try(){
+  dialog.close();go('arena')
+  if(!state.game)needsTutorial(state.me)?call('tutorial'):openPractice()
+ },
+ practice:openPractice,
  tutorial(){dialog.close();go('arena');if(state.game)leave();call('tutorial')},
- solo(level){lobby.setDifficulty(level);call('solo',lobby.payload())},
+ // The invitation comes back once the tutorial is over.
+ warmup(){actions.tutorial();due.push(invitation)},
+ solo(level){call('solo',{...lobby.payload(),difficulty:level})},
  rematch(){call('rematch',lobby.payload())},
  ranked(){call('ranked',{team:lobby.team})},
  friend(){modal(...friendDialog(lobby.team,state.openRooms??[]))},
@@ -308,7 +332,7 @@ const actions={
   if(state.mode==='visitor')return actions.login()
   if(!isTeam(lobby.team))return toast('Pick three agents first')
   if(state.game)leave()
-  call('join',{code:lobby.room,team:lobby.team})
+  call('join',{code:lobby.room.code,team:lobby.team})
  },
  leave,
  giveup(){dialog.close();if(fighting(state.game))leave()},
@@ -322,8 +346,17 @@ const actions={
  agentin(i){if(fight.select(+i))redraw()},
  change(){if(fight.change())redraw()},
  keep(){if(fight.keep())redraw()},
- card(id){if(!state.game){lobby.toggle(id);render()}},
- use(id){lobby.bring(id);render();go('arena');toast(agent(id).name+' is on your team')},
+ card(id){
+  if(state.game)return
+  const out=lobby.toggle(id)
+  render()
+  if(out)joined(id,out)
+ },
+ use(id){
+  const out=lobby.bring(id)
+  dialog.close();render();go('arena')
+  joined(id,out)
+ },
  versus(id){lobby.against(id);due.push(openPractice);go('arena')},
  ladder(){lobby.ladder();openPractice()},
  // The next level's button appears in the same place, so the second press of a double-click would buy that too.
@@ -341,7 +374,7 @@ const actions={
  disconnect(){modal(...disconnectDialog(Object.keys(state.me.computers).length,state.online))},
  newkey(){call('newkey')}
 }
-const CONFIRMS=/^(solo|giveup|try|tutorial|rematch|ranked|create|connect|save|joinroom|login|quickjoin|move|agentin|upgrade)$/
+const CONFIRMS=/^(solo|giveup|try|tutorial|warmup|rematch|ranked|create|connect|save|joinroom|login|quickjoin|move|agentin|upgrade)$/
 document.addEventListener('click',e=>{
  const el=e.target.closest('button,a[href^="#"]'),[act,...rest]=(el?.dataset.do??'').split(':'),place=placeOf(el),idle=!live.sending&&!fighting(state?.game)
  if(!state||!el||occupied()&&/^(move|agentin|change|keep)$/.test(act))return
@@ -405,8 +438,8 @@ addEventListener('pageshow',e=>{if(e.persisted)live.wake()})
 setInterval(()=>{
  const g=state?.game,el=$('#clock'),left=live.left==null?null:Math.ceil(live.left/1000)
  lobby.tick()
- el.hidden=live.busy&&!el.textContent||left==null||left>20||!fighting(g)||!!g.mine
- if(!el.hidden){el.textContent=Math.max(0,left)+' seconds to pick';el.className=left<=5?'short':''}
+ el.hidden=live.busy&&!el.textContent||left==null||left>MATCH.pick||!fighting(g)||!!g.mine
+ if(!el.hidden){el.textContent=plural(Math.max(0,left),'second')+' to pick';el.className=left<=5?'short':''}
 },200)
 // "Last seen 2 minutes ago" and "again in 5 hours" go out of date while the page is open.
 const dated={arena:lobby.redate,progress:progress.render,connect:connect.render}

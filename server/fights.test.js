@@ -113,6 +113,14 @@ test('a room that is gone is a wrong code to someone who typed it, and an old li
   assert.equal(await why({}), 'This room isn’t open any more. Ask for a new link.')
 })
 
+test('a room for the same friend again is not offered to anyone else', async t => {
+  const {host,client} = start(t), [guest,other] = [client('10.0.0.7'),client('10.0.0.8')], offers = async who => (await who('state')).openRooms.length
+  await guest('join', {code:(await host('create', {team:TEAM})).game.code,team:TEAM})
+  await guest('leave')
+  await host('rematch', {team:TEAM})
+  assert.deepEqual([await offers(guest),await offers(other)], [1,0])
+})
+
 test('a room stays open for as long as its page does', async t => {
   const tick = clock(t), {host} = start(t), page = await host.listen('one'), {code} = (await host('create', {team:TEAM})).game
   tick(5 * HOUR)

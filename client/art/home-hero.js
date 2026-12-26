@@ -26,7 +26,7 @@ const LAYERS=[
 export function createHero(root,sized){
  const $=s=>root.querySelector(s),calm=matchMedia('(prefers-reduced-motion: reduce)')
  const crowd=$('.crowd'),duel=$('.duel'),air=$('.air'),sky=air.getContext('2d'),title=createTitle($('.title-art'),()=>calm.matches)
- let plan=null,water=null,shy=[],run=0,raf=0,last=0,beat=0,open=false,seen=true,late=0,next=2,loser=0
+ let plan=null,water=null,shy=[],run=0,raf=0,last=0,beat=0,open=false,seen=true,late=0,next=2,loser=0,told=0
  const look={x:0,y:0,toX:0,toY:0}
  for(const l of LAYERS){
   l.el=document.createElement('div');l.el.className='layer '+l.id;l.el.style.setProperty('--lag',l.lag)
@@ -51,12 +51,12 @@ export function createHero(root,sized){
   water=c.getContext('2d');drawWater(water,plan,9);l.el.append(c)
  }
  function layout(){
-  const w=root.clientWidth,h=root.clientHeight,dpr=window.devicePixelRatio||1
-  if(!w||!h||plan&&plan.w===w&&plan.h===h&&plan.dpr===dpr)return
+  const w=root.clientWidth,h=root.clientHeight,dpr=window.devicePixelRatio||1,words=$('.hero-text')
+  if(!w||!h||plan&&plan.w===w&&plan.h===h&&plan.dpr===dpr&&told===words.offsetHeight)return
   title.layout(w<700)
   const {size}=title,t=Math.max(1,Math.floor(Math.min((w-20)/size.w,w<700?h/190:h/250,4)*dpr))/dpr
   Object.assign($('.title-art').style,{width:size.w*t+'px',height:size.h*t+'px',marginTop:-size.room*t+'px'})
-  const text=$('.hero-text').offsetHeight,head=$('.tagline').offsetTop
+  const text=told=words.offsetHeight,head=$('.tagline').offsetTop
   plan=planValley(w,h,dpr,ROWS,text)
   // Petals and birds pass behind the title and the buttons.
   shy=[[size.w*t/2,head],[Math.min(w*.46,220),text]].map(([half,low])=>[half/plan.u,low/plan.u])
@@ -74,8 +74,9 @@ export function createHero(root,sized){
   drawAir(0)
   sized(plan.u,dpr)
  }
- // At once for the first picture. After that only when the size has settled.
- new ResizeObserver(()=>{clearTimeout(late);if(plan)late=setTimeout(layout,120);else layout()}).observe(root)
+ // At once for the first picture. After that only when the size has settled. A new line under the buttons needs room too.
+ const sizes=new ResizeObserver(()=>{clearTimeout(late);if(plan)late=setTimeout(layout,120);else layout()})
+ for(const el of [root,$('.hero-text')])sizes.observe(el)
 
  // Fireflies over the meadow, petals from the blossom tree and now and then some birds.
  function drawAir(t){

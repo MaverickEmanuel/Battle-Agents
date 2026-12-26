@@ -1,7 +1,7 @@
 {
   "name": "swarmbrawl",
   "version": "1.0.0",
-  "description": "Zero-dependency retro pixel-art battle game where using your AI coding agents (Codex, Claude Code, Antigravity) unlocks their fighters for solo & LAN Wi-Fi duels.",
+  "description": "A pixel-art battle game for people who code with AI. Your work in Claude Code, Codex and Antigravity unlocks the fighters.",
   "license": "MIT",
   "type": "module",
   "engines": {

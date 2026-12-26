@@ -1,9 +1,9 @@
 // What the page says where the ways to play differ. Every state names one of them as its `mode`:
 // practice (the offline build), local (a game on someone's own computer), and visitor and online (a public game,
 // before and after logging in).
-const START={href:'#arena',label:'Play'},LOGIN={href:'/login',label:'Log in with GitHub'}
+const START={href:'#arena',label:'Play'}
 const FULL='To play for trophies and unlock agents, start the full game with Play.command.'
-// The first two steps on the landing page. The other two are the same everywhere.
+// What a new player does first and third, on the landing page. The other steps are the same everywhere.
 const ONLINE=[
  {title:'Log in with GitHub',text:'We only see your public GitHub name. No email, no code, no repositories.'},
  {title:'Connect your coding tool',text:'Paste one line in your terminal, for the tool you use most. From then on, your work in Claude Code, Codex and Antigravity counts.'}
@@ -33,7 +33,8 @@ export const WORDS={
   board:'The best players on this game’s Wi-Fi. Only ranked fights count.'
  },
  visitor:{
-  title:'Arena',note:'',main:LOGIN,how:'How to play',join:ONLINE,second:{act:'try',label:'Try a fight first'},
+  title:'Arena',note:'',main:{act:'try',label:'Play now'},how:'How to play',join:ONLINE,second:{href:'/login',label:'Log in with GitHub'},
+  closed:'For now, only invited testers can log in.',
   strip:'<b>You are playing without an account.</b> Nothing is saved.',
   after:'With an account, a ranked win brings trophies and coins.',
   leagues:'Log in to climb this road. You can’t fall out of a league you have reached.',

@@ -1,6 +1,6 @@
 # Contributing
 
-How to set up, test and share changes. For how the code fits together, read [docs/architecture.md](docs/architecture.md). Before touching sprites, read [docs/art-style.md](docs/art-style.md).
+How to set up, test and share changes. For common changes, start with [the recipes](docs/architecture.md#recipes). The rest of [that page](docs/architecture.md) explains how the code fits together. Before touching sprites or stages, read [docs/art-style.md](docs/art-style.md).
 
 ## Set up
 
@@ -30,6 +30,28 @@ For hot reload, leave a game running and start Vite in a second terminal with th
 
 `save.db` and an older `save.json` hold pairing keys. Never commit them, paste them into an issue or share them.
 
+## Commands
+
+| Command | What it does |
+|---|---|
+| `npm start` | Runs the game on port 4321. It needs no `npm install`. |
+| `npm run online` | Runs an online game on port 4400, with a stand-in for GitHub |
+| `npm run dev` | Serves the pages with hot reload, next to a running game |
+| `npm test` | Runs every test |
+| `npm run lint` | Checks the code with ESLint |
+| `npm run build` | Builds the pages below into `dist/` |
+| `npm run docs` | Fills the tables in the docs with the numbers the game uses |
+
+The build makes pages that open without a server:
+
+| Page in `dist/` | What it is for |
+|---|---|
+| `swarmbrawl.html` | Practice without internet, with all 18 agents |
+| `attack-lab.html` | All 54 attacks from both sides, with a timeline and slow motion |
+| `art-review.html` | Every agent in the arena, side by side |
+| `team-fights.html` | The tuning lab, where you can change every number in the rules |
+| `sound-lab.html` | Every sound effect, attack sound and tune |
+
 ## Check your change
 
 CI runs these on every pull request:
@@ -40,11 +62,13 @@ npm test
 npm run build
 ```
 
-If you changed a number in `shared/`, run `npm run docs` too. It fills the tables in the README and `docs/`.
+If you changed a number in `shared/`, run `npm run docs` too.
 
-Also open the page you changed in a browser. For attacks, `dist/attack-lab.html` plays all 54 with a timeline and slow motion.
+Also open the page you changed in a browser, once wide and once as narrow as a phone. If the change makes a picture in the README out of date, replace it in the same pull request. The pictures are 1200 by 1080 pixels and show a made-up player.
 
 ## Share your change
+
+**New here?** Fork the repository, make your change on a branch of your fork, and open a pull request. One of us checks and merges it. For anything bigger than a small fix, open an issue first. The steps below are for people with write access.
 
 Work is tracked on the board under the repo's [Projects tab](https://github.com/MaverickEmanuel/Battle-Agents/projects). Each card is a GitHub issue.
 

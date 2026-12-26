@@ -22,7 +22,7 @@ export function createPractice({cpu=(g,level)=>chooseCpu(g,1,movesOf(g,0),{level
   }
   if(b.act==='solo'||b.act==='rematch'){
    const team=isTeam(b.team)?b.team:STARTERS
-   g={...newMatch([team,cpuTeam(b.cpu,me.progress.cpuWins,team)]),code:run+'-'+ ++seq,difficulty:isLevel(b.difficulty)?b.difficulty:'rival'}
+   g={...newMatch([team,cpuTeam(b.cpu,me.progress.cpuWins,team)]),code:run+'-'+ ++seq,difficulty:isLevel(b.difficulty)?b.difficulty:g?.difficulty??'rival'}
    setUp?.(g)
    lockIn(g,1,cpu(g,g.difficulty))
   }

@@ -1,0 +1,53 @@
+# Changes
+
+What changed in the game, newest day first. Add a line here when players or the owners will notice your change.
+
+## 26 December 2026
+
+- Every fight takes place in one of 13 places, picked at random.
+- A merge to `main` puts the new version online by itself, once all checks pass.
+- In a fight between two players, whoever joined second read the damage the wrong way round. Now both read it right.
+- The three moves are called Quick, Power and Shield on every agent. The agent's own name for a move stands under it.
+- After a defeat, the first line says what went wrong most often and what to pick instead. **Try again** is the gold button for everyone.
+- Agents that sat out show "takes +25%", and the round says why a hit was bigger. "Sits out" is now the only word for it.
+- Choosing who starts shows each agent's numbers. With one agent left, **Change** says that nobody is left to send in.
+- The landing page starts with **Play now**, shows the three rules right under "How to play", and says when only invited testers can log in.
+- An invite says who wants to fight you and how to play, and lets you practice first. A link to a closed room says so before you log in.
+- Friends can press **Fight again** after a fight. Giving up in a room asks first.
+- Getting started shows only the next step, and learning the rules and a ranked fight come before connecting a tool.
+- The tutorial says one thing at a time, and always points at the next button.
+- Practice starts with **Learn the rules** and shows Easy, Medium and Hard. Choosing the opponents is folded away.
+- A new agent says what earned it, and joins your team with one press. When someone has to make room, the game says who.
+- The buttons say what a fight is worth in short words, and the coins of today are easier to read.
+- On a slow phone, the landing page shows its button almost at once. "The game doesn't answer" appears only when something really failed, with a button to reload.
+- On phones, buttons are large enough for a thumb, no text is tiny, and Progress starts with what you unlock next.
+- The Leaderboard shows three free steps while nobody has won, and titles on the podium are small again.
+- The agent's panel has larger numbers. A visitor's Arena starts with Practice.
+- "Disconnect all" asks with the safe answer in gold, and logs you out everywhere else too.
+- The keyboard keeps its place on every page, and each page has its own name in the browser tab.
+- The Connect page copies the real line when you select it with the mouse, and helps when nothing arrives for a minute.
+- The guide starts with a fight in one minute, has links to its parts, and explains the 20 seconds.
+- The README is shorter and starts with how to play. The rules of a fight are now all in [How to play](how-to-play.md).
+
+## 24 December 2026
+
+- **The game is online** at [swarmbrawl.fly.dev](https://swarmbrawl.fly.dev), and its name is SwarmBrawl. You log in with GitHub. For now, only invited people can.
+- Six leagues, trophies, coins, levels, badges and leaderboards.
+- A plugin counts your new tokens in Claude Code, Codex and Antigravity. Tokens and leagues unlock agents.
+- New look for every page, a podium on the Leaderboard, and a How to play page where you can try every pair of moves.
+
+## 23 December 2026
+
+- Fights are three against three.
+- A first fight that teaches the rules.
+- Every agent has its own way to fall and to rest.
+- New music and sounds, with different ones for each element.
+
+## 22 December 2026
+
+- 18 agents replace the first eight. Each has three attacks of its own.
+- A landing page and an Agents page.
+
+## 21 December 2026
+
+- The first version.
