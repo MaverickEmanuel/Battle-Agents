@@ -1,6 +1,6 @@
 # SwarmBrawl tracker
 
-This plugin counts what you do in Claude Code, Codex and Antigravity, so your work levels up your fighters in SwarmBrawl. It runs for a moment when a session starts and after each reply. Nothing stays open.
+This plugin counts what you do in Claude Code, Codex and Antigravity, so your work unlocks fighters in SwarmBrawl. It runs for a moment when a session starts and after each reply. Nothing stays open.
 
 You need [Node 22](https://nodejs.org) or newer.
 

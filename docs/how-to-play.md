@@ -1,6 +1,6 @@
 # How to play
 
-You use your coding tools as usual. That unlocks agents. You fight with a team of three, win trophies and coins, and climb six leagues.
+You use your coding tools as usual. That unlocks agents, the 18 fighters of this game. You fight with a team of three, win trophies and coins, and climb six leagues.
 
 The game has the same guide with pictures, and a small stage where you can try every pair of moves. Press **?** at the top of any page, or open [swarmbrawl.fly.dev/#guide](https://swarmbrawl.fly.dev/#guide).
 
@@ -11,18 +11,20 @@ The game has the same guide with pictures, and a small stage where you can try e
 3. **Fight.** Bring three agents, and guess what the other side picks.
 4. **Climb.** Trophies take you up the leagues. Coins make your agents stronger.
 
-## Join
+## Join the online game
 
 1. Open the game and press **Log in with GitHub**. The game sees your public GitHub name and nothing else.
 2. Choose a player name. You can also pick a country, which puts you on that country's leaderboard.
 3. Play the practice fight. It takes a few minutes and teaches the three moves.
 4. Open **Connect** and paste the line for the coding tool you use most. The plugin it installs also counts the other two. The page says "Connected" when it first hears from your computer.
 
-While we test, only people on a list can log in. [Deploy](deploy.md#let-someone-in-or-shut-them-out) says how to add someone. Everyone else can still play practice fights without an account.
+For now, only invited people can log in. Everyone else can practice without an account: press **Try a fight first**.
+
+**On your own computer** there is no login and nothing to connect. Press **Play** and choose a name. Your coding counts while the game runs.
 
 ## Fight
 
-Each side has three agents. Both players pick a move in secret, and then both moves happen at once.
+Each side has three agents. Knock out all three to win. Both players pick a move in secret, and then both moves happen at once.
 
 | Move | What it does |
 |---|---|
@@ -43,7 +45,13 @@ If both sides attack, both attacks land, and the Power hurts more. So each move 
 
 Every move also fills the agent's context. When it is full, the agent compacts: it sits out a round, comes back empty, and takes more damage for the rest of the fight. Change agents before that happens. Resting on the bench clears context again. Your last agent never compacts.
 
-You can play with the keyboard: **Q**, **W** and **E** for the three moves, **C** to change agents, and **1**, **2** and **3** to choose one.
+Good to know:
+
+- **Changing agents is free.** It isn't a move, and the other side only finds out at the reveal.
+- **You have 20 seconds to pick** against another player. If you miss one, the game plays a random move for you. If you miss two in a row, you lose.
+- **A knocked out agent still gets its attack in** if both sides attacked. If the last two agents fall together, the one that had more health left wins.
+- **Nobody can see your pick early.** It isn't sent to the other side before the reveal.
+- **The keyboard works too:** **Q**, **W** and **E** for the three moves, **C** to change agents, and **1**, **2** and **3** to choose one.
 
 Every fight is in a random place. It looks different, but the rules are the same everywhere.
 
@@ -54,6 +62,8 @@ There are three kinds of fight:
 | **Ranked** | Someone close to your trophies, or the computer if nobody turns up | Yes | Yes | Your own |
 | **Friend** | Whoever has your room code | No | No | Everyone at level 1 |
 | **Practice** | The computer, at the difficulty you choose | No | A few | Your own |
+
+The computer plays at three strengths. **Spar** picks at random half of the time. **Rival** does so a quarter of the time, and learns your habits. **Boss** learns your habits too, and always plays its best.
 
 ## Climb the leagues
 
@@ -70,7 +80,7 @@ A ranked win gives trophies and a loss takes some away. Beating someone with mor
 | Champion | 2,500 trophies | +30 | −30 | 2,000 |
 <!-- /table -->
 
-If nobody close to you is looking for a fight, a computer opponent steps in. It is worth half as much, and only your first few fights a day against it move your trophies. The Arena page shows how many you have left.
+If nobody close to you is looking for a fight, a computer opponent steps in. It is worth half as much, and only your first <!-- number:computerADay -->10<!-- /number --> fights a day against it move your trophies. The Arena page shows how many you have left.
 
 ## Unlock agents
 
@@ -126,6 +136,33 @@ You earn coins in these ways:
 
 Losing a fight never costs coins.
 
+## All the moves
+
+This is the damage at level 1. Every agent starts with the same health. A Quick into a Shield does 25% more, and each level adds 5%.
+
+<!-- table:moves -->
+| Agent | Quick | Power | Shield, hits back for |
+| --- | --- | --- | --- |
+| Barista | Espresso Shot 16 | Boil Over 32 | Steam Screen 13 |
+| Headphones | Sharp Note 17 | Bass Drop 38 | Noise Cancelling 10 |
+| Detective | Close Inspection 20 | Burning Clue 32 | Undercover 14 |
+| Hard-hat | Wrench Toss 21 | Wrecking Ball 39 | Brick Up 16 |
+| Rocket | Booster Bump 15 | Twin Launch 42 | Retro Burn 8 |
+| Scholar | Paper Cut 18 | Heavy Reading 38 | Hardcover 17 |
+| Tracer | Breakpoint 19 | Bug Swarm 41 | High Beam 10 |
+| Gamer | Rapid Fire 17 | Block Drop 41 | Pause 8 |
+| Night-shift | Kick the Can 17 | Caffeine Rush 39 | Family Size 8 |
+| Janitor | Dust Bunny 21 | Twister 44 | Wet Floor 14 |
+| Courier | Surprise Package 14 | Special Delivery 46 | Return to Sender 5 |
+| Scientist | Bubble Trouble 19 | Chain Reaction 40 | Crystal Growth 13 |
+| Astronomer | Home Run 18 | Black Hole 31 | Moon Phase 12 |
+| Boombox | Eject 18 | Max Volume 35 | Disco Ball 10 |
+| Probe | Target Lock 20 | Orbital Strike 32 | Decoy 7 |
+| Gardener | Quick Trim 21 | Flytrap 37 | Sunflower 12 |
+| Pilot | Corkscrew 13 | Bombs Away 41 | Loop the Loop 5 |
+| Matcha | Whisk Fling 19 | Tea Time 31 | Singing Bowl 10 |
+<!-- /table -->
+
 ## Badges
 
 Badges mark goals such as using a tool seven days in a row or winning ten fights in a row. Each one pays coins once and gives you a title to wear next to your name. The **Progress** page lists them all.
@@ -140,10 +177,10 @@ The **Leaderboard** page shows the best three on a podium, everyone below them, 
 
 **Does using more tokens make me win?** No. Tokens unlock agents, and there is a daily maximum. Fights are won by what you pick.
 
-**Does the game see my prompts or my code?** No. A small plugin on your computer counts, and only the counts are sent. [Tracking](tracking.md) lists everything that leaves your computer.
+**Does the game see my prompts or my code?** No. A small plugin on your computer counts, and only the counts are sent. [Counting usage](tracking.md) lists everything that leaves your computer.
 
 **What do I lose when I lose?** Some trophies. Never coins, never agents, and never a league you have reached.
 
-**Nobody is online. Can I still climb?** Yes. The computer steps in after a few seconds. The first few of those fights each day move your trophies.
+**Nobody is online. Can I still climb?** Yes. The computer steps in after a few seconds. The first <!-- number:computerADay -->10<!-- /number --> of those fights each day move your trophies.
 
 **What do Debug, Ship and the other labels mean?** They are elements. An element sets how an agent looks and sounds, and some badges ask for all six. It doesn't change the damage.

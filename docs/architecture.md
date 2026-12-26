@@ -177,21 +177,23 @@ Before the database, players were kept in `save.json`. On the first start the st
 
 ## Recipes
 
+**Change a word on a page.** Search `client/` for a few words without an apostrophe, because the pages use ’ and not '. Text that differs between the ways to play is in the table in `client/words.js`, and `client/words.test.js` checks what every way needs. Dialogs are in `client/dialogs.js`, and the tutorial is in `client/tutorial-script.js`.
+
 **Change a stat or move name.** Edit the row in `shared/agents.js`, then run `npm run docs`, which fills the tables in the README and `docs/`. Check with `node tools/simulate-team-fights.js` that one change doesn't make an agent dominate.
 
 **Change a rule.** Its number is probably in `RULES` in `shared/fight.js`. Try it in the tuning lab first. Anything that depends on which agent is fighting belongs in `resolve()`.
 
 **Change what a fight, a level or a league is worth.** Every number is in `shared/settings.js`, and [Settings](settings.md) explains them. Run `node tools/simulate-climb.js` before and after: it shows on which day a weak, an average and a strong player reach each league and agent. `node tools/simulate-team-fights.js --levels=2,1` shows how much one level helps.
 
-**Add an achievement.** Add it in `shared/achievements.js` with an id, a goal, its coins and a function that reads the player. It then appears on the Progress page. If it needs a new count, add it to `newProgress()`, to `cleanUser()` in `server/save.js`, which drops fields it doesn't know, and to the players already in the database. Update the totals in `shared/achievements.test.js`. Never rename an id: saves refer to it.
+**Add a badge.** Copy a line in `shared/achievements.js`: `add(id, group, name, rule, effort, goal, count)`. The group is `family`, `tokens`, `habits` or `battles`. The effort (`easy`, `fair`, `hard`, `long` or `epic`) sets the coins. Choose its drawing in `SIGNS` in `client/progress-page.js`. Update the totals in `shared/achievements.test.js`, then look at the Progress page. If the badge needs a new count, add it to `newProgress()` in `shared/player.js`, and give existing players a starting value in `toUser()` in `server/store.js`. Never rename an id, because saves refer to it.
+
+**Add a coding tool.** Follow [Counting usage](tracking.md#add-a-coding-tool).
 
 **Change a sound.** Edit its `draw` in `client/audio/effects.js` (or `element-audio.js` for an element's attacks), or the melody in `client/audio/music.js`, then listen with `npm run build:sound`. `loud` sets how loud it is next to the others. Mark something `tune` if it should wait for the tune before it and turn the music down.
 
 **Change an attack's art or timing.** Work in `tools/art/`, following [art-style.md](art-style.md). `client/fx/attacks.js` must keep drawing exactly what the review pages show.
 
 **Add a server action.** Anything about rooms and fights is a function in `acts` in `server/fights.js`. The rest goes in `play()` in `server/app.js`. If it changes what another player sees, call `tell()`, or their page won't know. Validate everything the browser sends, and cover it in `server/app.test.js`. If solo play needs it, add it to `client/practice.js` too.
-
-**Change text that depends on the way to play.** Edit the table in `client/words.js`. `client/words.test.js` checks what every way needs.
 
 **Add a stage to fight in.** Draw it in a new file in `client/art/stages/`, following [art-style.md](art-style.md#stages). It exports `still(pen)`, which draws everything that doesn't move, and `live(pen, t)`, which draws the rest at `t` milliseconds. `live` may use nothing but `t`, so keep no state between frames. Then add the stage to `STAGES` in `index.js`. The page loads a stage only when a fight needs it. A new stage changes which one an unfinished fight gets, which does no harm.
 

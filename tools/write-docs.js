@@ -1,4 +1,5 @@
-// Fills the tables in the README and docs/ with the numbers the game uses. A table sits between <!-- table:name --> and <!-- /table -->.
+// Fills the tables in the README and docs/ with the numbers the game uses. A table sits between <!-- table:name --> and <!-- /table -->,
+// and a number inside a sentence between <!-- number:name --> and <!-- /number -->.
 import fs from 'node:fs'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
@@ -75,9 +76,13 @@ export const tables={
  moves:()=>table(['Agent',...MOVES.map((m,i)=>m+(i===SHIELD?', hits back for':''))],agents.map(({id,name,moves})=>
   [name,...moves.map((m,i)=>m.name+' '+damageOf(id,i))]))
 }
+const numbers={computerADay:MATCH.computerADay}
 export const fill=text=>text.replace(/<!-- table:(\w+) -->[\s\S]*?<!-- \/table -->/g,(_,name)=>{
  if(!Object.hasOwn(tables,name))throw Error('No table called '+name)
  return `<!-- table:${name} -->\n${tables[name]()}\n<!-- /table -->`
+}).replace(/<!-- number:(\w+) -->.*?<!-- \/number -->/g,(_,name)=>{
+ if(!Object.hasOwn(numbers,name))throw Error('No number called '+name)
+ return `<!-- number:${name} -->${n(numbers[name])}<!-- /number -->`
 })
 const root=path.join(import.meta.dirname,'..')
 export const pages=()=>['README.md',...fs.readdirSync(path.join(root,'docs')).filter(f=>f.endsWith('.md')).map(f=>'docs/'+f)].map(f=>path.join(root,f))

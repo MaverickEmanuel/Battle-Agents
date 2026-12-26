@@ -22,4 +22,4 @@ body:
       placeholder: Safari 26, macOS 15, Node 22
   - type: markdown
     attributes:
-      value: "Please don't attach `save.json` or a pairing command. They contain private keys."
+      value: "Please don't attach `save.db`, `save.json` or a line from the Connect page. They contain private keys."

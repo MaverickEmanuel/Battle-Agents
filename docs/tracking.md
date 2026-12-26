@@ -37,7 +37,7 @@ One report looks like this:
 {"tool": "claude", "day": "2026-12-24", "night": false, "prompts": 3, "tokens": 48210, "log": "9f2c4e1ab03d77c5"}
 ```
 
-`log` is a scrambled form of the conversation's id. Your prompts, the replies and the names of your files never leave your computer.
+`log` is a scrambled form of the conversation's id. `night` says whether it was between midnight and 4 am, for a badge. Your prompts, the replies and the names of your files never leave your computer.
 
 Each request also carries your key, a random id for the computer and its operating system.
 
@@ -78,8 +78,9 @@ What the plugin remembers is in `~/.swarmbrawl`. If you delete that folder, ask 
 1. Write `plugin/lib/harnesses/<tool>.js` with three exports: `id`, `logs(env)` and `read(row, memo, log)`. `plugin/lib/harnesses/index.js` explains each one. Add the tool to the list there.
 2. Add tests that copy the structure of a real log, with made-up text.
 3. Name the tool in `shared/harnesses.js`. Its work now counts for coins, streaks and badges.
-4. Add its install command to the game's Connect page and to `plugin/README.md`.
-5. To give it agents of its own, add a family in `shared/agents.js` and draw them. [Art style](art-style.md) explains how.
+4. Decide how it starts. If the tool can run plugins, give `plugin/` the files it needs, like `hooks/claude.json` and `.claude-plugin/`. If it can't, its work still counts whenever one of the other tools runs the plugin.
+5. Add its steps to `SETUP` in `client/connect-page.js`, its line to `plugin/README.md`, and the tool to the list in `server/reports.test.js`. Then search for `Antigravity` to find the texts that name every tool.
+6. To give it agents of its own, add a family in `shared/agents.js` and draw them. [Art style](art-style.md) explains how.
 
 ## In a local game
 

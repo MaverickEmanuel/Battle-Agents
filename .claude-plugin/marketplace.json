@@ -1,6 +1,6 @@
 {
   "name": "swarmbrawl",
-  "description": "SwarmBrawl, the game where using your coding agents levels up your fighters",
+  "description": "SwarmBrawl, the game where your work in coding tools unlocks fighters",
   "owner": { "name": "MaverickEmanuel", "url": "https://github.com/MaverickEmanuel" },
   "plugins": [
     {

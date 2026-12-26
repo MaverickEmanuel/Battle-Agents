@@ -1,10 +1,79 @@
-# Put the online game on Fly.io
+# Run the online game
 
-These steps take the game from this repo to a public address. You need a [Fly.io](https://fly.io) organization with a card on it, and a GitHub account that can register an OAuth app.
+How to look after the live game, and how to put one online yourself.
+
+## The live game
+
+| | |
+|---|---|
+| Address | [swarmbrawl.fly.dev](https://swarmbrawl.fly.dev) |
+| Runs on | One machine in Robert's Fly account. The GitHub login app is Robert's too. |
+| Costs | A few dollars a month at most. The machine sleeps when nobody plays or codes. |
+| Who can log in | Only the GitHub names in `PLAYERS`. Everyone else can practice. |
+| New versions | Every merge to `main`, once the checks pass |
+| What changed | [Changes](changes.md) |
+| Something is wrong | Run `fly status`, then `fly logs` |
+| The key for deploys ends | 26 December 2027. [Make a new one](#give-github-the-key-to-deploy) before that day. |
+| Still to do | [Card #30](https://github.com/MaverickEmanuel/Battle-Agents/issues/30) |
 
 The game keeps all its data in one SQLite file on one disk. Run exactly one machine. A second machine would get its own disk, and players would see two different games.
 
-## Set it up the first time
+## Deploy a new version
+
+Merge to `main`. GitHub runs the checks, and when they pass it deploys. Changes to only the docs or the README pictures don't deploy. The game is away for a few seconds. Open pages reconnect, and unfinished fights continue where they were.
+
+The **Actions** tab on GitHub shows each deploy. If one fails, the job's log says why, and **Re-run failed jobs** tries again.
+
+To deploy by hand, run `fly deploy --ha=false` from an up-to-date `main`.
+
+## Let someone in, or shut them out
+
+```bash
+fly secrets set PLAYERS=<name>,<name>
+```
+
+Write every name, not only the new one. This replaces the whole list and restarts the game. Fly doesn't show the list again, so keep a copy where you both can find it. Whoever is no longer on it is logged out. Their account stays, and works again once they are back on the list.
+
+`*` lets everyone in. Before you do that, slow down players who trade wins: two friends can give each other trophies by leaving at once, and `sameFoeADay` in `shared/settings.js` only limits how often.
+
+## Before you invite players
+
+First finish the list in [card #30](https://github.com/MaverickEmanuel/Battle-Agents/issues/30). It has what is still missing for a public game, such as a way to delete an account.
+
+`fly.toml` is set up for testing at the lowest cost. The machine sleeps when no page is open and nobody is coding, and the first visit after that takes a few seconds. Each reply in a connected coding tool wakes it for a few minutes. Set `auto_stop_machines = "off"` and `min_machines_running = 1`, then deploy.
+
+The disk starts at 1 GB. It can grow with `fly volumes extend <volume id> --size <GB>`, but it can never shrink.
+
+## Go back to an earlier day
+
+Fly copies the disk every day and keeps each copy for 14 days. A restore loses everything after the copy.
+
+1. Find the disk, then the copy to go back to.
+
+   ```bash
+   fly volumes list
+   fly volumes snapshots list <volume id>
+   ```
+
+2. Remove the machine. The disk stays, so you can still return to it.
+
+   ```bash
+   fly scale count 0
+   ```
+
+3. Start a new machine on a new disk made from the copy.
+
+   ```bash
+   fly scale count 1 --with-new-volumes --from-snapshot <snapshot id>
+   ```
+
+4. Check the game. When all is well, delete the old disk with `fly volumes destroy <volume id>`. This cannot be undone.
+
+Practice this once before you invite players.
+
+## Put your own game online
+
+These steps take the game from this repository to a public address. You need a [Fly.io](https://fly.io) organization with a card on it, and a GitHub account that can register an OAuth app. The live game has already been through them.
 
 1. Install the Fly command line tool and log in.
 
@@ -52,31 +121,7 @@ The game keeps all its data in one SQLite file on one disk. Run exactly one mach
 
    Open the address, log in with GitHub, and finish a fight from two different networks.
 
-## Before you invite players
-
-`fly.toml` is set up for testing at the lowest cost. The machine sleeps when no page is open and nobody is coding, and the first visit after that takes a few seconds. Each reply in a connected coding tool wakes it for a few minutes. Set `auto_stop_machines = "off"` and `min_machines_running = 1`, then deploy.
-
-The disk starts at 1 GB. It can grow with `fly volumes extend <volume id> --size <GB>`, but it can never shrink.
-
-## Let someone in, or shut them out
-
-```bash
-fly secrets set PLAYERS=<name>,<name>
-```
-
-This replaces the whole list and restarts the game. Whoever is no longer on it is logged out. Their account stays, and works again once they are back on the list.
-
-`*` lets everyone in. Before you do that, slow down players who trade wins: two friends can give each other trophies by leaving at once, and `sameFoeADay` in `shared/settings.js` only limits how often.
-
-## Deploy a new version
-
-Merge to `main`. GitHub runs the checks, and when they pass it deploys. Changes to only the docs or the README pictures don't deploy. The game is away for a few seconds. Open pages reconnect, and unfinished fights continue where they were.
-
-The **Actions** tab on GitHub shows each deploy. If one fails, the job's log says why, and **Re-run failed jobs** tries again.
-
-To deploy by hand, run `fly deploy --ha=false` from an up-to-date `main`.
-
-### Give GitHub the key to deploy
+## Give GitHub the key to deploy
 
 GitHub needs a key from Fly, saved in the repository as the secret `FLY_API_TOKEN`. Someone with access to both the Fly app and the repository runs this once. The key goes straight from Fly to GitHub and is never shown.
 
@@ -93,33 +138,6 @@ The key can only manage this one app. It stops working after a year (8760 hours)
 3. Change both URLs in the GitHub OAuth app. Until you do, nobody can log in.
 
 Links to the old address keep working. The game sends them to the new one.
-
-## Go back to an earlier day
-
-Fly copies the disk every day and keeps each copy for 14 days. A restore loses everything after the copy.
-
-1. Find the disk, then the copy to go back to.
-
-   ```bash
-   fly volumes list
-   fly volumes snapshots list <volume id>
-   ```
-
-2. Remove the machine. The disk stays, so you can still return to it.
-
-   ```bash
-   fly scale count 0
-   ```
-
-3. Start a new machine on a new disk made from the copy.
-
-   ```bash
-   fly scale count 1 --with-new-volumes --from-snapshot <snapshot id>
-   ```
-
-4. Check the game. When all is well, delete the old disk with `fly volumes destroy <volume id>`. This cannot be undone.
-
-Practice this once before you invite players.
 
 ## Run the online game on your own computer
 

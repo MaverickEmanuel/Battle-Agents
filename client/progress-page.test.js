@@ -2,12 +2,16 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {achievements} from '../shared/achievements.js'
 import {newPlayer} from '../shared/player.js'
-import {firstBadges,lastDays,nextUp,progressOf} from './progress-page.js'
+import {medal} from './icons.js'
+import {firstBadges,lastDays,nextUp,progressOf,signOf} from './progress-page.js'
 
 const M=1e6
 const player=(tokens,more={})=>{const me={...newPlayer(),...more};me.progress.tools.claude.tokens=tokens;return me}
 const up=me=>{const {agents,badges}=nextUp(me);return [agents,badges.map(a=>a.name)]}
 
+test('every badge has a drawing',()=>{
+ for(const a of achievements)assert.match(medal(signOf(a),'gold'),/^<svg/,a.id)
+})
 test('the last 30 days end today, and days without work are zero',()=>{
  const now=new Date(2026,11,24,15).getTime(),days=lastDays({'2026-12-23':5,'2026-11-25':7,'2026-11-24':9},now)
  assert.equal(days.length,30)

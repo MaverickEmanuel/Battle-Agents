@@ -1,12 +1,12 @@
 # Settings
 
-Every number in the game, where it lives, and how to change it.
+The numbers you are most likely to change, where they live, and how to change one. The rest are in `shared/settings.js`, each with a comment.
 
 ## Change a number
 
 1. Edit the number in the file named above its table.
 2. Run `npm run docs` to rewrite the tables on this page and in [How to play](how-to-play.md).
-3. Run `npm run lint`, `npm test` and `npm run build`. A test fails if you forgot step 2.
+3. Run `npm run lint`, `npm test` and `npm run build`. Some tests contain today's numbers on purpose. If one fails only because of your change, put the new number in that test. If the test about the tables fails, you forgot step 2.
 4. If you changed leagues, levels, coins or unlocks, run `node tools/simulate-climb.js`. It plays a weak, an average and a strong player for months and prints when each one reaches each league.
 5. Deploy. Nothing in the database changes. Players keep what they already have, and the new numbers apply from their next fight or report.
 
