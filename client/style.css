@@ -248,20 +248,14 @@ canvas,#stage{position:absolute;inset:0;width:100%;height:100%;image-rendering:p
 .on-a-run{text-align:center}
 .on-a-run b{font:18px bits;color:var(--rust)}
 /* Getting started */
-.start{background:var(--white);margin-bottom:18px;padding:14px 18px 18px}
-.start h2{margin:0;font-size:18px}
-.start .plain{margin-left:auto}
-.start ol{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px}
-.start li{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-content:start;padding:10px 12px;border:3px solid var(--line);color:var(--quiet)}
-.start li small{display:block;font-weight:normal;font-size:13px;line-height:1.4;margin-top:3px}
-.start li.next{border-color:var(--ink);background:#fff6cf;color:var(--ink)}
-.start li.done{background:#eefbe8;border-color:#b9dcbf}
-.start li.done b{text-decoration:line-through;text-decoration-thickness:2px}
-.n{display:grid;place-items:center;width:26px;height:26px;background:#e4e1ce;font:14px bits}
-.next .n{background:var(--ink);color:var(--gold)}
-.done .n{background:var(--good);color:#fff}
-.n svg{width:16px}
-.start button.gold{grid-column:1/-1;font:15px bits;padding:10px;margin-top:8px}
+.start{display:flex;align-items:center;gap:8px 22px;background:#fff6cf;margin-bottom:18px;padding:10px 18px}
+.start div{display:grid;justify-items:start;gap:5px}
+.start h2{margin:0;font-size:16px}
+.start .pill{font-size:12px;padding:3px 7px}
+.start p{flex:1;margin:0;padding-left:22px;border-left:3px solid #e2d9a8;line-height:1.35}
+.start b{font:18px bits}
+.start small{display:block;font-weight:normal;font-size:14px;margin-top:4px}
+.start .gold{font:16px bits;padding:12px 26px 15px}
 /* The buttons under the scene */
 #controls{background:var(--ink);padding:18px;gap:14px;color:#fff;min-height:94px;flex-wrap:wrap}
 #controls button{color:var(--ink);font:16px bits;flex:1;min-height:54px;border-color:var(--deep);box-shadow:inset 0 -5px #20263f33,0 3px var(--deep)}
@@ -950,7 +944,6 @@ kbd,.kbd{font:bold 11px monospace;border:1px solid #20263f88;padding:0 4px}
 @media(max-width:1000px){
  .road{grid-template-columns:repeat(3,minmax(0,1fr));gap:34px 14px}
  .road li:nth-child(3):after{display:none}
- .start ol{grid-auto-flow:row;grid-template-columns:1fr 1fr;grid-auto-columns:auto}
  .strip{flex-wrap:wrap}
  .arena-opts .hint{display:none}
 }
@@ -1039,12 +1032,13 @@ kbd,.kbd{font:bold 11px monospace;border:1px solid #20263f88;padding:0 4px}
  .day-coins{order:2}
  .place{flex:1}
  .day-coins small{max-width:22ch}
- .start{padding:12px}
+ .start{flex-wrap:wrap;padding:12px}
+ .start div{display:flex;align-items:center;gap:10px;order:-2}
  .start h2{font-size:14px}
- .start .row{gap:8px}
- .start ol{grid-template-columns:minmax(0,1fr);gap:8px}
- .start li:not(.next){padding:7px 10px;align-items:center}
- .start li:not(.next) small{display:none}
+ .start p{flex-basis:100%;padding:0;border:0}
+ .start b{font-size:16px}
+ .start .gold{flex:1 0 100%}
+ .start .plain{margin-left:auto;order:-1;padding:2px}
  #controls{gap:10px;padding:12px 10px;min-height:80px}
  #controls button{font-size:13px;padding:10px 6px;gap:6px;line-height:1.3}
  #controls .fight-button .line{font-size:15px}

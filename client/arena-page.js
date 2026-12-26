@@ -48,10 +48,9 @@ export function createArenaPage(root,{arena,vfx,fight,goTo}){
   return []
  }
  function stepsCard(list){
-  const next=nextStep(list),done=list.filter(s=>s.done).length
-  return '<div class="row"><h2>Getting started</h2><span class="pill">'+done+' of '+list.length+' done</span><button class="plain" data-do="hidesteps">Hide</button></div><ol>'
-   +list.map((s,i)=>'<li class="'+(s.done?'done':s===next?'next':'')+'"'+(s===next?' aria-current="step"':'')+'><span class="n">'+(s.done?icon('tick')+'<span class="sr">Done</span>':i+1)+'</span><div><b>'+s.title+'</b><small>'+(s===next&&s.act===MAIN?s.text+' The button is below.':s.text)+'</small></div>'
-    +(s===next&&s.act!==MAIN?'<button class="gold" data-do="'+s.act+'">'+s.label+'</button>':'')+'</li>').join('')+'</ol>'
+  const {title,text,act,label}=nextStep(list),below=act===MAIN
+  return '<div><h2>Getting started</h2><span class="pill">'+list.filter(s=>s.done).length+' of '+list.length+' done</span></div><p><b>'+title+'</b><small>'+text+(below?' The button is below.':'')+'</small></p>'
+   +(below?'':'<button class="gold" data-do="'+act+'">'+label+'</button>')+'<button class="plain" data-do="hidesteps">Hide</button>'
  }
  const big=(act,label,lines,{gold=false,off=''}={})=>'<button class="fight-button'+(gold?' gold':'')+'" data-do="'+act+'"'+(off?' disabled':'')+'><span class="line">'+icon(act)+(off||label)+'</span>'+lines.map(l=>'<small>'+l+'</small>').join('')+'</button>'
  function lobbyButtons(gold){
