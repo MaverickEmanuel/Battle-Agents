@@ -103,7 +103,7 @@ export function createAgentsPage(root,{team,sounds}){
   const {mode,game}=state,x=agent(current),own=mine(),n=level(),player=isPlayer(mode)
   const action=agentAction(state,current,team()),{act,label,cost,why}=action,fighting=!!game&&game.winner==null
   const from=before?.id===current&&before.level<n?before.level:0
-  write($('.dex-info'),'<div class="dex-name"><h2>'+x.name+'</h2>'+tag(x.id)+'<span class="lock">'+x.type+'</span><span class="lock '+(own?'open':'shut')+'">'+(own?'Unlocked':'Locked')+'</span></div>'
+  write($('.dex-info'),'<div class="dex-name"><h2>'+x.name+'</h2>'+tag(x.id)+'<span class="lock '+(own?'open':'shut')+'">'+(own?'Unlocked':'Locked')+'</span><small>'+x.type+' · only changes looks and sounds</small></div>'
    +'<div class="level"><b>'+(own?'Level '+n+' of '+LEVELS.max:n>1?'Joins you at level '+n:'Starts at level 1')+'</b>'+pips(n)+'</div>'
    +statRows(own&&player,from)
    +(!own?goals():player?price(upgradeCost(n)):mode==='visitor'?stronger():'')
@@ -125,7 +125,7 @@ export function createAgentsPage(root,{team,sounds}){
   if(!state)return
   const {me}=state,list=sorted(me,filters.sort).map(agent).filter(x=>(!filters.family||x.family===filters.family)&&(!filters.type||x.type===filters.type)&&(!filters.owned||hasAgent(me,x.id)===(filters.owned==='yes')))
   $('.dex-count').textContent=agents.filter(x=>hasAgent(me,x.id)).length+' of '+agents.length+' unlocked'
-  write($('#dex-grid'),list.map(x=>agentCard(me,x.id,{act:'agent',cls:x.id===current?'selected':'',attrs:x.id===current?'aria-current="true"':'',extra:isPlayer(state.mode)?priceLine(me,x.id):movesLine(x.id,levelOf(me,x.id))})).join('')||'<p class="none">No agents match these filters.</p>')
+  write($('#dex-grid'),list.map(x=>agentCard(me,x.id,{act:'agent',about:x.type,cls:x.id===current?'selected':'',attrs:x.id===current?'aria-current="true"':'',extra:isPlayer(state.mode)?priceLine(me,x.id):movesLine(x.id,levelOf(me,x.id))})).join('')||'<p class="none">No agents match these filters.</p>')
  }
  function choose(id){
   if(!isAgent(id)||id===current)return

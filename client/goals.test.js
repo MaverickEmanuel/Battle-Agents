@@ -13,9 +13,9 @@ const said=(me,id)=>goalRows(me,id).map(r=>[r.label,r.text,r.short,r.done])
 
 test('what an agent needs, in words',()=>{
  const me=player({trophies:412,claude:{tokens:18.9*M}})
- assert.deepEqual(said(me,'hardhat'),[['New tokens in Claude Code','18.9M of 45M','18.9M / 45M',false],['Reach Gold','412 of 700 trophies','412 / 700',false]])
- assert.deepEqual(said(me,'detective'),[['New tokens in Claude Code','15M','15M / 15M',true],['Reach Silver','300 trophies','300 / 300',true]])
- assert.deepEqual(said(me,'gamer'),[['New tokens in Codex','0 of 1M','0 / 1M',false]],'Bronze is where everyone starts, so it is no need')
+ assert.deepEqual(said(me,'hardhat'),[['New tokens in Claude Code','18.9M of 45M','18.9M of 45M tokens',false],['Reach Gold','412 of 700 trophies','412 of 700 trophies',false]])
+ assert.deepEqual(said(me,'detective'),[['New tokens in Claude Code','15M','15M of 15M tokens',true],['Reach Silver','300 trophies','300 of 300 trophies',true]])
+ assert.deepEqual(said(me,'gamer'),[['New tokens in Codex','0 of 1M','0 of 1M tokens',false]],'Bronze is where everyone starts, so it is no need')
 })
 test('the need that is further behind decides how close an agent is',()=>{
  assert.equal(closeness(player({trophies:350,claude:{tokens:45*M}}),'hardhat'),.5)

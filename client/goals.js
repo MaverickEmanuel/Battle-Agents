@@ -18,8 +18,8 @@ export function goalRows(me,id){
  const row=(key,label,short,x,unit,after='')=>({key,label,done:x.done,part:partOf(x),
   text:(x.done?amount(x.goal,unit):amount(x.have,unit)+' of '+amount(x.goal,unit))+after,short})
  return [
-  row('tokens','New tokens in '+HARNESSES[harness].name,amount(Math.min(tokens.have,tokens.goal))+' / '+amount(tokens.goal),tokens,'tokens'),
-  ...(from?[row('trophies','Reach '+leagueAt(league).name,count(Math.min(trophies.have,from))+' / '+count(from),trophies,'trophies',' trophies')]:[])
+  row('tokens','New tokens in '+HARNESSES[harness].name,amount(Math.min(tokens.have,tokens.goal))+' of '+amount(tokens.goal)+' tokens',tokens,'tokens'),
+  ...(from?[row('trophies','Reach '+leagueAt(league).name,count(Math.min(trophies.have,from))+' of '+count(from)+' trophies',trophies,'trophies',' trophies')]:[])
  ]
 }
 export const closeness=(me,id)=>Math.min(...goalRows(me,id).map(r=>r.part))
