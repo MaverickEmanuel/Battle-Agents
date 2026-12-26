@@ -240,6 +240,8 @@ canvas,#stage{position:absolute;inset:0;width:100%;height:100%;image-rendering:p
 /* Arena: where the player stands */
 .strip{display:flex;align-items:center;gap:14px 28px;background:var(--white);padding:10px 18px;margin:0 0 20px}
 #arena-view{padding-top:24px}
+/* A fight adds its teams above the buttons. The browser would scroll down to hold the buttons still, and hide the picks. */
+.fighting #arena-view{overflow-anchor:none}
 .strip p{margin:0;font-weight:normal}
 .strip>:not(p) b{display:block}
 .strip small{display:block;font-weight:normal;font-size:13px;color:var(--quiet)}
