@@ -1,4 +1,4 @@
-// The Leagues page: the road from Bronze to Champion, each with its own arena, and the player's last fights.
+// The Leagues page: the road from Bronze to Champion, each with its own valley, and the player's last fights.
 import {agent} from '../shared/agents.js'
 import {TROPHIES} from '../shared/settings.js'
 import {drawArena} from './art/arenas.js'

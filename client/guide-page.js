@@ -80,7 +80,7 @@ const HTML='<div class="row title"><h1>How to play</h1></div>'
  +section('kinds','Three kinds of fight','<div class="kinds">'+KINDS.map(([act,name,text,pays])=>'<div class="box"><h3>'+icon(act)+name+'</h3><p>'+text+'</p><small>'+pays+'</small></div>').join('')+'</div>')
  +section('leagues','Climb the leagues',
   '<ol class="small-road">'+LEAGUES.map(l=>'<li>'+shield(l.id)+'<b>'+l.name+'</b><small>'+(l.from?count(l.from):'Start')+'</small></li>').join('')+'</ol><p class="go"><a class="button" href="#leagues">See what each league brings</a><a class="button" href="#leaderboard">See the leaderboard</a></p>',
-  'Beating someone with as many trophies as you brings about '+FIRST.win+'. Beating someone stronger brings more. Each league has its own arena, and once you are in, you stay in.')
+  'Beating someone with as many trophies as you brings about '+FIRST.win+'. Beating someone stronger brings more. Each league has its own valley, and once you are in, you stay in.')
  +section('unlock','Unlock '+(agents.length-STARTERS.length)+' more agents',
   '<div class="log-box"><table class="unlocks"><thead><tr><th>Agents</th><th>New tokens in their own tool</th><th>League</th></tr></thead><tbody>'
   +UNLOCKS.map((u,i)=>'<tr><td>'+Object.keys(FAMILIES).map(f=>{const {id,name}=agents.filter(a=>a.family===f&&!STARTERS.includes(a.id))[i];return '<a href="#agents/'+id+'" title="'+name+'" aria-label="'+name+'">'+mini(id)+'</a>'}).join('')+'</td><td><b>'+amount(u.tokens)+'</b></td><td><span class="cup">'+shield(u.league)+leagueAt(u.league).name+'</span></td></tr>').join('')+'</tbody></table></div>',

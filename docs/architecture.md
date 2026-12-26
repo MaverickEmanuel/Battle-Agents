@@ -121,7 +121,8 @@ A fight has a `kind`. `server/fights.js` runs all three, and `settle()` in `shar
 | `client/dialogs.js` | What is in the dialogs |
 | `client/cards.js`, `road.js`, `stats.js`, `icons.js`, `ui.js` | Pieces that several pages share |
 | `client/store.js` | What this browser remembers, such as the team and the volume |
-| `client/art/arenas.js` | The six arenas: the valley of `field.js` in the colours of each league |
+| `client/art/arenas.js` | The six valleys around your team: `field.js` in the colours of each league |
+| `client/art/stage.js`, `client/art/stages/` | Where a fight takes place. `stageOf()` picks one from the fight's code, `stage.js` shows it, and each stage has its own file |
 | `client/art/backdrop.js` | The honeycomb behind every page |
 | `client/art/home-*.js` | The landing page's scene. `home-hero.js` runs the banner: the valley (`home-valley.js`), the title (`home-title.js`), the crowd and a fight that never ends. `home-earth.js` draws the ground below it around the page's boxes, with the rock, caves and treasure of `home-rock.js`. `home-paint.js` has the pixel tools they share |
 | `client/art/demo.js` | Sets up single moves outside a duel, for the landing page, the Agents page and the Attack Lab |
@@ -191,5 +192,7 @@ Before the database, players were kept in `save.json`. On the first start the st
 **Add a server action.** Anything about rooms and fights is a function in `acts` in `server/fights.js`. The rest goes in `play()` in `server/app.js`. If it changes what another player sees, call `tell()`, or their page won't know. Validate everything the browser sends, and cover it in `server/app.test.js`. If solo play needs it, add it to `client/practice.js` too.
 
 **Change text that depends on the way to play.** Edit the table in `client/words.js`. `client/words.test.js` checks what every way needs.
+
+**Add a stage to fight in.** Draw it in a new file in `client/art/stages/`, following [art-style.md](art-style.md#stages). It exports `still(pen)`, which draws everything that doesn't move, and `live(pen, t)`, which draws the rest at `t` milliseconds. `live` may use nothing but `t`, so keep no state between frames. Then add the stage to `STAGES` in `index.js`. The page loads a stage only when a fight needs it. A new stage changes which one an unfinished fight gets, which does no harm.
 
 **Add a browser file.** Put it in `client/` or `shared/`. The server and builds pick it up through imports.
