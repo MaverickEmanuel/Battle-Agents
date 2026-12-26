@@ -36,3 +36,9 @@ test('the line under the steps says what has arrived and what is left to do',()=
  assert.deepEqual(said(counted,'codex'),[true,'Connected. Last seen 3 minutes ago.',''])
  assert.equal(said({...counted,computers:{}},'claude')[0],false,'a new key disconnects every computer')
 })
+test('after a minute without a word, it says what to try',()=>{
+ const now=Date.now(),said=(ms,player=me())=>{const {text,more}=arrival(player,'claude',now,ms);return text+' '+plain(more)}
+ assert.equal(said(59000),'Waiting for your computer… This changes by itself, a moment after Claude Code has answered your message.')
+ assert.equal(said(60000),'Still nothing? Copy the line again with the Copy button. Restart Claude Code. Check that node --version says 22 or more.')
+ assert.match(said(60000,me({computers:{a:{os:'darwin',at:now}}})),/^Connected\./)
+})
