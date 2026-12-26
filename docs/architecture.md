@@ -66,7 +66,7 @@ This part is only for online mode. `server/accounts.js` sends the player to GitH
 - The session cookie lasts 90 days. The database keeps only a hash of it. Asking for a new connection key ends the player's other sessions.
 - `/login?room=<code>` remembers an invite, so the player lands back on it after logging in.
 - Player names are unique online. A new player starts with a free name close to their GitHub name, and the page asks them to choose one.
-- When nobody is logged in, `/api` answers `state` with `{signedOut: true}`, and the page then plays inside the browser. `board` works for everyone. Any other request is refused. A login that ends while a page is open has the same result.
+- When nobody is logged in, `/api` answers `state` with `{signedOut: true}`, and the page then plays inside the browser. `closed` in that answer says whether `PLAYERS` is a list, never who is on it. `board` works for everyone, and so does `invite`, which gives the name of whoever waits in a room, or null when nobody does. Any other request is refused. A login that ends while a page is open has the same result.
 - `PLAYERS` lists the GitHub names that may log in, or is `*` for everyone. The game doesn't start without it. Someone else is sent back to `/?login=closed#arena`, and no account is made. When the game starts, it ends the sessions of players who are no longer listed.
 - With a list, a name on it belongs to the first GitHub account that used it here. Someone who takes over a name later is refused, and the log says so.
 - Rooms are private: only someone with the code or the link gets in.
@@ -79,7 +79,7 @@ A fight has a `kind`. `server/fights.js` runs all three, and `settle()` in `shar
 | Kind | Opponent | Levels | Pays |
 | :--- | :--- | :--- | :--- |
 | `ranked` | Someone with about as many trophies, or the computer | Each player's own | Trophies, and coins by league for a win |
-| `room` | A friend, by code | Everyone at 1 | Nothing |
+| `room` | A friend, by link or code | Everyone at 1 | Nothing |
 | `practice` | The computer | The player's own, and their average for the computer | A few coins for a win |
 
 `solo` in the state means that side 1 is the computer. That can be a ranked fight too.
@@ -131,7 +131,7 @@ Buttons use `data-do="action"` or `data-do="action:value"`, and one click listen
 
 ## The tutorial fight
 
-A player's first solo fight is a tutorial, run by `client/practice.js` inside the page with its own opponent, Beta. `ask()` in `app.js` sends its picks there instead of to the server, so it can't touch trophies, coins or badges. When it is finished or skipped, the browser sends `tutored`, which saves that flag on the player. The offline build, and visitors to an online game, keep the flag in `localStorage`. The page tells the server after a visitor logs in.
+**Learn the rules** starts the tutorial fight, and so does **Play now** for a visitor who hasn't had it. It is run by `client/practice.js` inside the page with its own opponent, Beta. `ask()` in `app.js` sends its picks there instead of to the server, so it can't touch trophies, coins or badges. When it is finished or skipped, the browser sends `tutored`, which saves that flag on the player. The offline build, and visitors to an online game, keep the flag in `localStorage`. The page tells the server after a visitor logs in.
 
 - **Beta** follows a script for 5 rounds, then plays into the habits it saw in past rounds. It commits first, like every CPU. It starts with less HP, and leaves after `LIMIT` rounds, so careless play still wins. `tutorial.test.js` checks how often.
 - **Tips** come from `tipFor()`, which looks at the fight on screen and returns the text and the `data-do` of the button to highlight. Tips go in `#coach`, a speech bubble over the arena. In the guided rounds the tip has `only` set: `tutorial.js` switches off every other choice, `allows()` does the same for the keyboard, and `#spot` dims the rest of the page around the button. Skipping always works. Numbers in the text come from `RULES`.

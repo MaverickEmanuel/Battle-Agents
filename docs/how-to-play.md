@@ -6,6 +6,8 @@ The game has the same guide with pictures, and a small stage where you can try e
 
 ## The short version
 
+Both sides pick a move in secret. Quick beats Shield, Shield beats Power, and Power beats Quick. Knock out all three agents of the other side to win.
+
 1. **Code.** Work in Claude Code, Codex or Antigravity. New tokens count by themselves.
 2. **Unlock.** Each new agent asks for two things: work in its own tool, and a league to reach.
 3. **Fight.** Bring three agents, and guess what the other side picks.
@@ -15,8 +17,9 @@ The game has the same guide with pictures, and a small stage where you can try e
 
 1. Open the game and press **Log in with GitHub**. The game sees your public GitHub name and nothing else.
 2. Choose a player name. You can also pick a country, which puts you on that country's leaderboard.
-3. Play the practice fight. It takes a few minutes and teaches the three moves.
-4. Open **Connect** and paste the line for the coding tool you use most. The plugin it installs also counts the other two. The page says "Connected" when it first hears from your computer.
+3. Press **Start** next to **Learn the rules**. A short fight shows you how, in about two minutes. You find it again under **Practice**.
+4. Win a ranked fight. That brings your first trophies.
+5. Open **Connect** and paste the line for the coding tool you use most. The plugin it installs also counts the other two. The page says "Connected" when it first hears from your computer.
 
 For now, only invited people can log in. Everyone else can practice without an account: press **Play now**.
 
@@ -43,7 +46,7 @@ If both sides attack, both attacks land, and the Power hurts more. So each move 
 | Rests on the bench | −1 |
 <!-- /table -->
 
-Every move also fills the agent's context. When it is full, the agent compacts: it sits out a round, comes back empty, and takes more damage for the rest of the fight. Change agents before that happens. Resting on the bench clears context again. Your last agent never compacts.
+Every move also fills the agent's context, the purple blocks under its health. When all are full, the agent compacts: it sits out a round, comes back empty, and takes 25% more damage for the rest of the fight. Its card then says "takes +25%", and every time it sits out adds another 25%. Change agents before that happens. Resting on the bench clears blocks again. Your last agent has nobody to change with, so it never sits out.
 
 Good to know:
 
@@ -60,10 +63,14 @@ There are three kinds of fight:
 | Kind | Against | Trophies | Coins | Levels |
 |---|---|---|---|---|
 | **Ranked** | Someone close to your trophies, or the computer if nobody turns up | Yes | Yes | Your own |
-| **Friend** | Whoever has your room code | No | No | Everyone at level 1 |
+| **Friend** | Whoever has your link or room code | No | No | Everyone at level 1 |
 | **Practice** | The computer, at the difficulty you choose | No | A few | Your own |
 
-The computer plays at three strengths. **Spar** picks at random half of the time. **Rival** does so a quarter of the time, and learns your habits. **Boss** learns your habits too, and always plays its best.
+The computer plays at three strengths. **Easy** is Spar, who picks at random half of the time. **Medium** is Rival, who does so a quarter of the time and learns your habits. **Hard** is Boss, who learns your habits too and always plays its best.
+
+**Invite a friend.** Press **Play a friend**, create a room and send the link. Your friend sees your name and the rules in one line, and can practice first. After the fight, press **Fight again**. Your friend sees that you want another one, and joins with the same button.
+
+**After a defeat** the first line says what cost you the fight most often, and what to pick instead.
 
 ## Climb the leagues
 

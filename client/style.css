@@ -1059,6 +1059,7 @@ kbd,.kbd{font:bold 11px monospace;border:1px solid #20263f88;padding:0 4px}
  #controls .fight-button:nth-of-type(2):last-of-type .line{font-size:15px;flex-direction:row}
  #controls .fight-button small{font-size:12px}
  #controls .exit{flex-basis:100%;min-height:34px}
+ #controls .gold:first-child:nth-last-child(3):not(.fight-button){flex-basis:100%}
  .invite{flex-basis:100%;text-align:center}
  .invite b{font-size:15px}
  .arena-opts{padding:6px 10px;gap:2px 16px}
