@@ -90,6 +90,8 @@ A fight has a `kind`. `server/fights.js` runs all three, and `settle()` in `shar
 
 **The end of a fight.** `finish()` saves both players, a row in `results` and the end of the fight in one transaction. If that fails, nothing has changed, and `tick()` tries again a second later.
 
+**Leaving.** Three buttons send `leave`: give up, cancel and back to the arena. `from` says what the page showed when one was pressed: a `fight`, a `wait` or a `result`. The game may be further by then, so `LEAVES` in `server/fights.js` decides whether the press still means the same. Giving up a fight that has just ended does nothing, and neither does a cancel that comes after someone has joined.
+
 **Where values change.** Coins, trophies, levels, unlocks and badges change only in `shared/rewards.js` and the two modules it calls, `unlocks.js` and `achievements.js`. After every fight and every report, `claim()` looks for leagues, agents and badges the player has now reached. Each is marked on the player with its time, so it pays once.
 
 ## Pages

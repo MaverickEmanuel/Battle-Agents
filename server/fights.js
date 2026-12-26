@@ -31,6 +31,14 @@ function each(list,fn){
  for(const x of list)try{fn(x)}catch(e){failed=e}
  if(failed)throw failed
 }
+// What a player's page showed when they pressed a button that leaves. By now the fight may be over, or a new one may have
+// begun, so the press counts only if it still means the same. Someone back from a result wants the arena, whatever their
+// last press has started since. Only a ranked fight stays, because leaving one costs trophies.
+const LEAVES={
+ fight:(g,{code})=>running(g)&&g.code===code,
+ wait:waiting,
+ result:g=>!running(g)||g.kind!=='ranked'
+}
 const reach=({since},now)=>Math.min(MATCH.widest,MATCH.window+MATCH.widen*(now-since)/1000)
 
 // A fight is ranked, room or practice. A room that waits has one side, and so does someone looking for a ranked fight, who
@@ -227,11 +235,9 @@ export function createFights({store,listed,here,tell}){
    tell(g.keys,by)
   },
   leave(id,b,by){
-   const g=active.get(id)
-   // Someone joined just as this player pressed Cancel. That isn't giving up a fight.
-   if(!g||b.waiting&&running(g))return
-   check(!b.code||g.code===b.code,'Room changed')
-   leave(id,by)
+   // An older page that is still open says no more than whether it was waiting.
+   const g=active.get(id),from=b.waiting?'wait':b.from
+   if(g&&(from?Object.hasOwn(LEAVES,from)&&LEAVES[from](g,b):!b.code||g.code===b.code))leave(id,by)
   }
  }
  function act(id,b){

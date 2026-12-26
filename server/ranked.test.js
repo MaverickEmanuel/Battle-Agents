@@ -219,6 +219,20 @@ test('cancelling a search costs nothing, and too late is not giving up', async t
   assert.deepEqual(trophies(saved), {Ada:400,Bob:400})
 })
 
+test('back to the arena right after Fight again ends the search, but never a ranked fight', async t => {
+  const {Ada,Bob,saved} = await players(t, {Ada:{trophies:400},Bob:{trophies:400}})
+  await Ada.seek()
+  const {code} = await Bob.seek()
+  await Bob('leave')
+  const back = {code,from:'result'}, before = trophies(saved)
+  await Ada.seek()
+  assert.equal((await Ada('leave', back)).game, undefined)
+  await Bob.seek()
+  assert.equal((await Ada.seek()).p.length, 2)
+  assert.equal((await Ada('leave', back)).game.winner, null)
+  assert.deepEqual(trophies(saved), before)
+})
+
 test('the next ranked fight starts from the last one, without leaving it', async t => {
   const {Ada,Bob} = await players(t, {Ada:{},Bob:{}})
   await Ada.seek()

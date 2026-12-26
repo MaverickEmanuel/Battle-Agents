@@ -152,7 +152,11 @@ async function ask(body){
   const game=tutorial.pick(body)
   return game.winner==null?{...state,game}:{...await sawTutorial(),game}
  }
- if(tutorial.game&&act==='leave'){tutorial.stop();return {...await sawTutorial(),game:undefined}}
+ if(tutorial.game&&act==='leave'){
+  if(body.from==='fight'&&tutorial.game.winner!=null)return {...state,game:tutorial.game}
+  tutorial.stop()
+  return {...await sawTutorial(),game:undefined}
+ }
  // An invite link comes before a tutorial left half done.
  if(!state)new URLSearchParams(location.search).has('room')?tutorial.stop():tutorial.resume()
  let v=marked(await reply(body))
@@ -228,6 +232,8 @@ async function show(v,act){
   }
   state=v;render()
   if(fighting(g)&&!fighting(old)&&!dialog.open)$('#picker button:not(:disabled)')?.focus({preventScroll:true})
+  // The fight began before the game heard that this player wanted to go. Now leaving has a price, so it asks.
+  if(act==='leave'&&fighting(g))actions.askgiveup()
   if(act==='upgrade'){upgradedAt=Date.now();play('unlock');dex.celebrate()}
   if(act==='newkey'){go('connect');toast('Disconnected. These lines have your new key.',{ms:5000})}
  }
@@ -285,8 +291,11 @@ function joined(id,out){
  const {name}=agent(id)
  toast(out?name+' is in. '+agent(out).name+' steps out.':name+' is on your team')
 }
-// waiting: what this page shows. Someone may have joined since.
-const leave=()=>call('leave',{code:state.game.code,waiting:state.game.p.length===1})
+// from: what this page shows. The game may be further by the time it hears of the press.
+function leave(){
+ const {code,p,winner}=state.game
+ call('leave',{code,from:p.length===1?'wait':winner==null?'fight':'result'})
+}
 const actions={
  login(){location.assign(loginUrl())},
  music(){music.toggle();render()},

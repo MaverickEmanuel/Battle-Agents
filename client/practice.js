@@ -16,7 +16,8 @@ export function createPractice({cpu=(g,level)=>chooseCpu(g,1,movesOf(g,0),{level
  const run=Math.random().toString(36).slice(2,8)
  let g=null,seq=0
  return function practice(b){
-  if(b.act==='leave'){
+  // Giving up a fight that its last round has just decided does nothing, so the result shows.
+  if(b.act==='leave'&&!(b.from==='fight'&&g?.winner!=null)){
    if(g&&g.winner==null)me.streak=0
    g=null
   }
