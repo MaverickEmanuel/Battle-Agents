@@ -22,6 +22,21 @@ test('how far a badge is, and one that was earned stays full',()=>{
  assert.deepEqual(progressOf(me,badge),{done:false,part:.756,text:'18.9M of 25M'})
  assert.deepEqual(progressOf({...player(0),earned:{[badge.id]:1}},badge),{done:true,part:1,text:'25M of 25M'})
 })
+test('days in a row and wins in a row show where the player stands now, and the best beside it',()=>{
+ const me=player(0),told=(name,today)=>{const {part,text}=progressOf(me,achievements.find(a=>a.name===name),today);return [Math.round(part*100),text]}
+ me.progress.tools.claude.days=['2026-12-18','2026-12-19','2026-12-20']
+ me.progress.tools.codex.days=['2026-12-20']
+ assert.deepEqual(told('Week One','2026-12-20'),[43,'3 of 7'])
+ assert.deepEqual(told('Week One','2026-12-21'),[43,'3 of 7'],'today is not over')
+ assert.deepEqual(told('Week One','2026-12-22'),[0,'Now 0 of 7. Best: 3'])
+ me.progress.tools.claude.days.push('2026-12-23')
+ assert.deepEqual(told('Week One','2026-12-23'),[14,'Now 1 of 7. Best: 3'])
+ me.progress.tools.claude.days.push('2026-12-24')
+ assert.deepEqual(told('Week One','2026-12-23'),[29,'Now 2 of 7. Best: 3'],'a computer that is already in tomorrow')
+ assert.deepEqual(told('Polyglot','2026-12-23'),[33,'Now 1 of 3. Best: 2'])
+ me.streak=1;me.progress.bestRun=6
+ assert.deepEqual(told('Unbroken'),[10,'Now 1 of 10. Best: 6'])
+})
 test('what comes next: the two closest agents and the closest badge',()=>{
  assert.deepEqual(up(player(4*M,{trophies:310,unlocked:{headphones:1}})),[['detective','hardhat'],['Claude 5M']])
 })

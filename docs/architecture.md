@@ -122,6 +122,7 @@ A fight has a `kind`. `server/fights.js` runs all three, and `settle()` in `shar
 | `client/overlay.js` | Dialogs, short messages, and where the keyboard goes after a redraw |
 | `client/dialogs.js` | What is in the dialogs |
 | `client/cards.js`, `road.js`, `stats.js`, `icons.js`, `ui.js` | Pieces that several pages share |
+| `client/keeper.js` | Saves the chosen team on the side, and again after a lost connection |
 | `client/store.js` | What this browser remembers, such as the team and the volume |
 | `client/art/arenas.js` | The six valleys around your team: `field.js` in the colours of each league |
 | `client/art/stage.js`, `client/art/stages/` | Where a fight takes place. `stageOf()` picks one from the fight's code, `stage.js` shows it, and each stage has its own file |
@@ -187,7 +188,7 @@ Before the database, players were kept in `save.json`. On the first start the st
 
 **Change what a fight, a level or a league is worth.** Every number is in `shared/settings.js`, and [Settings](settings.md) explains them. Run `node tools/simulate-climb.js` before and after: it shows on which day a weak, an average and a strong player reach each league and agent. `node tools/simulate-team-fights.js --levels=2,1` shows how much one level helps.
 
-**Add a badge.** Copy a line in `shared/achievements.js`: `add(id, group, name, rule, effort, goal, count)`. The group is `family`, `tokens`, `habits` or `battles`. The effort (`easy`, `fair`, `hard`, `long` or `epic`) sets the coins. Choose its drawing in `SIGNS` in `client/progress-page.js`. Update the totals in `shared/achievements.test.js`, then look at the Progress page. If the badge needs a new count, add it to `newProgress()` in `shared/player.js`, and give existing players a starting value in `toUser()` in `server/store.js`. Never rename an id, because saves refer to it.
+**Add a badge.** Copy a line in `shared/achievements.js`: `add(id, group, name, rule, effort, goal, count)`. The group is `family`, `tokens`, `habits` or `battles`. The effort (`easy`, `fair`, `hard`, `long` or `epic`) sets the coins. If the count can fall back, such as days in a row, add `{now}`: where the player stands today. Choose its drawing in `SIGNS` in `client/progress-page.js`. Update the totals in `shared/achievements.test.js`, then look at the Progress page. If the badge needs a new count, add it to `newProgress()` in `shared/player.js`, and give existing players a starting value in `toUser()` in `server/store.js`. Never rename an id, because saves refer to it.
 
 **Add a coding tool.** Follow [Counting usage](tracking.md#add-a-coding-tool).
 

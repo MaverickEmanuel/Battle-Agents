@@ -172,7 +172,7 @@ This is the damage at level 1. Every agent starts with the same HP. A Quick into
 
 ## Badges
 
-Badges mark goals such as using a tool seven days in a row or winning ten fights in a row. Each one pays coins once and gives you a title to wear next to your name. The **Progress** page lists them all.
+Badges mark goals such as using a tool seven days in a row or winning ten fights in a row. For days or wins in a row, the game shows how many you have now, and your best. Each badge pays coins once and gives you a title to wear next to your name. The **Progress** page lists them all.
 
 ## The leaderboard
 

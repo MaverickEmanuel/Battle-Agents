@@ -12,7 +12,7 @@ import {hasAgent} from '../shared/unlocks.js'
 import {drawArena} from './art/arenas.js'
 import {stageOf,STAGES} from './art/stages/index.js'
 import {agentCard,movesLine} from './cards.js'
-import {teamOrder,upgradable} from './goals.js'
+import {cutOff,teamOrder,toggled,upgradable} from './goals.js'
 import {levelName} from './dialogs.js'
 import {coin,icon,shield,trophy} from './icons.js'
 import {again,endOf,lessonOf,resultLines,whyOf,worthText} from './result.js'
@@ -25,11 +25,14 @@ import {isPlayer,WORDS} from './words.js'
 const HIDDEN='stepsHidden'
 // The steps and the fight buttons share one gold button: the next step, or this fight.
 const MAIN='ranked'
+const CUT_OFF='<p><b>No computer is connected</b><small>Your coding doesn’t count until you connect one.</small></p><button data-do="view:connect">Connect</button>'
 export function createArenaPage(root,{arena,vfx,fight,goTo}){
  const $=s=>root.querySelector(s)
  // rivals: the computer's team in practice, or null for the next one in line. ends: when the search ends.
  // room: {code, host} of an invitation that is still open. host is missing until the game has said who it is.
+ // chosen: who has been added since the last fight, and who left the team for them.
  let state=null,team=[...STARTERS],rivals=null,room=null,ends=0
+ const chosen=new Map()
 
  function strip(){
   const {me,mode}=state
@@ -119,11 +122,13 @@ export function createArenaPage(root,{arena,vfx,fight,goTo}){
  function render(next){
   if(next.game?.looking!=null&&next!==state)ends=Date.now()+next.game.looking
   state=next
-  const {me,mode,game:g}=state,two=g?.p.length===2,done=g?.winner!=null,why=done&&whyOf(g),list=g||room?[]:openSteps()
+  if(state.game?.winner===null)chosen.clear()
+  const {me,mode,game:g}=state,two=g?.p.length===2,done=g?.winner!=null,why=done&&whyOf(g),list=g||room?[]:openSteps(),lone=!g&&!list.length&&cutOff(state)
   const show=(s,on,html)=>{$(s).hidden=!on;if(on&&html!=null)write($(s),html)}
   drawArena($('.scene>canvas'),leagueOf(me.trophies).id)
   show('#strip',!g,g?null:strip())
-  show('#steps',list.length>0,list.length?stepsCard(list):null)
+  show('#steps',list.length>0||lone,list.length?stepsCard(list):lone?CUT_OFF:null)
+  $('#steps').ariaLabel=lone?'Not connected':'Getting started'
   stage(g)
   goTo(two&&!g.tutorial?g.code:null)
   show('#teams',two)
@@ -144,10 +149,10 @@ export function createArenaPage(root,{arena,vfx,fight,goTo}){
  }
  // Adds an agent to the team or takes it out. Returns who had to make room, if anyone did.
  function toggle(id){
-  const [out]=team.includes(id)||team.length<TEAM?[]:team
-  team=team.includes(id)?team.filter(x=>x!==id):[...team.filter(x=>x!==out),id]
+  const next=toggled(state.me,team,chosen,id)
+  team=next.team
   if(!isPlayer(state.mode))store.set('team',JSON.stringify(team))
-  return out
+  return next.out
  }
  const link=g=>state.url+'/?room='+g.code
  const foes=()=>cpuTeam(rivals,state.me.progress.cpuWins,team)
@@ -162,6 +167,7 @@ export function createArenaPage(root,{arena,vfx,fight,goTo}){
    let last=me.team
    if(!isPlayer(mode))try{last=JSON.parse(store.get('team'))}catch{/* unreadable: the starters */}
    team=isTeam(last)&&last.every(id=>hasAgent(me,id))?[...last]:[...STARTERS]
+   chosen.clear()
   },
   setRival(place,id){
    const list=foes(),had=list.indexOf(id)

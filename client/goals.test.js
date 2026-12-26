@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {newPlayer} from '../shared/player.js'
-import {agentAction,closeness,estimate,goalRows,sorted,teamOrder,upgradable,winsLeft} from './goals.js'
+import {agentAction,closeness,cutOff,estimate,goalRows,sorted,teamOrder,toggled,upgradable,winsLeft} from './goals.js'
 
 const M=1e6,TEAM=['barista','tracer','astronomer']
 const player=({claude={},...more}={})=>{
@@ -32,21 +32,21 @@ test('without enough days, or with nothing left, there is no estimate',()=>{
  assert.equal(estimate(player({claude:{tokens:50*M,recent:{...two,'2026-12-21':M}}}),'hardhat','2026-12-24'),'')
 })
 test('how many wins a league is away',()=>{
- assert.equal(winsLeft(player({trophies:412}),'hardhat'),'That is about 10 wins against players near you.')
- assert.equal(winsLeft(player({trophies:690}),'hardhat'),'That is about 1 win against players near you.')
+ assert.equal(winsLeft(player({trophies:412}),'hardhat'),'That is about 10 wins against players, or 20 against the computer.')
+ assert.equal(winsLeft(player({trophies:690}),'hardhat'),'That is about 1 win.')
  assert.equal(winsLeft(player({trophies:700}),'hardhat'),'')
 })
 test('the one thing to do about an agent',()=>{
  const act=(me,id,state={},team=TEAM)=>{const {act,label}=agentAction({me,mode:'online',local:false,...state},id,team);return [act,label]}
- const used={tokens:20*M,recent:{'2026-12-23':M}}
+ const used={tokens:20*M,recent:{'2026-12-23':M}},computers={a:{os:'darwin',at:1}}
  assert.deepEqual(act(player({coins:60}),'barista'),['upgrade:barista:2','Upgrade to level 2'])
  assert.deepEqual(act(player({coins:49}),'barista'),['view:arena','Go to the arena'])
  assert.deepEqual(act(player(),'barista',{},['tracer']),['use:barista','Add to my team'])
  assert.deepEqual(act(player(),'hardhat'),['view:connect/claude','Connect Claude Code'])
- assert.deepEqual(act(player({computers:{a:{os:'darwin',at:1}}}),'hardhat'),['view:progress','See what counts'],'one plugin counts all three tools')
+ assert.deepEqual(act(player({computers}),'hardhat'),['view:progress','See what counts'],'one plugin counts all three tools')
  assert.deepEqual(act(player(),'hardhat',{mode:'local',local:true}),['view:progress','See what counts'])
- assert.deepEqual(act(player({claude:used}),'hardhat'),['view:arena','Fight for trophies'])
- assert.deepEqual(act(player({claude:used,trophies:700}),'hardhat'),['view:progress','See what counts'])
+ assert.deepEqual(act(player({claude:used,computers}),'hardhat'),['view:arena','Fight for trophies'])
+ assert.deepEqual(act(player({claude:used,computers,trophies:700}),'hardhat'),['view:progress','See what counts'])
  assert.deepEqual(act(player(),'hardhat',{mode:'visitor'}),['login','Log in with GitHub'])
  assert.deepEqual(act(player({coins:60}),'barista',{game:{winner:null}}),['view:arena','Back to your fight'])
  assert.deepEqual(act(player({coins:60}),'barista',{game:{winner:0}}),['upgrade:barista:2','Upgrade to level 2'],'from the panel after a fight')
@@ -62,4 +62,27 @@ test('sorting the agents',()=>{
 test('which agents can be upgraded',()=>{
  assert.deepEqual(upgradable(player({coins:60,levels:{barista:2}})),['tracer','astronomer'])
  assert.deepEqual(upgradable(player({coins:10})),[])
+})
+test('the lowest level leaves a full team, and nobody who has just been added',()=>{
+ const me=player({levels:{barista:5,tracer:10,astronomer:4,gamer:2,headphones:1,detective:1}})
+ const press=(team,...ids)=>{const chosen=new Map();for(const id of ids)({team}=toggled(me,team,chosen,id));return team}
+ const team=['tracer','astronomer','barista']
+ assert.deepEqual(press(team,'headphones'),['tracer','barista','headphones'])
+ assert.deepEqual(press(team,'headphones','detective'),['tracer','headphones','detective'])
+ assert.deepEqual(press(team,'headphones','detective','gamer'),['headphones','detective','gamer'],'three presses give a new team')
+ assert.deepEqual(press(team,'headphones','detective','gamer','matcha'),['detective','gamer','matcha'],'then the first of them makes room')
+ assert.deepEqual(press(team,'headphones','detective','astronomer'),['tracer','detective','astronomer'],'someone who comes back')
+ assert.deepEqual(press(team,'headphones','detective','astronomer','barista','gamer'),['tracer','barista','gamer'],'and then all is as before')
+ assert.deepEqual(press(team,'barista'),['tracer','astronomer'])
+ assert.deepEqual(press(team,'barista','headphones'),['tracer','astronomer','headphones'])
+ assert.equal(toggled(player(),TEAM,new Map(),'gamer').out,'astronomer','of equals, the one furthest back')
+})
+test('someone whose work has counted hears that no computer is connected any more',()=>{
+ const me=player({claude:{tokens:5}}),at=(more,state={})=>cutOff({mode:'online',local:false,me:{...me,...more},...state})
+ assert.deepEqual([at({}),at({computers:{a:{at:1}}}),at({},{local:true}),at({},{mode:'visitor'}),cutOff({mode:'online',me:player()})],[true,false,false,false,false])
+})
+test('an agent that needs more work says so when no computer is connected',()=>{
+ const why=more=>agentAction({me:{...player({claude:{tokens:5}}),...more},mode:'online',local:false},'hardhat',TEAM)
+ assert.deepEqual(why({}),{act:'view:connect/claude',label:'Connect Claude Code',why:'No computer is connected, so your coding doesn’t count.'})
+ assert.equal(why({computers:{a:{at:1}}}).label,'Fight for trophies')
 })

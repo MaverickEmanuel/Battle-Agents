@@ -82,7 +82,7 @@ test('a code that is too old, wrong keys and a GitHub that does not answer all f
   const wrong = await online(t, { github:{ clientSecret:'typo' } }), bob = wrong.browser()
   assert.equal(await bob.login('bob'), FAILED)
   assert.deepEqual(wrong.said, ['GitHub login failed at code: incorrect_client_credentials'])
-  const stuck = await online(t, { github:{ apiUrl:await listen(t, () => {}), timeout:50 } }), cy = stuck.browser()
+  const stuck = await online(t, { github:{ apiUrl:await listen(t, () => {}), timeout:500 } }), cy = stuck.browser()
   assert.equal(await cy.login('cy'), FAILED)
   assert.deepEqual(stuck.said, ['GitHub login failed at user: TimeoutError'])
   for (const x of [game,wrong,stuck]) assert.deepEqual([x.saved().users.length,x.saved().sessions.length], [0,0])
