@@ -11,7 +11,7 @@ const html = text => String(text).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0)
 
 function page(params) {
   const form = content => `<form>${[...params].map(([k, v]) => `<input type=hidden name="${html(k)}" value="${html(v)}">`).join('')}${content}</form>`
-  return `<!doctype html><meta charset=utf-8><title>Not GitHub</title>
+  return `<!doctype html><meta charset=utf-8><title>Not GitHub</title><link rel=icon href="data:,">
 <style>body{font:18px system-ui;max-width:26em;margin:4em auto;padding:0 1em}button,input{font:inherit;padding:.4em .8em;margin:.2em}</style>
 <h1>Not GitHub</h1><p>Who do you want to be?</p>
 ${form(['ada', 'grace', 'linus'].map(name => `<button name=as value=${name}>${name}</button>`).join(''))}

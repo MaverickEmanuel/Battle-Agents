@@ -150,10 +150,11 @@ export const listen = async (t, handler) => {
   await once(server, 'listening')
   return 'http://127.0.0.1:' + server.address().port
 }
+// host: another name for this computer, as only a browser that is told so can use.
 export async function online(t, options = {}) {
   const save = join(folder(t), 'online.db'), said = [], log = { log() {}, error:(...x) => said.push(x.map(e => e?.stack ?? e).join(' ')) }
   let app, github
-  const url = await listen(t, (req, res) => app.handler(req, res)), keys = { clientId:'an-id', clientSecret:'a-secret' }
+  const url = (await listen(t, (req, res) => app.handler(req, res))).replace('127.0.0.1', options.host ?? '127.0.0.1'), keys = { clientId:'an-id', clientSecret:'a-secret' }
   const githubUrl = await listen(t, (req, res) => github.handler(req, res))
   github = createFakeGithub({ ...keys, callback:url + '/login/callback' })
   let players = options.players ?? '*'

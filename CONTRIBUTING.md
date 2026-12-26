@@ -40,6 +40,7 @@ For hot reload, leave a game running and start Vite in a second terminal with th
 | `npm test` | Runs every test |
 | `npm run lint` | Checks the code with ESLint |
 | `npm run build` | Builds the pages below into `dist/` |
+| `npm run pages` | Opens the pages in the Chrome on your computer and plays. Run `npm run build` first. |
 | `npm run docs` | Fills the tables in the docs with the numbers the game uses |
 
 The build makes pages that open without a server:
@@ -60,6 +61,7 @@ CI runs these on every pull request:
 npm run lint
 npm test
 npm run build
+npm run pages
 ```
 
 If you changed a number in `shared/`, run `npm run docs` too.
