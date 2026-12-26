@@ -23,12 +23,13 @@ function choice(a,i,on){
  return '<button class="'+looks(a,on)+'" data-do="agentin:'+i+'" aria-pressed="'+on+'"'+(ready(a)?'':' disabled')+'>'+mini(a.id,{asleep:!a.hp||a.compacting})+'<span class="info"><b><kbd>'+(i+1)+'</kbd> '+name(a.id)+'</b>'
   +'<span class="hp">'+hpBar(a)+a.hp+' HP</span><span class="hp">'+blocks(a)+level(a)+'</span><small>'+status+(a.hp&&a.compacted?'<span class="wear">Takes +'+extra(a)+'% damage</span>':'')+'</small></span></button>'
 }
+// The move is the big word, the same on every agent. The agent's own name for it stands below, with what it does.
 // The cost is drawn as the blocks a move fills. A move that fills the last one says so.
 function moveButton(a,m,{off,alone}){
  const fill=fillOf(m),full=a&&a.context+fill>=BLOCKS&&!alone,hit=a?damageOf(a.id,m,a.level):0
- const cost=full?'<span class="cost full">Compacts</span>':'<span class="cost" role="img" aria-label="Fills '+fill+' context">'+'<i></i>'.repeat(fill)+'</span>'
- const note=m===QUICK?'Smashes Shield'+(a?' for '+smashOf(a.id,a.level):''):m===POWER?'Hits hardest, stopped by Shield':'Stops Power'+(a?', hits back '+hit:'')+', loses to Quick'
- return '<button class="pick'+(m===POWER?' gold':'')+'" data-do="move:'+m+'"'+(off?' disabled':'')+'><span class="line"><kbd>'+'QWE'[m]+'</kbd> '+(a?agent(a.id).moves[m].name:MOVES[m])+(a&&m!==SHIELD?' '+hit:'')+cost+'</span><small>'+(a?'<b>'+MOVES[m]+'.</b> ':'')+note+'</small></button>'
+ const cost=full?'<span class="cost full">Sits out next</span>':'<span class="cost" role="img" aria-label="Fills '+fill+' context">'+'<i></i>'.repeat(fill)+'</span>'
+ const does=m===QUICK?'Smashes Shield'+(a?' for '+smashOf(a.id,a.level):''):m===POWER?'Beats Quick, stopped by Shield':'Stops Power'+(a?', hits back for '+hit:'')
+ return '<button class="pick'+(m===POWER?' gold':'')+'" data-do="move:'+m+'"'+(off?' disabled':'')+'><span class="line"><kbd>'+'QWE'[m]+'</kbd> '+MOVES[m]+(a&&m!==SHIELD?' '+hit:'')+cost+'</span><small>'+(a?'<i>'+agent(a.id).moves[m].name+'.</i> ':'')+does+'.</small></button>'
 }
 export function describe({picks,events}){
  const [a,b]=picks.map(k=>k.move),late=picks[0].auto?'You ran out of time, so a random move was played. ':''

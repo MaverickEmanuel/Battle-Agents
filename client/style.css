@@ -902,9 +902,11 @@ kbd,.kbd{font:bold 11px monospace;border:1px solid #20263f88;padding:0 4px}
 .cost i{width:12px;height:8px;border:2px solid var(--ink);background:#7a5cd6}
 .cost.full{font:bold 11px var(--text);color:#fff;background:#a31f35;padding:2px 5px}
 .pick,#controls .pick{flex:1 1 150px;flex-direction:column;gap:3px;min-height:0;padding:7px 6px 10px;font:14px bits;white-space:nowrap}
-.pick small{font:bold 12px var(--text);white-space:normal}
+.pick small{font:bold 12px/1.4 var(--text);white-space:normal;text-wrap:balance}
+.pick small i{display:block;font-weight:normal;font-style:normal}
 .pick:disabled{opacity:.5}
-#controls .pick{align-self:stretch;justify-content:center}
+/* Room for the longest text, so nothing below moves when a button says something else. */
+#controls .pick{align-self:stretch;justify-content:center;min-height:78px}
 :is([data-do="move:0"],[data-do="dexmove:0"]){background:#cfe4ff}:is([data-do="move:1"],[data-do="dexmove:1"]){background:var(--gold)}:is([data-do="move:2"],[data-do="dexmove:2"]){background:#c9f2d3}
 .change,#controls .change{background:var(--white)}
 #history td b{padding:1px 6px}
@@ -986,7 +988,7 @@ kbd,.kbd{font:bold 11px monospace;border:1px solid #20263f88;padding:0 4px}
  .cost.full{font-size:11px}
  .pick .line{flex-wrap:wrap;row-gap:3px}
  .pick small{font-size:11px}
- #controls .pick:not(.exit){min-width:0;padding-inline:2px}
+ #controls .pick:not(.exit){min-width:0;min-height:92px;padding-inline:2px}
  #result:not([hidden])~#teams{display:none}
  #coach{top:8px;width:calc(100% - 16px);padding:7px 10px;font-size:13px}
  .tip b{font-size:14px}
