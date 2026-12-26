@@ -1,0 +1,24 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {describe} from './fight.js'
+import {POWER,QUICK,SHIELD} from '../shared/fight.js'
+import {lockIn,newMatch,viewFor} from '../shared/match.js'
+
+const HOST=['tracer','astronomer','barista'],FRIEND=['barista','tracer','astronomer']
+// What the host and the friend each read about the last of these rounds: [the host's move, the friend's].
+function told(...rounds){
+ const g=newMatch([HOST,FRIEND])
+ for(const [mine,theirs] of rounds){
+  lockIn(g,0,{agent:0,move:mine})
+  lockIn(g,1,{agent:0,move:theirs})
+ }
+ return [0,1].map(side=>describe(viewFor(g,side).log.at(-1)))
+}
+test('both players read about the same round from their own side',()=>{
+ assert.deepEqual(told([POWER,QUICK]),['Both attacks land: you deal 41 and take 16.','Both attacks land: you deal 16 and take 41.'])
+ assert.deepEqual(told([QUICK,QUICK]),['Clash! Both attacks land: you deal 19 and take 16.','Clash! Both attacks land: you deal 16 and take 19.'])
+ assert.deepEqual(told([QUICK,SHIELD]),['Your Quick smashes their Shield for 24.','Their Quick smashes your Shield for 24.'])
+ assert.deepEqual(told([SHIELD,QUICK]),['Their Quick smashes your Shield for 20.','Your Quick smashes their Shield for 20.'])
+ assert.deepEqual(told([POWER,SHIELD]),['Barista’s shield stops your Power and hits back for 13.','Your shield stops Tracer’s Power and hits back for 13.'])
+ assert.deepEqual(told([SHIELD,SHIELD]),['Two shields. Nothing happens.','Two shields. Nothing happens.'])
+})

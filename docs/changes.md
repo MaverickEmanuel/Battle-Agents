@@ -6,6 +6,7 @@ What changed in the game, newest day first. Add a line here when players or the 
 
 - Every fight takes place somewhere else, picked at random.
 - A merge to `main` puts the new version online by itself, once all checks pass.
+- In a fight between two players, whoever joined second read the damage the wrong way round. Now both read it right.
 - The README is shorter and starts with how to play. The rules of a fight are now all in [How to play](how-to-play.md).
 
 ## 24 December 2026

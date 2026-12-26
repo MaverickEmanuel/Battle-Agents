@@ -36,7 +36,7 @@ export function describe({picks,events}){
  const block=events.find(e=>e.shield)
  if(block)return late+(block.side?'Your shield stops '+name(block.source)+'’s Power':name(block.shield)+'’s shield stops your Power')+' and hits back for '+block.counter.dmg+'.'
  // Two attacks both land, so the only thing left is a quick into a shield.
- if(events.length>1)return late+(a===b?'Clash! ':'')+'Both attacks land: you deal '+events[0].dmg+' and take '+events[1].dmg+'.'
+ if(events.length>1)return late+(a===b?'Clash! ':'')+'Both attacks land: you deal '+events.find(e=>!e.side).dmg+' and take '+events.find(e=>e.side).dmg+'.'
  const [e]=events
  return late+(e.side?'Their ':'Your ')+MOVES[e.move]+' smashes '+(e.side?'your ':'their ')+MOVES[SHIELD]+' for '+e.dmg+'.'
 }
