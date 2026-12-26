@@ -34,6 +34,7 @@ What changed in the game, newest day first. Add a line here when players or the 
 - When all six agents are out, the result says why one side wins. The rules and the guide say it too.
 - A reload on the result shows both agents that were in last, and the knocked out ones lie down.
 - A pick that gets lost with the connection is sent again. If its round is over by then, the game says so.
+- The page no longer moves sideways when the scrollbar comes and goes.
 
 ## 24 December 2026
 

@@ -3,7 +3,7 @@
 /* One look everywhere: a night-blue honeycomb, with cream panels that have a dark outline and a hard shadow. */
 :root{color-scheme:light;--ink:#20263f;--deep:#11162c;--night:#262e5a;--hive-line:#2f3869;--hive-lit:#2b3462;--dusk:#39437a;--gold:#ffda53;--cream:#fffef4;--white:#fffef4;--paper:#f0edd9;--quiet:#545c74;--soft:#cdd4f3;--rust:#a8441f;--good:#2f9e5a;--line:#d8d4c0;
  --text:'Trebuchet MS',Arial,sans-serif;--edge:inset 0 -4px #20263f28,0 4px var(--deep);--box:0 6px var(--deep);--snap:cubic-bezier(.2,1.6,.4,1)}
-html{background:var(--night);scrollbar-color:var(--dusk) var(--deep)}
+html{background:var(--night);scrollbar-color:var(--dusk) var(--deep);scrollbar-gutter:stable}
 body{margin:0;color:var(--cream);font:bold 15px var(--text);-webkit-tap-highlight-color:transparent}
 body:before{content:'';position:fixed;z-index:-1;inset:-336px -320px 0 0;background:var(--hive) 0 0/320px 336px;image-rendering:pixelated}
 @media(prefers-reduced-motion:no-preference){body:before{animation:hive 90s linear infinite}}
