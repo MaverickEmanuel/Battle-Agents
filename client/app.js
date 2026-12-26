@@ -81,7 +81,9 @@ function render(){
  refocus(place)
 }
 const due=[]
-let upgradedAt=0
+// The second press of a double-click lands on whatever has just appeared in the same place.
+let upgradedAt=0,startedAt=0
+const settled=since=>Date.now()-since>700
 function showNext(){
  if(live.busy||!shown||shown==='home'||fighting(state?.game))return
  while(due.length&&!dialog.open)due.shift()()
@@ -232,7 +234,10 @@ async function show(v,act){
    news.notice(v.me)
   }
   state=v;render()
-  if(fighting(g)&&!fighting(old)&&!dialog.open)$('#picker button:not(:disabled)')?.focus({preventScroll:true})
+  if(fighting(g)&&!fighting(old)){
+   startedAt=Date.now()
+   if(!dialog.open)$('#picker button:not(:disabled)')?.focus({preventScroll:true})
+  }
   if(act==='leave'&&!g&&parting)toast(parting,{ms:5000})
   // The fight began before the game heard that this player wanted to go. Now leaving has a price, so it asks.
   if(act==='leave'&&fighting(g))actions.askgiveup()
@@ -372,8 +377,7 @@ const actions={
  },
  versus(id){lobby.against(id);due.push(openPractice);go('arena')},
  ladder(){lobby.ladder();openPractice()},
- // The next level's button appears in the same place, so the second press of a double-click would buy that too.
- upgrade(id,to){if(Date.now()-upgradedAt>700)call('upgrade',{agent:id,to:+to})},
+ upgrade(id,to){if(settled(upgradedAt))call('upgrade',{agent:id,to:+to})},
  dexmove(i){dex.play(+i)},
  dexmode(mode){dex.setMode(mode)},
  tryout(side,m){guide.choose(+side,+m)},
@@ -390,7 +394,7 @@ const actions={
 const CONFIRMS=/^(solo|giveup|try|tutorial|warmup|rematch|ranked|create|connect|save|joinroom|login|quickjoin|move|agentin|upgrade)$/
 document.addEventListener('click',e=>{
  const el=e.target.closest('button,a[href^="#"]'),[act,...rest]=(el?.dataset.do??'').split(':'),place=placeOf(el),idle=!live.sending&&!fighting(state?.game)
- if(!state||!el||occupied()&&/^(move|agentin|change|keep)$/.test(act))return
+ if(!state||!el||occupied()&&/^(move|agentin|change|keep)$/.test(act)||!settled(startedAt)&&fighting(state.game)&&el.closest('#picker,#controls'))return
  if(music.on&&!musicStarted&&act!=='music')music.start()
  musicStarted=true
  play(act==='leave'?'back':CONFIRMS.test(act)?'confirm':'tap')
