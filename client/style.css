@@ -722,8 +722,6 @@ header:has(+#home:not([hidden])) #login{background:var(--deep);color:var(--gold)
 .drawn .flat{opacity:0}
 #home:not(.drawn){min-height:calc(100vh + 1px)}
 #home:not(.drawn) .earth{display:none}
-@media(min-resolution:2dppx){.hero{--dot:.5px}}
-@media(min-resolution:3dppx){.hero{--dot:calc(1px/3)}}
 @media(max-width:699px){
  .hero{--t:round(down,min((100vw - 20px)/156,var(--tall)/190,4px),var(--dot))}
  .hero h1{min-height:calc(75*var(--t))}

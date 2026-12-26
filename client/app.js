@@ -245,6 +245,7 @@ function free(){
  if(!state)return
  if(!shown){
   const {early}=$('#loading').dataset
+  for(const el of document.querySelectorAll('[aria-busy]'))el.removeAttribute('aria-busy')
   route()
   if(early)$('[data-do="'+early+'"]')?.click()
  }

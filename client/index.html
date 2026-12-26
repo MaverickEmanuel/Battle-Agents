@@ -78,6 +78,8 @@
   $('#play').href='#arena';$('#play').textContent='Play'
   $('.hero-go button').remove()
  }
+ // One pixel of the screen, so the title has its final size before the scripts draw it.
+ $('.hero').style.setProperty('--dot',1/devicePixelRatio+'px')
  loading.prepend($('.bee').cloneNode(true))
  $('#broken button').onclick=()=>location.reload()
  if(near)say('Check your connection. If the game runs on this computer, press Control-C in its Terminal window and start it again.')

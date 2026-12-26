@@ -4,7 +4,9 @@ let timer,opener=null
 // A popover, so it also shows on top of an open dialog.
 export function toast(msg,{stay=false,ms=3200}={}){
  const el=$('output'),hide=()=>{if(el.matches(':popover-open'))el.hidePopover()}
- clearTimeout(timer);hide()
+ clearTimeout(timer)
+ if(stay&&el.matches(':popover-open')&&el.textContent===msg)return
+ hide()
  el.textContent=msg;el.showPopover()
  if(!stay)timer=setTimeout(hide,ms)
 }

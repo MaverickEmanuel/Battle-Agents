@@ -52,7 +52,7 @@ Every page that plays on a server keeps one event stream open, `GET /events`. Th
 
 - `server/live.js` holds the open streams. Whatever changes a player's screen calls `nudge()`. The page that made the change is left out, because it already has its answer.
 - `client/live.js` decides when to ask. It sends one request at a time, and finishes showing one answer before it asks for the next. When nothing happens, the page sends nothing.
-- **Without a stream** the page asks every 2 seconds in a fight or a waiting room, and every 10 seconds otherwise.
+- **Without a stream** the page asks every 2 seconds in a fight or a waiting room, and every 10 seconds otherwise. After a lost answer it asks every 2 seconds, 15 times, and then every 10.
 - **After a restart** the browser opens the stream again by itself, and the fight goes on. If the server answers with an error, the browser gives up, and `client/live.js` tries again after 2, 4, 8, 16 and then every 30 seconds.
 - **A dead connection** can look open to the browser. So the game sends a `beat` on every stream each 10 seconds, and a page that hears nothing for 25 seconds opens a new one.
 - **Leaving the page** closes the stream, so nobody is matched with a player who is gone.
