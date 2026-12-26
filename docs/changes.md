@@ -37,6 +37,7 @@ What changed in the game, newest day first. Add a line here when players or the 
 - The page no longer moves sideways when the scrollbar comes and goes.
 - On a small laptop, the page no longer scrolls down by itself when a fight begins.
 - After your pick, the clock shows how long the other player has. The buttons no longer jump when the clock comes and goes.
+- While it is your turn, the Arena entry of the menu shows the seconds on every other page. The front page says Back to your fight.
 
 ## 24 December 2026
 

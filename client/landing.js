@@ -41,9 +41,9 @@ export function createLanding(root){
  $('.first-team').textContent=names(STARTERS)+' fight for you from the start.'
  $('.starters').innerHTML=STARTERS.map(id=>mini(id)).join('')
  return {
-  render({mode,closed},loginUrl){
-   const {main,note,how,join,closed:only}=WORDS[mode]
-   write($('.hero-go'),goHtml(WORDS[mode],loginUrl))
+  render({mode,closed,game},loginUrl){
+   const {note,how,join,closed:only,second}=WORDS[mode],main=game?.p.length===2&&game.winner==null?{href:'#arena',label:'Back to your fight'}:WORDS[mode].main
+   write($('.hero-go'),goHtml({main,second},loginUrl))
    $('.hero-note').textContent=closed?only:note
    $('.how').textContent=how
    write($('.steps'),stepsFor(mode,join).map(s=>'<li><div><h3>'+s.title+'</h3><p>'+s.text+'</p></div><div class="thing" aria-hidden="true">'+s.thing()+'</div></li>').join(''))

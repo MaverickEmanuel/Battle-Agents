@@ -17,7 +17,7 @@ import {createLeaguesPage} from './leagues-page.js'
 import {createProgressPage} from './progress-page.js'
 import {accountDialog,badgeNews,disconnectDialog,friendDialog,giveUpDialog,inviteDialog,loginClosedDialog,loginEndedDialog,loginFailedDialog,newAgentsDialog,practiceDialog,roomGoneDialog,rulesDialog,shareDialog} from './dialogs.js'
 import {copy,dialog,modal,onClose,placeOf,refocus,toast} from './overlay.js'
-import {markPage,renderHeader} from './header.js'
+import {countDown,markPage,renderHeader} from './header.js'
 import {icon} from './icons.js'
 import {createNews} from './news.js'
 import {isPlayer,tabTitle,WORDS} from './words.js'
@@ -70,6 +70,7 @@ function tellTime(){
  const g=state.game,left=live.left==null||fight.playing||!duelling(g)?null:Math.max(0,Math.min(Math.ceil(live.left/1000),MATCH.pick)),el=$('#clock')
  write(el,left==null?'':clockOf(g,left))
  el.className=left!=null&&left<=5&&!g.mine?'short':''
+ countDown(shown==='arena'||left==null||g.mine?null:left)
 }
 // kept: the keyboard's place when a round began, as its buttons are off while it plays.
 let kept=null,shown=null

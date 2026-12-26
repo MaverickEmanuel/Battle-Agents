@@ -115,6 +115,7 @@ nav a[aria-current]:after{transform:none}
 nav .glyph{transition:transform .18s var(--snap)}
 nav a:hover .glyph,nav a[aria-current] .glyph{transform:translateY(-2px) scale(1.12)}
 .dot{position:absolute;top:12px;left:calc(50% + 10px);width:11px;height:11px;background:var(--gold);border:2px solid var(--ink)}
+nav .turn{position:absolute;top:8px;left:calc(50% + 7px);min-width:26px;padding:2px 5px 3px;background:var(--gold);color:var(--ink);border:2px solid var(--ink);font:13px bits;text-align:center}
 .purse{display:flex;align-items:center;gap:8px;min-width:0}
 .purse a,header button,#login,#help{display:flex;align-items:center;gap:7px;height:42px;padding:0 11px;background:var(--deep);border:2px solid #3b4675;color:#fff;box-shadow:none;text-decoration:none;white-space:nowrap;font-variant-numeric:tabular-nums}
 .purse a:hover,header button:hover,#login:hover,#help:hover{border-color:var(--gold);transform:none;box-shadow:none;filter:none}
@@ -909,7 +910,7 @@ header:has(+#home:not([hidden])) #login{background:var(--deep);color:var(--gold)
 #turn{font:17px bits;text-align:center;padding:14px 5px;border-top:4px solid var(--ink);line-height:1.35;background:#f6f4e6}
 #clock{display:flex;justify-content:center;white-space:pre;background:var(--ink);color:var(--gold);font:15px/1.2 bits;padding:7px;min-height:32px}
 #clock b{font-weight:normal;overflow:hidden;text-overflow:ellipsis}
-#clock.short{background:#a31f35;color:#fff}
+:is(#clock,nav .turn).short{background:#a31f35;color:#fff}
 kbd,.kbd{font:bold 11px monospace;border:1px solid #20263f88;padding:0 4px}
 .kbd{background:#20263f22;margin-right:5px;vertical-align:1px}
 .cost{display:flex;gap:2px}
