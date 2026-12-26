@@ -87,7 +87,7 @@ const HTML='<div class="row title"><h1>How to play</h1></div>'
   'You start with '+STARTERS.map(id=>agent(id).name).join(', ').replace(/, ([^,]*)$/,' and $1')+', one from each family. The rest of a family unlocks in order, and only with that family’s own coding tool.')
  +section('coins','Earn coins, level up',
   '<div class="halves"><div class="box"><h3>'+coin()+'What pays</h3><dl class="pays">'+PAYS.map(([a,b])=>'<div><dt>'+a+'</dt><dd>'+b+'</dd></div>').join('')+'</dl></div>'
-  +'<div class="box"><h3>'+icon('up')+'What a level costs</h3><ol class="ladder">'+LEVELS.costs.map((c,i)=>'<li style="--h:'+Math.round(18+82*c/LEVELS.costs.at(-1))+'%"><small>'+count(c)+'</small><i></i><b>'+(i+2)+'</b></li>').join('')+'</ol><p>Each level gives '+percent(LEVELS.growth)+' more health and damage. The top is level '+LEVELS.max+', '+count(LEVEL_TOTAL)+' coins in all.</p></div></div>',
+  +'<div class="box"><h3>'+icon('up')+'What a level costs</h3><ol class="ladder">'+LEVELS.costs.map((c,i)=>'<li style="--h:'+Math.round(18+82*c/LEVELS.costs.at(-1))+'%"><small>'+count(c)+'</small><i></i><b>'+(i+2)+'</b></li>').join('')+'</ol><p>Each level gives '+percent(LEVELS.growth)+' more HP and damage. The top is level '+LEVELS.max+', '+count(LEVEL_TOTAL)+' coins in all.</p></div></div>',
   'Coins only ever make agents stronger. Fights pay up to '+COINS.fightsADay+' a day.')
  +section('questions','Questions','<div class="questions">'+QUESTIONS.map(([q,a])=>'<details class="box"><summary>'+q+'</summary><p>'+a+'</p></details>').join('')+'</div>')
  +'<section class="keys" id="guide-keys"><h2>Keys</h2><dl>'+KEYS.map(([k,what])=>'<div><dt>'+k.split(' ').map(x=>'<kbd>'+x+'</kbd>').join('')+'</dt><dd>'+what+'</dd></div>').join('')+'</dl></section>'
