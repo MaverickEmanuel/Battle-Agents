@@ -273,7 +273,7 @@ test('the Antigravity hook answers at once and counts afterwards', async t => {
   released = true
   await until(() => g.me.prompts === 1)
   assert.equal(g.me.tokens, 42)
-  await until(() => !readdirSync(pc.home).some(name => name.endsWith('.lock')))
+  await pc.counted()
 })
 
 test('the tracker that stays open reports as it happens, alone, and catches up on its next start', async t => {
