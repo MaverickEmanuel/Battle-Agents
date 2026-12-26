@@ -773,6 +773,7 @@ header:has(+#home:not([hidden])) #login{background:var(--deep);color:var(--gold)
 .team-of-three{margin-left:4px}
 .bout canvas.mini:last-child{transform:scaleX(-1)}
 .bout{gap:6px;margin-right:10px}
+@media(min-width:901px) and (max-width:1200px){.bout{display:none}}
 .demo-needs{flex:1;max-width:240px;display:grid;gap:7px;margin-left:8px}
 .demo-needs small{font-weight:normal}
 .stairs{list-style:none;margin:0;padding:52px 26px 30px;display:grid;grid-template-columns:repeat(6,1fr);gap:0}
