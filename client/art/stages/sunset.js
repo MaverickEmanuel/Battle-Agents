@@ -15,7 +15,6 @@ const palm=(p,x,y,h,lean,c,edge)=>{
  }
 }
 export default {
- id:'sunset',name:'Sunset Drive',
  still(p){
   p.fade(-50,ROAD,['120636','1d0a4e','3a1070','6d1b86','b62c8a','f2537c','ff9a6b'])
   for(let i=0;i<110;i++)p.dot(noise(i)*400,-50+noise(i,1)*85,i%9?'8d6fd0':'ffffff')

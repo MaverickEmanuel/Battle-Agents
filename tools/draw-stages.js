@@ -51,7 +51,7 @@ if(import.meta.main){
  const times=(flags.find(f=>f.startsWith('--at='))?.slice(5)??'1000').split(',').map(Number)
  mkdirSync(folder,{recursive:true})
  for(const id of ids.length?ids:Object.keys(STAGES)){
-  const {default:stage}=await STAGES[id](),base=createPen(),pen=createPen()
+  const {default:stage}=await STAGES[id].load(),base=createPen(),pen=createPen()
   const began=performance.now();stage.still(base);const still=performance.now()-began
   let live=0
   for(let i=0;i<300;i++){pen.copy(base);const from=performance.now();stage.live(pen,i*67);live+=performance.now()-from}

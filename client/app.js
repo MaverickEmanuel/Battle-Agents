@@ -21,6 +21,7 @@ import {createNews} from './news.js'
 import {isPlayer,WORDS} from './words.js'
 import {createArena} from './art/arena.js'
 import {drawArena} from './art/arenas.js'
+import {createStage} from './art/stage.js'
 import {createVfx} from './fx/vfx.js'
 import {createFight} from './fight.js'
 import {store} from './store.js'
@@ -37,9 +38,9 @@ let state,sound=store.get('mute')!=='1',musicStarted=false,lost=false,say=null
 function play(...args){if(sound)effect(...args)}
 const sounds=(ev,answerType)=>attackSounds(ev,answerType,{effect:play,cue(...args){if(sound)cue(...args)}})
 drawArena(field)
-const vfx=createVfx(scene),arena=createArena(scene,field,{rows:92})
+const vfx=createVfx(scene),arena=createArena(scene,field,{rows:92}),goTo=createStage(scene,{onPlace:on=>vfx.inValley(!on)})
 const fight=createFight($('#arena-view'),{arena,vfx,play,sounds}),tutorial=createTutorial(),news=createNews()
-const lobby=createArenaPage($('#arena-view'),{arena,vfx,fight})
+const lobby=createArenaPage($('#arena-view'),{arena,vfx,fight,goTo})
 const landing=createLanding($('#home')),dex=createAgentsPage($('#agents-view'),{team:()=>lobby.team,sounds})
 const leagues=createLeaguesPage($('#leagues-view'),{ask:post}),leaderboard=createLeaderboardPage($('#leaderboard-view'),{ask:post}),progress=createProgressPage($('#progress-view')),connect=createConnectPage($('#connect-view'),{copy,toast}),guide=createGuidePage($('#guide-view'),{sounds})
 // The address says which page is open, so Back, refresh and links to one agent or one tool all work.
