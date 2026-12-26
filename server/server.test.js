@@ -78,7 +78,7 @@ test('an online game says what it is missing, and has no host once it runs', asy
   assert.deepEqual(await wrong.exit, [1,null])
   assert.match(wrong.said, /PUBLIC_URL must be a full address/)
   const game = await launch(t, { ...env, ...keys })
-  assert.deepEqual(await ask(game, {act:'state'}), {online:true,signedOut:true,url:'https://play.test'})
+  assert.deepEqual(await ask(game, {act:'state'}), {online:true,signedOut:true,url:'https://play.test',closed:true})
   const {status,headers} = await browser(game.url).visit('/login', { headers:{host:'play.test'} })
   assert.deepEqual([status,headers.location.split('?')[0]], [302,'https://github.com/login/oauth/authorize'])
 })
