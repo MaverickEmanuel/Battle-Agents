@@ -989,10 +989,9 @@ kbd,.kbd{font:bold 11px monospace;border:1px solid #20263f88;padding:0 4px}
  .story{grid-template-columns:repeat(2,minmax(0,1fr))}
  .unlocks td,.unlocks th{padding-inline:8px}
  .unlocks td{white-space:nowrap}
- .unlocks canvas.mini{width:40px;height:40px;margin-right:-6px}
+ .unlocks canvas.mini{width:40px;height:40px}
  .pays div{flex-direction:column;gap:2px}
  .pays dd{text-align:left}
- .ladder small{font-size:9px}
  .keys{display:none}
  .ready-to button{flex-basis:100%}
  h1{font-size:22px}
@@ -1039,21 +1038,20 @@ kbd,.kbd{font:bold 11px monospace;border:1px solid #20263f88;padding:0 4px}
  #cards,#dex-grid{grid-template-columns:repeat(3,1fr);gap:10px 8px}
  .card{--stage:104px;padding:22px 3px 11px}
  .card canvas.mini{width:80px;height:80px}
- .card b{font-size:9.5px}
+ .card b{font-size:11px}
  .card small{font-size:11px}
  .card .nums{font-size:12px;margin-top:0}
- .nums i{font-size:10px}
  .needs{padding:0 3px}
- .family,.lock{font-size:10px;padding:2px 5px}
+ .family,.lock{padding:2px 5px}
  .dex-moves{padding:8px 10px;gap:6px}
  .dex-moves button{font-size:12px;padding:8px 3px 11px}
  .dex-moves small{font-size:11px}
  .kbd{display:none}
  .dex-modes,.dex-line{padding-inline:12px}
- .dex-modes button{flex:1;padding:8px 4px;font-size:12px}
+ .dex-modes button{flex:1;padding-inline:4px;font-size:12px}
  .dex-info{padding:14px}
  .dex-go .gold{font-size:14px;gap:8px}
- .filters{grid-template-columns:1fr 1fr}
+ .filters{grid-template-columns:repeat(2,minmax(0,1fr))}
  .land canvas,.podium>canvas{height:100%;top:0}
  .road{grid-template-columns:minmax(0,1fr);gap:26px}
  .road li{display:grid;grid-template-columns:52px 1fr;text-align:left;align-items:center;gap:2px 12px;padding:0 12px 12px}
@@ -1128,7 +1126,18 @@ kbd,.kbd{font:bold 11px monospace;border:1px solid #20263f88;padding:0 4px}
  .coached .scene>canvas:first-child,.coached .scene canvas.vfx{height:62%!important;top:38%!important}
  .coached #reveal{display:none}
 }
+/* Room for a thumb */
+@media(max-width:900px){
+ .arena-opts button,.link,.bare a,.tab,.dex-modes button,.foes select,.filters select{min-height:40px}
+ .link,.bare a{display:flex;align-items:center}
+ #volume{height:40px}
+ #close{width:40px;height:40px;right:8px;top:10px;padding:0}
+ summary{padding-block:12px}
+}
 @media(max-width:360px){
+ .brand,#help{min-width:40px;min-height:40px}
+ #cards,#dex-grid{grid-template-columns:repeat(2,1fr)}
+ .unlocks td,.unlocks th{padding-inline:4px}
  .badges .tile{grid-template-columns:30px minmax(0,1fr);gap:0 6px;padding-inline:7px}
  .badges .medal{height:33px}
  .badges .tile b{font-size:11px}
