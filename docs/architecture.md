@@ -122,6 +122,7 @@ A fight has a `kind`. `server/fights.js` runs all three, and `settle()` in `shar
 | `client/overlay.js` | Dialogs, short messages, and where the keyboard goes after a redraw |
 | `client/dialogs.js` | What is in the dialogs |
 | `client/cards.js`, `road.js`, `stats.js`, `icons.js`, `ui.js` | Pieces that several pages share |
+| `client/keeper.js` | Saves the chosen team on the side, and again after a lost connection |
 | `client/store.js` | What this browser remembers, such as the team and the volume |
 | `client/art/arenas.js` | The six valleys around your team: `field.js` in the colours of each league |
 | `client/art/stage.js`, `client/art/stages/` | Where a fight takes place. `stageOf()` picks one from the fight's code, `stage.js` shows it, and each stage has its own file |

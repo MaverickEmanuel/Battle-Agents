@@ -38,15 +38,15 @@ test('how many wins a league is away',()=>{
 })
 test('the one thing to do about an agent',()=>{
  const act=(me,id,state={},team=TEAM)=>{const {act,label}=agentAction({me,mode:'online',local:false,...state},id,team);return [act,label]}
- const used={tokens:20*M,recent:{'2026-12-23':M}}
+ const used={tokens:20*M,recent:{'2026-12-23':M}},computers={a:{os:'darwin',at:1}}
  assert.deepEqual(act(player({coins:60}),'barista'),['upgrade:barista:2','Upgrade to level 2'])
  assert.deepEqual(act(player({coins:49}),'barista'),['view:arena','Go to the arena'])
  assert.deepEqual(act(player(),'barista',{},['tracer']),['use:barista','Add to my team'])
  assert.deepEqual(act(player(),'hardhat'),['view:connect/claude','Connect Claude Code'])
- assert.deepEqual(act(player({computers:{a:{os:'darwin',at:1}}}),'hardhat'),['view:progress','See what counts'],'one plugin counts all three tools')
+ assert.deepEqual(act(player({computers}),'hardhat'),['view:progress','See what counts'],'one plugin counts all three tools')
  assert.deepEqual(act(player(),'hardhat',{mode:'local',local:true}),['view:progress','See what counts'])
- assert.deepEqual(act(player({claude:used}),'hardhat'),['view:arena','Fight for trophies'])
- assert.deepEqual(act(player({claude:used,trophies:700}),'hardhat'),['view:progress','See what counts'])
+ assert.deepEqual(act(player({claude:used,computers}),'hardhat'),['view:arena','Fight for trophies'])
+ assert.deepEqual(act(player({claude:used,computers,trophies:700}),'hardhat'),['view:progress','See what counts'])
  assert.deepEqual(act(player(),'hardhat',{mode:'visitor'}),['login','Log in with GitHub'])
  assert.deepEqual(act(player({coins:60}),'barista',{game:{winner:null}}),['view:arena','Back to your fight'])
  assert.deepEqual(act(player({coins:60}),'barista',{game:{winner:0}}),['upgrade:barista:2','Upgrade to level 2'],'from the panel after a fight')
@@ -64,18 +64,24 @@ test('which agents can be upgraded',()=>{
  assert.deepEqual(upgradable(player({coins:10})),[])
 })
 test('the lowest level leaves a full team, and nobody who has just been added',()=>{
- const me=player({levels:{barista:9,tracer:10,astronomer:4,gamer:4,headphones:1,detective:1}}),chosen=new Set()
- const add=(team,id)=>{const out=makesRoom(me,team,chosen);chosen.add(id);return [...team.filter(x=>x!==out),id]}
+ const me=player({levels:{barista:9,tracer:10,astronomer:4,gamer:4,headphones:1,detective:1}}),chosen=new Map()
+ const add=(team,id)=>{const out=makesRoom(me,team,chosen,id);chosen.set(id,out);return [...team.filter(x=>x!==out),id]}
  let team=add(['tracer','astronomer','barista'],'headphones')
  assert.deepEqual(team,['tracer','barista','headphones'])
  team=add(team,'detective')
  assert.deepEqual(team,['tracer','headphones','detective'])
  team=add(team,'gamer')
  assert.deepEqual(team,['headphones','detective','gamer'],'three presses give a new team')
- assert.deepEqual(add(team,'barista'),['detective','gamer','barista'],'then the first of them makes room')
- assert.equal(makesRoom(player(),TEAM,new Set()),'astronomer','of equals, the one furthest back')
+ assert.deepEqual(add(team,'matcha'),['detective','gamer','matcha'],'then the first of them makes room')
+ assert.equal(makesRoom(player(),TEAM,new Map(),'gamer'),'astronomer','of equals, the one furthest back')
+ assert.equal(makesRoom(me,['tracer','headphones','detective'],new Map([['headphones','astronomer'],['detective','barista']]),'astronomer'),'headphones','someone who comes back')
 })
 test('someone whose work has counted hears that no computer is connected any more',()=>{
  const me=player({claude:{tokens:5}}),at=(more,state={})=>cutOff({mode:'online',local:false,me:{...me,...more},...state})
  assert.deepEqual([at({}),at({computers:{a:{at:1}}}),at({},{local:true}),at({},{mode:'visitor'}),cutOff({mode:'online',me:player()})],[true,false,false,false,false])
+})
+test('an agent that needs more work says so when no computer is connected',()=>{
+ const why=more=>agentAction({me:{...player({claude:{tokens:5}}),...more},mode:'online',local:false},'hardhat',TEAM)
+ assert.deepEqual(why({}),{act:'view:connect/claude',label:'Connect Claude Code',why:'No computer is connected, so your coding doesn’t count.'})
+ assert.equal(why({computers:{a:{at:1}}}).label,'Fight for trophies')
 })

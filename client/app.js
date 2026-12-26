@@ -30,6 +30,7 @@ import {gaveUp} from './result.js'
 import {store,tabStore} from './store.js'
 import {write} from './ui.js'
 import {post,stream} from './api.js'
+import {createKeeper} from './keeper.js'
 import {createLive} from './live.js'
 import {createTutorial} from './tutorial.js'
 
@@ -197,6 +198,11 @@ async function sawTutorial(){
  return reply({act:'tutored'}).catch(()=>state)
 }
 const live=createLive({ask,show,failed,free,stream,missed}),{call}=live
+const keeper=createKeeper(async team=>{
+ await post({act:'team',team})
+ if(state.me.team.join()===team.join())return
+ state.me.team=team;render()
+})
 const REFUSED={failed:loginFailedDialog,closed:loginClosedDialog}
 const invitation=()=>lobby.room&&modal(...inviteDialog(lobby.room,{visitor:state.mode==='visitor',fresh:needsTutorial(state.me),closed,team:lobby.names()}))
 // Someone came with a link to a room. Whoever waits there may be gone, and that is better heard before logging in.
@@ -218,11 +224,12 @@ async function askRoom(){
  lobby.room=null;render()
  if(dialog.open&&$('#content [data-do=joinroom]'))modal(...roomGoneDialog(false))
 }
+function arrive({me,mode}){keeper.forget();lobby.enter(me,mode)}
 function enter(v,act){
  say=WORDS[v.mode]
  store.set('mode',v.mode)
  for(const el of document.querySelectorAll('[data-say]'))el.textContent=say[el.dataset.say]
- lobby.enter(v.me,v.mode)
+ arrive(v)
  if(isPlayer(v.mode))tabStore.remove(SAVED)
  if(state){
   if(state.me.tutored){hadTutorial=true;store.set('tutored','1')}
@@ -240,6 +247,8 @@ function enter(v,act){
 }
 async function show(v,act){
  if(v.mode!==state?.mode)enter(v,act)
+ // Someone else has logged in, in another tab.
+ else if(v.me.created!==state.me.created)arrive(v)
  if(JSON.stringify(v)!==JSON.stringify(state)||act!=='state'){
   const g=v.game,old=state?.game
   if(g&&old?.code===g.code&&g.log.length>old.log.length){
@@ -307,6 +316,7 @@ function free(){
   route()
   if(early)$('[data-do="'+early+'"]')?.click()
  }
+ if(!lost)keeper.again()
  showNext()
 }
 // The button whose answer is on its way.
@@ -326,7 +336,11 @@ function redraw(){
 const openPractice=()=>modal(...practiceDialog(state.me,{foes:lobby.foes(),chosen:!!lobby.rivals,pays:isPlayer(state.mode)}))
 // Whoever joins a full team pushes someone out, and the player should hear who.
 // Without an account, the page keeps the team itself.
-function keepTeam(){if(isPlayer(state.mode)&&isTeam(lobby.team))call('team',{team:lobby.team})}
+function keepTeam(){
+ if(!isPlayer(state.mode)||!isTeam(lobby.team))return
+ state.me.team=lobby.team
+ keeper.keep(lobby.team)
+}
 function joined(id,out){
  const {name}=agent(id)
  toast(out?name+' is in. '+agent(out).name+' steps out.':name+' is on your team')
@@ -405,12 +419,12 @@ const actions={
  card(id){
   if(state.game)return
   const out=lobby.toggle(id)
-  render();keepTeam()
+  keepTeam();render()
   if(out)joined(id,out)
  },
  use(id){
   const out=lobby.bring(id)
-  dialog.close();render();keepTeam();go('arena')
+  dialog.close();keepTeam();render();go('arena')
   joined(id,out)
  },
  versus(id){lobby.against(id);due.push(openPractice);go('arena')},

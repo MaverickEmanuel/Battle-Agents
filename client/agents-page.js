@@ -12,7 +12,7 @@ import {answerTurn,demoTurn} from './art/demo.js'
 import {drawArena} from './art/arenas.js'
 import {moveOf,ready} from './art/sheets.js'
 import {agentCard,movesLine,priceLine} from './cards.js'
-import {agentAction,estimate,goalRows,sorted,SORTS,winsLeft} from './goals.js'
+import {agentAction,cutOff,estimate,goalRows,sorted,SORTS,winsLeft} from './goals.js'
 import {coin,crown,icon,shield} from './icons.js'
 import {statsOf} from './stats.js'
 import {amount,bar,count,localDay,mini,tag,write} from './ui.js'
@@ -86,7 +86,7 @@ export function createAgentsPage(root,{team,sounds}){
  }
  const pips=n=>'<span class="pips" aria-hidden="true">'+Array.from({length:LEVELS.max},(_,i)=>'<i'+(i<n?' class="on"':'')+'></i>').join('')+'</span>'
  function goals(){
-  const {me,mode}=state,x=agent(current),rows=goalRows(me,current),after=!rows[0].done&&estimate(me,current,localDay(Date.now())),wins=mode==='visitor'?'':winsLeft(me,current)
+  const {me,mode}=state,x=agent(current),rows=goalRows(me,current),after=!rows[0].done&&!cutOff(state)&&estimate(me,current,localDay(Date.now())),wins=mode==='visitor'?'':winsLeft(me,current)
   return '<div class="goal"><h3>To unlock '+x.name+'</h3>'+rows.map(r=>'<div class="goal-row'+(r.done?' done':'')+'"><span><b>'+r.label+'</b><span>'+r.text+(r.done?icon('tick')+'<span class="sr">, done</span>':'')+'</span></span>'+bar(r.part,r.label+': '+r.text)
    +(r.key==='tokens'&&after?'<small>'+after+'</small>':r.key==='trophies'&&wins?'<small>'+wins+'</small>':'')+'</div>').join('')+'</div>'
  }

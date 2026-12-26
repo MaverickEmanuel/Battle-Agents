@@ -1,5 +1,6 @@
 // The Connect page: what to paste so a coding tool's work counts, and whether it has arrived.
 import {FAMILIES} from '../shared/agents.js'
+import {DAY} from '../shared/days.js'
 import {HARNESSES,TOOLS} from '../shared/harnesses.js'
 import {ago,btn,esc,plural,write} from './ui.js'
 import {silent} from './goals.js'
@@ -37,12 +38,13 @@ export function commandHtml(paste,{game,key},shown){
 // todo: something is still to do, and then leaving isn't the main thing on the page. waited: how long nothing has come, in ms.
 export function arrival(me,tool,now,waited=0){
  const {name}=HARNESSES[tool],{atOnce,next}=SETUP[tool],all=Object.values(me.computers),last=Math.max(0,...all.map(c=>c.at))
- // batch: it has reported work, not only said hello.
- if(last&&all.find(c=>c.at===last).batch){
+ // batch: it has reported work, not only said hello. One that said no more for a day has been given up.
+ const waiting=all.filter(c=>!c.batch&&now-c.at<DAY).length
+ if(last&&!waiting){
   const quiet=silent(me,now)
   return {done:true,text:plural(all.length,'computer')+' connected.',more:'Last seen '+ago(last,now)+'. '+(quiet?'Coded since then? Do step 3 again.':'Paste the line on another one, and this becomes '+(all.length+1)+'.'),todo:quiet}
  }
- if(last)return {done:true,text:all.length>1?all.length+' computers connected.':'Connected.',more:next,todo:true}
+ if(last)return {done:true,text:all.length>1?all.length+' computers connected.':'Connected.',more:(all.length>1?(waiting>1?waiting+' of them have':'One of them has')+' counted nothing yet. ':'')+next,todo:true}
  if(waited>=PATIENCE)return {done:false,text:'Still nothing?',more:'Copy the line again with the Copy button. Restart '+name+'. Check that <code>node --version</code> says 22 or more.'}
  return {done:false,text:'Waiting for your computer…',more:atOnce?'This changes by itself once you have pasted the line.':'This changes by itself, a moment after '+name+' has answered your message.'}
 }

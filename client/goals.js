@@ -47,9 +47,12 @@ export function winsLeft(me,id){
  const wins=how=>Math.ceil((trophies.goal-trophies.have)/worth(me.trophies,me.trophies,how).win),players=wins(),computer=wins({cpu:true})
  return trophies.done?'':'That is about '+plural(players,'win')+(computer>players?' against players, or '+computer+' against the computer.':'.')
 }
-// Who leaves a full team for someone new: the lowest level, and of equals the one further back. chosen: who has been added
-// since the last fight. They stay, so that three presses give a new team of three.
-export function makesRoom(me,team,chosen){
+// Who leaves a full team for `id`: the lowest level, and of equals the one further back. chosen: who has been added since
+// the last fight, and who left for them. Those stay, so that three presses give a new team of three. Someone who comes back
+// takes the place of whoever they had left for.
+export function makesRoom(me,team,chosen,id){
+ const back=team.find(x=>chosen.get(x)===id)
+ if(back)return back
  const others=team.filter(id=>!chosen.has(id))
  return others.length?others.toReversed().reduce((a,b)=>levelOf(me,b)<levelOf(me,a)?b:a):team[0]
 }
@@ -66,6 +69,7 @@ export function agentAction({me,mode,local,game},id,team){
  const {harness}=unlockFor(id),{tokens,trophies}=needs(me,id),tool=HARNESSES[harness].name
  if(!tokens.done&&!seen(me,harness))return local||connected(me)?{act:'view:progress',label:'See what counts',why:'We haven’t seen '+tool+' yet. Use it on '+(local?'this':'a connected')+' computer, and it counts by itself.'}
   :{act:'view:connect/'+harness,label:'Connect '+tool,why:'We haven’t seen '+tool+' yet. Connect it, and your work in it counts.'}
+ if(!tokens.done&&cutOff({me,mode,local}))return {act:'view:connect/'+harness,label:'Connect '+tool,why:'No computer is connected, so your coding doesn’t count.'}
  if(!trophies.done)return {act:'view:arena',label:'Fight for trophies',why:''}
  return {act:'view:progress',label:'See what counts',why:'Keep using '+tool+'. The rest is done.'}
 }

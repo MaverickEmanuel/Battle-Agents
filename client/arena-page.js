@@ -30,9 +30,9 @@ export function createArenaPage(root,{arena,vfx,fight,goTo}){
  const $=s=>root.querySelector(s)
  // rivals: the computer's team in practice, or null for the next one in line. ends: when the search ends.
  // room: {code, host} of an invitation that is still open. host is missing until the game has said who it is.
- // chosen: who has been added since the last fight.
+ // chosen: who has been added since the last fight, and who left the team for them.
  let state=null,team=[...STARTERS],rivals=null,room=null,ends=0
- const chosen=new Set()
+ const chosen=new Map()
 
  function strip(){
   const {me,mode}=state
@@ -122,7 +122,7 @@ export function createArenaPage(root,{arena,vfx,fight,goTo}){
  function render(next){
   if(next.game?.looking!=null&&next!==state)ends=Date.now()+next.game.looking
   state=next
-  if(state.game)chosen.clear()
+  if(state.game?.winner===null)chosen.clear()
   const {me,mode,game:g}=state,two=g?.p.length===2,done=g?.winner!=null,why=done&&whyOf(g),list=g||room?[]:openSteps(),lone=!g&&!list.length&&cutOff(state)
   const show=(s,on,html)=>{$(s).hidden=!on;if(on&&html!=null)write($(s),html)}
   drawArena($('.scene>canvas'),leagueOf(me.trophies).id)
@@ -149,9 +149,9 @@ export function createArenaPage(root,{arena,vfx,fight,goTo}){
  }
  // Adds an agent to the team or takes it out. Returns who had to make room, if anyone did.
  function toggle(id){
-  const had=team.includes(id),out=had||team.length<TEAM?undefined:makesRoom(state.me,team,chosen)
+  const had=team.includes(id),out=had||team.length<TEAM?undefined:makesRoom(state.me,team,chosen,id)
   team=had?team.filter(x=>x!==id):[...team.filter(x=>x!==out),id]
-  if(!had)chosen.add(id)
+  if(!had)chosen.set(id,out)
   if(!isPlayer(state.mode))store.set('team',JSON.stringify(team))
   return out
  }
