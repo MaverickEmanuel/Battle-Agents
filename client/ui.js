@@ -35,3 +35,12 @@ export function localDay(at){
  const d=new Date(at)
  return [d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-')
 }
+export function nextLocalDay(at){
+ const d=new Date(at)
+ return new Date(d.getFullYear(),d.getMonth(),d.getDate()+1).getTime()
+}
+// The two kinds of day end at different times, so a page says how long is left. Rounded up: it is never too early.
+export function timeTo(at,now){
+ const minutes=Math.ceil((at-now)/6e4)
+ return minutes<60?plural(minutes,'minute'):plural(Math.ceil(minutes/60),'hour')
+}

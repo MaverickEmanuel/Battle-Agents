@@ -2,6 +2,7 @@
 // fight brought. fight.js draws the fight itself.
 import {agent,STARTERS} from '../shared/agents.js'
 import {cpuTeam,isLevel} from '../shared/cpu.js'
+import {nextDay} from '../shared/days.js'
 import {isTeam,TEAM} from '../shared/fight.js'
 import {leagueOf} from '../shared/league.js'
 import {levelOf} from '../shared/player.js'
@@ -18,7 +19,7 @@ import {again,endOf,resultLines,worthText} from './result.js'
 import {whereIs} from './road.js'
 import {nextStep,steps} from './steps.js'
 import {keyFor,store} from './store.js'
-import {bar,btn,esc,mini,names,plural,write} from './ui.js'
+import {bar,btn,esc,mini,names,plural,timeTo,write} from './ui.js'
 import {isPlayer,WORDS} from './words.js'
 
 const HIDDEN='stepsHidden'
@@ -33,10 +34,10 @@ export function createArenaPage(root,{arena,vfx,fight,goTo}){
  function strip(){
   const {me,mode}=state
   if(!isPlayer(mode))return '<p>'+WORDS[mode].strip+'</p>'
-  const {league,part,text}=whereIs(me.trophies),day=today(me,Date.now())
+  const {league,part,text}=whereIs(me.trophies),now=Date.now(),day=today(me,now)
   return '<a class="place" href="#leagues">'+shield(league.id)+'<span><b>'+league.name+'</b><small>'+plural(me.trophies,'trophy','trophies')+'</small></span></a>'
    +'<div class="to-next">'+bar(part,text)+'<small>'+text+'</small></div>'
-   +'<div class="day-coins">'+coin()+'<span><b>'+day.coins+' of '+COINS.fightsADay+' coins today</b><small>'+(day.won?'From fights. It starts again at midnight UTC.':'+'+COINS.firstWin+' more for your first ranked win today')+'</small></span></div>'
+   +'<div class="day-coins">'+coin()+'<span><b>'+day.coins+' of '+COINS.fightsADay+' coins today</b><small>'+(day.won?'From fights. It starts again in '+timeTo(nextDay(now),now)+'.':'+'+COINS.firstWin+' more for your first ranked win today')+'</small></span></div>'
    +(me.streak>1?'<div class="on-a-run"><b>'+me.streak+'</b><small>wins in a row</small></div>':'')
  }
  function openSteps(){
@@ -146,6 +147,7 @@ export function createArenaPage(root,{arena,vfx,fight,goTo}){
  const foes=()=>cpuTeam(rivals,state.me.progress.cpuWins,team)
  return {
   render,link,foes,toggle,
+  redate(){if(!state.game)write($('#strip'),strip())},
   get team(){return team},
   get room(){return room},
   set room(code){room=code},

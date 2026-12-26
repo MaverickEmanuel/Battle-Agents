@@ -1,6 +1,7 @@
 // Days as text, such as 2026-12-24.
 export const DAY=864e5
 export const dayOf=ms=>new Date(ms).toISOString().slice(0,10) // in UTC
+export const nextDay=ms=>(Math.floor(ms/DAY)+1)*DAY // when the next one begins, in UTC
 // Reading it back catches 31 February, which JavaScript takes for a day in March.
 export function isDay(d){
  const at=typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)?Date.parse(d+'T00:00Z'):NaN

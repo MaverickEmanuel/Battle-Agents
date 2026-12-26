@@ -8,7 +8,7 @@ import {BADGES,COINS,KEEP,LEAGUES,USAGE} from '../shared/settings.js'
 import {hasAgent} from '../shared/unlocks.js'
 import {closeness,connected,goalRows,seen,sorted} from './goals.js'
 import {coin,crown,icon,medal} from './icons.js'
-import {ago,amount,bar,btn,count,localDay,mini,write} from './ui.js'
+import {ago,amount,bar,btn,count,localDay,mini,nextLocalDay,timeTo,write} from './ui.js'
 import {isPlayer,WORDS} from './words.js'
 
 const SYSTEMS={darwin:'Mac',linux:'Linux',win32:'Windows'}
@@ -28,7 +28,7 @@ function toolCard(state,t,now){
 }
 const whatCounts=(me,now)=>'<div class="note"><h3>What counts</h3><ul><li><b>New tokens only:</b> what you send and what the agent writes. When it reads the same conversation again, that is not new work, so it doesn’t count.</li>'
  +'<li><b>At most '+amount(USAGE.tokensADay)+' a day for each tool.</b> More than that is fine, it just doesn’t count.</li>'
- +'<li><b>Coding pays coins:</b> 1 for every '+amount(COINS.tokensPerCoin)+' new tokens, up to '+COINS.codeADay+' a day. Today: '+codeCoins(me,localDay(now))+' of '+COINS.codeADay+'.</li>'
+ +'<li><b>Coding pays coins:</b> 1 for every '+amount(COINS.tokensPerCoin)+' new tokens, up to '+COINS.codeADay+' a day. Today: '+codeCoins(me,localDay(now))+' of '+COINS.codeADay+'. It starts again in '+timeTo(nextLocalDay(now),now)+'.</li>'
  +'<li><b>Your prompts stay private.</b> Only counts leave your computer.</li></ul></div>'
 function computers({me,local},now){
  const list=Object.values(me.computers).sort((a,b)=>b.at-a.at)

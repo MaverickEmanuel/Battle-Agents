@@ -407,5 +407,6 @@ setInterval(()=>{
  el.hidden=live.busy&&!el.textContent||left==null||left>20||!fighting(g)||!!g.mine
  if(!el.hidden){el.textContent=Math.max(0,left)+' seconds to pick';el.className=left<=5?'short':''}
 },200)
-// "Last seen 2 minutes ago" goes out of date while the page is open.
-setInterval(()=>{if(state&&(shown==='connect'||shown==='progress')&&!document.hidden){const place=placeOf(document.activeElement);pages[shown].render(state);refocus(place)}},30000)
+// "Last seen 2 minutes ago" and "again in 5 hours" go out of date while the page is open.
+const dated={arena:lobby.redate,progress:progress.render,connect:connect.render}
+setInterval(()=>{if(state&&dated[shown]&&!document.hidden){const place=placeOf(document.activeElement);dated[shown](state);refocus(place)}},30000)
