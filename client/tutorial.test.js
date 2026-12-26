@@ -76,6 +76,8 @@ test('following the tips teaches all five ideas, in the guided rounds, and wins'
   // Every suggested answer in the guided rounds beat Beta.
   for(const r of g.log.slice(0,GUIDED))assert.equal(r.picks[0].move,answerTo(r.picks[1].move))
   assert.equal(tips.at(-1).id,'won')
+  assert.equal(tips.filter(t=>t.id==='choose').length,1,'after that, a tip about who to send in')
+  assert.match(tips.find(t=>t.id==='room').text,/^\w+ has \d of 4 blocks full/)
  }
 })
 test('only the suggested button works in the guided rounds, and the rest is free',()=>{

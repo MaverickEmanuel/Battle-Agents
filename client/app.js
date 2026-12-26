@@ -117,6 +117,8 @@ function showNext(){
 }
 function route(){
  const [name,id]=location.hash.slice(1).split('/'),view=Object.hasOwn(pages,name)?name:'home',same=view===shown,place=same&&placeOf(document.activeElement)
+ // The landing page is there before the scripts, so someone may have scrolled it already.
+ const read=!shown&&view==='home'
  if(!same){
   if(shown){pages[shown].stop?.();dialog.close()}
   else for(const id of ['loading','broken'])$('#'+id).remove()
@@ -128,10 +130,10 @@ function route(){
   nameTab()
  }
  pages[view].render(state)
- if(!same)scrollTo(0,0)
+ if(!same&&!read)scrollTo(0,0)
  pages[view].start?.(id)
  if(view==='arena')arena.layout()
- if(same&&view==='agents')scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})
+ if(same&&view==='agents')scrollTo({top:0,behavior:glide()})
  if(same)refocus(place)
  else showNext()
 }
@@ -246,6 +248,15 @@ function enter(v,act){
  if(to)history.replaceState(null,'',to)
  if(shown)route()
 }
+const glide=()=>matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'
+// On a phone the buttons can be so far down that the top of the fight is off the screen, where the cards show both picks.
+// Brings it back, and returns the way to the buttons. That does nothing if the player has scrolled in the meantime.
+function watchFight(){
+ const {top,height}=scene.getBoundingClientRect(),from=scrollY,to=from+top
+ if(top>-height*.08)return()=>{}
+ scrollTo({top:to,behavior:glide()})
+ return()=>{if(Math.abs(scrollY-to)<5)scrollTo({top:from,behavior:glide()})}
+}
 async function show(v,act){
  if(v.mode!==state?.mode)enter(v,act)
  // Someone else has logged in, in another tab.
@@ -256,7 +267,10 @@ async function show(v,act){
    // Rounds missed while the page slept are skipped, apart from the last.
    kept=placeOf(document.activeElement)
    tutorial.hush()
+   const back=watchFight()
    await fight.round(g.log.at(-1))
+   // The result is shown over the fight.
+   if(g.winner==null)back()
   }
   if(g&&g.winner!=null&&old?.winner==null){
    play(['win','lose','draw'][g.winner])

@@ -1,5 +1,5 @@
 // Opens the real pages in Chrome and plays: npm run pages, after npm run build.
-/* global document */
+/* global document, innerHeight */
 import assert from 'node:assert/strict'
 import {existsSync} from 'node:fs'
 import {join} from 'node:path'
@@ -12,6 +12,8 @@ const PAGES = {'': 'SwarmBrawl', arena: 'Arena', agents: 'Agents', leagues: 'Lea
 // The page treats 127.0.0.1 as a game on one's own computer. tools/chrome.js sends every .test address there.
 const ONLINE = {host: 'swarmbrawl.test'}
 const SIZES = [[1280, 900], [390, 844], [320, 640]]
+// What Safari's bars leave of a phone.
+const PHONE = [390, 664]
 
 async function player(t, url, [width, height] = SIZES[0]) {
   const chrome = await openChrome()
@@ -55,14 +57,21 @@ test('every page opens at three sizes, without errors and without scrolling side
   assert.deepEqual(page.errors, [])
 })
 
+function readable() {
+  const [tip, button] = ['.tip', '.suggested'].map(selector => document.querySelector(selector).getBoundingClientRect())
+  return tip.top >= 0 && button.bottom <= innerHeight && (button.top >= tip.bottom || button.bottom <= tip.top)
+}
 test('a visitor learns the rules by pressing what is suggested', async t => {
-  const {url} = await online(t, ONLINE), page = await player(t, url, SIZES[1])
+  const {url} = await online(t, ONLINE), page = await player(t, url, PHONE)
   await page.click('#play')
   await page.see('.tip')
   await until(async () => {
     const [round, waits] = await page.run(() => [document.querySelector('#turn').textContent, !!document.querySelector('.suggested:not(:disabled)')])
     if (round.startsWith('Round 4.')) return true
-    if (waits) await page.click('.suggested')
+    if (waits) {
+      await until(() => page.run(readable), 'the tip and its button are on the screen together', 5000)
+      await page.click('.suggested')
+    }
   }, 'three rounds are played', 40000)
   assert.deepEqual(page.errors, [])
 })

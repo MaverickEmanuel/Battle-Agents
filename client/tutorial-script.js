@@ -38,7 +38,7 @@ const percent=n=>Math.round(n*100)+'%'
 const agents=n=>n+(n===1?' agent':' agents')
 const leak=move=>FOE+'’s commit says “'+COMMITS[move]+'”, so it will pick '+MOVES[move]+'.'
 const cheat='Quick smashes Shield, Shield stops Power, and Power outhits Quick.'
-const full='At '+RULES.blocks+', it sits out a round.'
+const fills={title:'Every move fills purple blocks',text:'Quick fills '+fillOf(QUICK)+', Power and Shield fill '+fillOf(POWER)+'. '}
 const wear='and takes '+percent(RULES.wear)+' more damage from now on.'
 const emptied='It comes back empty, but takes '+percent(RULES.wear)+' more damage, and more each time.'
 
@@ -69,6 +69,7 @@ function nextTip(g,{chosen=null,picking=false,told={}}={}){
   if(chosen==null&&resting&&fresh('compact'))return {id:'compact',title:name(resting)+' sits out this round',text:'Its '+RULES.blocks+' blocks are full. '+emptied,...step}
   if(chosen==null&&resting)return {id:'back',title:name(resting)+' sits out this round',text:'It comes back with empty blocks.',...step}
   if(chosen==null&&last?.fallen.some(f=>!f.side))return {id:'ko',title:'Knocked out',text:'That agent is gone for this fight. You have '+agents(alive(me).length)+' left.',...step}
+  if(!fresh('choose'))return {id:'room',title:'Send in someone with room',text:name(me.team[best])+' has '+me.team[best].context+' of '+RULES.blocks+' blocks full'+(best===back?' after its rest':'')+'.',...step}
   return {id:'choose',title:'Changing is free',text:FOE+' only finds out at the reveal. It can change too, so another agent may come.',...step}
  }
  if(!up)return null
@@ -80,7 +81,7 @@ function nextTip(g,{chosen=null,picking=false,told={}}={}){
  // The suggested move would fill this agent up, and somebody else has room for it.
  const swap=!room(up,answer??QUICK)&&room(me.team[best],answer??QUICK)
  const change={todo:'Change to '+name(me.team[best])+'.',point:'change'}
- if(swap&&fresh('context'))return {id:'context',title:'Every move fills blocks',text:name(up)+' has '+up.context+' of '+RULES.blocks+' purple blocks full. '+full,...change}
+ if(swap&&fresh('context'))return {id:'context',title:fills.title,text:fills.text+name(up)+' has '+up.context+' of '+RULES.blocks+', under its HP. At '+RULES.blocks+', it sits out a round.',...change}
  if(broken&&fresh('compact'))return {id:'compact',title:name(broken)+' sits out this round',text:'Its blocks were full. '+emptied+hint,...act}
  if(!guided&&fresh('free'))return {id:'free',title:'No more leaks',text:FOE+' made its repo private. From now on its picks are secret.'+(swap?' And '+name(up)+' is nearly full.':''),...(swap?change:act)}
  if(g.round>=LIMIT-3&&fresh('limit'))return {id:'limit',title:FOE+' has to leave soon',text:'Its usage limit runs out after round '+LIMIT+'. If you are still standing then, you win.',...act}
@@ -94,7 +95,7 @@ function nextTip(g,{chosen=null,picking=false,told={}}={}){
   return {id:'power',title:'Two attacks? Both land',text:leak(move)+' Power hits about twice as hard.',...act}
  }
  if(alone&&fresh('last'))return {id:'last',title:'Your last agent never sits out',text:'There is nobody left to take over the shift.',...act}
- if(fresh('context'))return {id:'context',title:'Every move fills blocks',text:'The purple ones. Quick fills '+fillOf(QUICK)+', Power and Shield fill '+fillOf(POWER)+'. When an agent has '+RULES.blocks+', it sits out a round.',...act}
+ if(fresh('context'))return {id:'context',title:fills.title,text:fills.text+'When an agent has '+RULES.blocks+', it sits out a round.',...act}
  if(fresh('compact'))return {id:'compact',title:'Full agents sit out',text:'An agent with '+RULES.blocks+' full blocks compacts. It misses a round, '+wear,...act}
  if(!alone&&fresh('rest'))return {id:'rest',title:'Resting clears blocks',text:rest,...act}
  if(!alone&&fresh('choose'))return {id:'choose',title:'Changing is free',text:'Press Change when an agent needs a rest. '+FOE+' only finds out at the reveal.',...act}

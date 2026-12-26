@@ -2,7 +2,7 @@
 // tutorial-script.js decides what Beta does and what each tip says. This file runs the fight and shows the tips.
 import {createPractice} from './practice.js'
 import {tabStore} from './store.js'
-import {BETA,BETA_HP,betaPick,FOE,LIMIT,momentOf,PLAYERS,tipFor} from './tutorial-script.js'
+import {BETA,BETA_HP,betaPick,FOE,GUIDED,LIMIT,momentOf,PLAYERS,tipFor} from './tutorial-script.js'
 
 const KEY='tutorialFight'
 export function tutorialFight(){
@@ -42,6 +42,8 @@ export function createTutorial({storage=tabStore}={}){
  function reveal(){
   if(!game||!shown?.offsetParent)return
   if(!document.activeElement.offsetParent)button?.focus({preventScroll:true})
+  // The speech bubble stays at the top of the screen, so the button has to end up below it.
+  shown.style.setProperty('--under-tip',(shown.querySelector('.tip')?.offsetHeight??0)+30+'px')
   ;(button||shown.querySelector('#controls')).scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})
  }
  return {
@@ -77,6 +79,7 @@ export function createTutorial({storage=tabStore}={}){
    if(only)for(const el of page.querySelectorAll('[data-do]'))if(!this.allows(el.dataset.do))el.disabled=true
    page.classList.toggle('coached',!!tip)
    page.classList.toggle('guided',!!only)
+   page.classList.toggle('early',!!tip&&game.round<GUIDED&&!told.context)
    box.classList.toggle('asking',!!picking)
    if(!shown){shown=page;new ResizeObserver(aim).observe(page)}
    aim()
