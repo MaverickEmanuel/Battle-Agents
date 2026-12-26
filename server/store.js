@@ -5,7 +5,7 @@ import {dirname,join} from 'node:path'
 import {DatabaseSync} from 'node:sqlite'
 import {DAY} from '../shared/days.js'
 import {newTools} from '../shared/player.js'
-import {KEEP,USAGE} from '../shared/settings.js'
+import {KEEP,MATCH,USAGE} from '../shared/settings.js'
 import {id,loadSave,newUser} from './save.js'
 
 const SCHEMA=2
@@ -29,6 +29,11 @@ CREATE TABLE logs(player TEXT NOT NULL, log TEXT NOT NULL, sender TEXT NOT NULL,
 CREATE INDEX log_age ON logs(at);
 CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 PRAGMA user_version=${SCHEMA};`
+// Which GitHub account used a name here first. It is never overwritten, because on GitHub a name can go to someone else.
+// Databases from before it get it on their next start.
+const LOGINS=`
+CREATE TABLE IF NOT EXISTS logins(login TEXT PRIMARY KEY COLLATE NOCASE, github INTEGER NOT NULL) WITHOUT ROWID;
+INSERT OR IGNORE INTO logins SELECT login,github FROM players WHERE github IS NOT NULL ORDER BY created;`
 
 function inspect(file){
  const wrong=file+' is not a SwarmBrawl database. It has not been changed. SAVE names a database file, such as save.db, and a save.json beside it is imported.'
@@ -82,6 +87,7 @@ export function openStore(file,{local=false,log=console.log,patience=5000}={}){
   }
  }
  if(!db.prepare('PRAGMA user_version').get().user_version)transaction(()=>db.exec(TABLES))
+ transaction(()=>db.exec(LOGINS))
  function onBoard(write){
   const all=db.prepare(write('wins>0')),one=db.prepare(write('wins>0 AND country=?'))
   return (country,...rest)=>country?one.all(country,...rest):all.all(...rest)
@@ -97,14 +103,20 @@ export function openStore(file,{local=false,log=console.log,patience=5000}={}){
   session:db.prepare('SELECT player FROM sessions WHERE hash=? AND expires>?'),
   dropSession:db.prepare('DELETE FROM sessions WHERE hash=?'),
   forgetSessions:db.prepare('DELETE FROM sessions WHERE expires<=?'),
-  loggedIn:db.prepare('SELECT DISTINCT player,login FROM sessions JOIN players ON players.id=player'),
+  loggedIn:db.prepare('SELECT DISTINCT player,login,github FROM sessions JOIN players ON players.id=player'),
   endSessions:db.prepare('DELETE FROM sessions WHERE player=?'),
-  loginTaken:db.prepare('SELECT 1 FROM players WHERE login=? COLLATE NOCASE AND github<>?'),
-  tracker:db.prepare('SELECT id,login FROM players WHERE tracker=?'),
+  endOtherSessions:db.prepare('DELETE FROM sessions WHERE player=? AND hash<>?'),
+  claimLogin:db.prepare('INSERT OR IGNORE INTO logins VALUES(?,?)'),
+  ownerOf:db.prepare('SELECT github FROM logins WHERE login=?'),
+  tracker:db.prepare('SELECT id,login,github FROM players WHERE tracker=?'),
   board:onBoard(where=>"SELECT id,name,title,country,trophies,wins,json_extract(data,'$.team[0]') agent FROM players WHERE "+where+' ORDER BY trophies DESC,rowid LIMIT ?'),
   ahead:onBoard(where=>'SELECT count(*) n FROM players WHERE '+where+' AND trophies>?'),
   total:onBoard(where=>'SELECT count(*) n FROM players WHERE '+where),
   addResult:db.prepare('INSERT INTO results(at,a,b,winner,kind,rounds,ended,trophies_a,trophies_b) VALUES(?,?,?,?,?,?,?,?,?)'),
+  // Such fights cost nothing to start, so without this one player could fill the disk. The page shows KEEP.history, and
+  // metComputer has to find the ones of today.
+  keepNewest:db.prepare(`DELETE FROM results WHERE a=?1 AND kind=?2 AND b IS ?3 AND rowid NOT IN (
+   SELECT rowid FROM results WHERE a=?1 AND kind=?2 AND b IS ?3 ORDER BY at DESC,rowid DESC LIMIT ${Math.max(KEEP.history,MATCH.computerADay)})`),
   history:db.prepare(`SELECT at,kind,side,winner,r.trophies,rounds,ended,foe,f.name,f.title,f.country,f.trophies foeTrophies FROM (
    SELECT * FROM (SELECT rowid n,at,kind,0 side,winner,trophies_a trophies,rounds,ended,b foe FROM results WHERE a=?1 ORDER BY at DESC,rowid DESC LIMIT ?2)
    UNION ALL SELECT * FROM (SELECT rowid n,at,kind,1 side,winner,trophies_b trophies,rounds,ended,a foe FROM results WHERE b=?1 ORDER BY at DESC,rowid DESC LIMIT ?2)
@@ -193,16 +205,22 @@ export function openStore(file,{local=false,log=console.log,patience=5000}={}){
   player,addPlayer,update,transaction,meta,setMeta,
   byTracker:key=>sql.tracker.get(key),
   byGithub:number=>sql.github.get(number)?.id,
-  loginTaken:(login,github)=>!!sql.loginTaken.get(login,github),
-  nameTaken:(name,key=null)=>!!sql.named.get(name,key),
+  claimLogin(login,github){sql.claimLogin.run(login,github)},
+  ownerOf:login=>sql.ownerOf.get(login)?.github,
+  // The computer's name in a fight is not for players.
+  nameTaken:(name,key=null)=>/^computer$/i.test(name)||!!sql.named.get(name,key),
   addSession(hash,key,expires){sql.addSession.run(hash,key,expires)},
   playerIn:hash=>sql.session.get(hash,Date.now())?.player,
   dropSession(hash){sql.dropSession.run(hash)},
   setLogin(key,login){sql.login.run(login,key)},
-  keepSessions(ok){for(const {player,login} of sql.loggedIn.all())if(!ok(login))sql.endSessions.run(player)},
+  endOtherSessions(key,hash){sql.endOtherSessions.run(key,hash)},
+  keepSessions(ok){for(const {player,...account} of sql.loggedIn.all())if(!ok(account))sql.endSessions.run(player)},
   forget,board,history,
   // keys and trophies are for both sides, and winner is a side, or 2 for a draw.
-  addResult({at,keys:[a,b],winner,kind,rounds,ended=null,trophies}){sql.addResult.run(at,a,b,winner,kind,rounds,ended,...trophies)},
+  addResult({at,keys:[a,b],winner,kind,rounds,ended=null,trophies}){
+   sql.addResult.run(at,a,b,winner,kind,rounds,ended,...trophies)
+   if(!b||kind!=='ranked')sql.keepNewest.run(a,kind,b)
+  },
   // Ranked fights since then between two players, or between one and the computer.
   met:(a,b,since)=>(b?sql.met.get(a,b,since):sql.metComputer.get(a,since)).n,
   // Whether it is this computer that counts a log: the first one to report it does.

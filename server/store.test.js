@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {DatabaseSync} from 'node:sqlite'
 import {DAY} from '../shared/days.js'
-import {KEEP,USAGE} from '../shared/settings.js'
+import {KEEP,MATCH,USAGE} from '../shared/settings.js'
 import {newUser} from './save.js'
 import {openStore} from './store.js'
 
@@ -199,6 +199,42 @@ test('ranked fights are counted per opponent, whoever came first, and the comput
   assert.deepEqual([db.met(A,B,0),db.met(B,A,0),db.met(A,B,150),db.met(A,null,0),db.met(B,null,0),db.met(A,null,301)],[2,2,1,1,0,0])
 })
 
+test('of fights that cost nothing to start only the newest are kept, and that never brings back a fight for trophies',t=>{
+  const {file,open}=box(t,v2),db=open(),many=(n,at,keys,kind)=>{for(let i=0;i<n;i++)db.addResult({at:at+i,keys,winner:0,kind,rounds:3,trophies:[0,0]})}
+  many(50,100,[A,B],'ranked')
+  many(MATCH.computerADay,200,[A,null],'ranked')
+  many(100,300,[A,null],'practice')
+  many(1,400,[A,C],'room')
+  many(100,500,[A,B],'room')
+  assert.deepEqual([db.met(A,B,0),db.met(A,null,0)],[50,MATCH.computerADay])
+  many(100,700,[A,null],'ranked')
+  many(1,900,[B,null],'practice')
+  assert.deepEqual([db.met(A,B,0),db.met(A,null,0)],[50,KEEP.history])
+  assert(db.met(A,null,700)>=MATCH.computerADay)
+  assert.deepEqual([db.history(A).length,db.history(C).length],[KEEP.history,1])
+  const disk=new DatabaseSync(file,{readOnly:true}),{n}=disk.prepare('SELECT count(*) n FROM results').get()
+  disk.close()
+  assert.equal(n,50+3*KEEP.history+2)
+})
+
+test('a login belongs to the GitHub account that used it here first, also in a database from before that was kept',t=>{
+  const {file,open}=box(t),db=open({local:false})
+  db.addPlayer(A,undefined,{id:1,login:'Ada'})
+  db.claimLogin('ada',2)
+  assert.equal(db.ownerOf('ada'),2)
+  assert.equal(db.ownerOf('bob'),undefined)
+  db.addPlayer(B,undefined,{id:3,login:'Bob'})
+  db.close()
+  const again=open({local:false})
+  assert.deepEqual([again.ownerOf('ADA'),again.ownerOf('bob')],[2,3])
+  again.addPlayer(C,undefined,{id:4,login:'bob'})
+  again.close()
+  const disk=new DatabaseSync(file)
+  disk.exec("DROP TABLE logins;UPDATE players SET created=1 WHERE github=4")
+  disk.close()
+  assert.equal(open({local:false}).ownerOf('bob'),4)
+})
+
 test('the first computer to report a log is the one that counts it, until it has been silent for a week',t=>{
   t.mock.timers.enable({apis:['Date'],now:1e12})
   const db=box(t,v2).open(),log='0123456789abcdef',owns=(player,sender)=>db.claimLog(player,log,sender),later=days=>{t.mock.timers.tick(days*DAY);db.forget()}
@@ -220,8 +256,8 @@ test('only players who are still let in stay logged in',t=>{
   for(const [session,player] of [['one',A],['two',A],['three',B]])db.addSession(session,player,Date.now()+DAY)
   db.setLogin(B,'Bobby')
   const asked=[]
-  db.keepSessions(login=>{asked.push(login);return login==='Bobby'})
-  assert.deepEqual(asked.sort(),['Ada','Bobby'])
+  db.keepSessions(account=>{asked.push(account);return account.login==='Bobby'})
+  assert.deepEqual(asked.sort((a,b)=>a.github-b.github).map(x=>({...x})),[{login:'Ada',github:1},{login:'Bobby',github:2}])
   assert.deepEqual(['one','two','three'].map(db.playerIn),[undefined,undefined,B])
 })
 

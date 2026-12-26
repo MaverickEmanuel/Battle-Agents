@@ -1,5 +1,7 @@
 // The game over HTTP: pages and art, who is asking, and what they get back. It opens no port: server.js does that.
+import {createHash} from 'node:crypto'
 import fs from 'node:fs'
+import {hostname} from 'node:os'
 import {extname,join,resolve} from 'node:path'
 import {COUNTRIES} from '../shared/countries.js'
 import {dayOf} from '../shared/days.js'
@@ -9,7 +11,7 @@ import {isOpen,recordReport,upgrade,upgradeProblem} from '../shared/rewards.js'
 import {KEEP} from '../shared/settings.js'
 import {createAccounts} from './accounts.js'
 import {check,createFights} from './fights.js'
-import {createLimiter,networkOf} from './limits.js'
+import {createLimiter,largerBlock,networkOf} from './limits.js'
 import {createLive} from './live.js'
 import {id,isId,validName} from './save.js'
 import {openStore} from './store.js'
@@ -38,6 +40,10 @@ function load(file){
  if(files.get(file)?.tag!==tag)files.set(file,{tag,body:fs.readFileSync(file)})
  return files.get(file)
 }
+// The page has one script of its own. Every other one has to be a file of the game, so text that slips into a page can't run.
+const boot=createHash('sha256').update(fs.readFileSync(join(root,'client/index.html'),'utf8').replaceAll('\r\n','\n').match(/<script id="boot">([^]*?)<\/script>/)[1]).digest('base64')
+// The names of this computer itself.
+const own=hostname().toLowerCase(),ownNames=['localhost','127.0.0.1','0.0.0.0',own,own.split('.')[0]+'.local']
 async function readBody(req){
  let body=''
  for await(const c of req){body+=c;check(body.length<4096,'Too large')}
@@ -56,14 +62,27 @@ export function createApp({save,url,github,allows,ipHeader,log=console}){
   timer.unref()
   timers.push(timer)
  }
- const headers=!online?{}:{
+ const headers={
   'X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin',
-  'Content-Security-Policy':"frame-ancestors 'none'; base-uri 'none'; object-src 'none'",
+  'Content-Security-Policy':"script-src 'self' 'sha256-"+boot+"'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'",
   ...(url.startsWith('https:')&&{'Strict-Transport-Security':'max-age=31536000'})
  }
  // A fight takes about 7 requests a round, so a player never gets near this. Many visitors can share one address.
  const playing=createLimiter({burst:120,rate:10}),loggingIn=createLimiter({burst:60,rate:1}),renaming=createLimiter({burst:5,rate:.1})
- const limit=(take,key)=>check(!online||take(key),'Too many requests. Wait a moment and try again.',429)
+ // By session, so someone who stole one can't use up the tries of the player who wants them out.
+ const rekeying=createLimiter({burst:5,rate:.1})
+ // Each of these makes the game ask GitHub, which limits how often it answers.
+ const finishing=createLimiter({burst:30,rate:.2})
+ // A room's code is short enough to guess for someone who may try without end.
+ const joining=createLimiter({burst:20,rate:.1})
+ // In bytes. The whole game is about 1 MB, and traffic costs money.
+ const loading=createLimiter({burst:100e6,rate:500e3})
+ const meeting=createLimiter({burst:30,rate:.1})
+ const within=ok=>check(ok,'Too many requests. Wait a moment and try again.',429)
+ function limit(take,key,cost=1){
+  const block=online&&largerBlock(key)
+  within(!online||take(key,cost)&&(!block||take(block,cost/16)))
+ }
  const addressOf=req=>networkOf(ipHeader&&req.headers[ipHeader.toLowerCase()]||req.socket.remoteAddress)
  every(1000,fights.tick)
  every(60000,fights.sweep)
@@ -71,15 +90,17 @@ export function createApp({save,url,github,allows,ipHeader,log=console}){
  every(1000,live.beat)
 
  // Online only a session counts: behind a proxy, everyone's requests can come from this same computer.
- // Otherwise whoever plays on this computer is the host, and guests are known by their cookie.
+ // Otherwise whoever plays on this computer is the host, and guests are known by their cookie. Another website can lead its
+ // own name to this computer, so the page has to be open at one of ours.
  function whoIs(req){
   if(online)return accounts.playerOf(req)
-  if(req.socket.remoteAddress==='127.0.0.1')return store.host
+  if(req.socket.remoteAddress==='127.0.0.1'&&ownNames.includes((req.headers.host??'localhost').replace(/:\d+$/,'').toLowerCase()))return store.host
   const key=req.headers.cookie?.match(/(?:^|; )league=([a-f0-9]{32})/)?.[1]
   return key&&key!==store.host&&store.player(key)?key:null
  }
  const checkOrigin=req=>check(!req.headers.origin||req.headers.origin===(online?url:'http://'+req.headers.host),'Invalid origin')
- function newGuest(){
+ function newGuest(req){
+  within(meeting(req.socket.remoteAddress))
   const key=id()
   store.addPlayer(key)
   return key
@@ -102,13 +123,14 @@ export function createApp({save,url,github,allows,ipHeader,log=console}){
   })
   live.nudge(fights.audience(key),by)
  }
- function play(key,b){
+ function play(key,b,session){
   const by={id:key,tab:b.tab}
+  if(b.act==='join')limit(joining,key)
   if(b.act==='board')return leaderboard(b,key)
   if(b.act==='history')return {history:store.history(key)}
   if(b.act==='name')rename(key,b,by)
   if(b.act==='upgrade')improve(key,b,by)
-  if(b.act==='newkey')newKey(key,by)
+  if(b.act==='newkey')newKey(key,by,session)
   // The tutorial fight runs in the browser. All the server keeps is that this player has had it.
   if(b.act==='tutored'){
    store.update(key,u=>{u.tutored=true})
@@ -123,7 +145,8 @@ export function createApp({save,url,github,allows,ipHeader,log=console}){
   return {online,signedOut:true,url}
  }
  function logout(key,req,res){
-  live.end(key,accounts.sessionOf(req))
+  const mine=accounts.sessionOf(req)
+  live.end(key,session=>session===mine)
   accounts.logout(req,res)
   return visit({act:'state'})
  }
@@ -135,20 +158,23 @@ export function createApp({save,url,github,allows,ipHeader,log=console}){
   })
   live.nudge([key],by)
  }
- // Whatever still has the old key can't report any more. The logs are free for whichever computer connects next.
- function newKey(key,by){
-  limit(renaming,key)
+ // Whatever still has the old key can't report any more, and a lost computer that is still logged in can't read the new one.
+ // The logs are free for whichever computer connects next.
+ function newKey(key,by,mine){
+  limit(rekeying,mine||key)
   store.transaction(()=>{
    store.update(key,u=>{u.tracker=id();u.computers={}})
    store.dropLogs(key)
+   if(online)store.endOtherSessions(key,mine)
   })
+  if(online)live.end(key,session=>session!==mine)
   live.nudge([key],by)
  }
  // What the plugin on one of a player's computers says. from: that computer. batch: the name of these reports, so when the
  // answer got lost they can be sent again and still count once.
  function track({token,from,os,hello,batch,reports}){
-  const {id:key,login}=isId(token)&&store.byTracker(token)||{}
-  check(key&&(!online||allows(login)),'This connection key is not valid any more. Copy the command from the Connect page again.')
+  const {id:key,...account}=isId(token)&&store.byTracker(token)||{}
+  check(key&&(!online||accounts.mayPlay(account)),'This connection key is not valid any more. Copy the command from the Connect page again.')
   check(key!==store.host,'The game counts its own computer by itself.')
   check(isId(from)&&typeof os==='string'&&(hello||isId(batch)),OUTDATED)
   const {name,created,computers:{[from]:before}}=store.player(key)
@@ -167,15 +193,15 @@ export function createApp({save,url,github,allows,ipHeader,log=console}){
  async function api(req,res){
   check(req.headers['content-type']==='application/json','Invalid request')
   checkOrigin(req)
-  const known=whoIs(req)
-  limit(playing,known??addressOf(req))
+  limit(playing,whoIs(req)??addressOf(req))
   const b=await readBody(req)
   if(b.act==='track')return track(b)
-  const key=known??(online?null:newGuest())
+  // Asked again: the rest of a request can take its time, and the session may have ended meanwhile.
+  const key=whoIs(req)??(online?null:newGuest(req))
   if(!key)return visit(b)
   if(online&&b.act==='logout')return logout(key,req,res)
   if(!online&&key!==store.host)res.setHeader('Set-Cookie','league='+key+'; HttpOnly; SameSite=Strict; Max-Age=31536000')
-  return play(key,b)
+  return play(key,b,online&&accounts.sessionOf(req))
  }
  const query=req=>new URLSearchParams(req.url.split('?')[1])
  function events(req,res){
@@ -204,18 +230,21 @@ export function createApp({save,url,github,allows,ipHeader,log=console}){
    }
    const hit=get?asset(path):null
    if(hit){
-    const {tag,body}=load(hit.file)
+    const {tag,body}=load(hit.file),same=req.headers['if-none-match']?.replace(/^W\//,'')===tag
+    if(!same)limit(loading,addressOf(req),body.length)
     res.setHeader('Content-Type',hit.type)
     // The browser asks each time, but only gets a file again when it has changed. A proxy that packs files marks tags with W/.
     res.setHeader('Cache-Control',hit.cache??'no-cache')
     res.setHeader('ETag',tag)
-    if(req.headers['if-none-match']?.replace(/^W\//,'')===tag){res.statusCode=304;return res.end()}
+    if(same){res.statusCode=304;return res.end()}
     return res.end(body)
    }
    if(get&&path==='/events')return events(req,res)
    if(online&&get&&/^\/login(\/callback)?$/.test(path)){
     limit(loggingIn,addressOf(req))
-    return path==='/login'?accounts.login(res,query(req).get('room')):await accounts.finish(req,res,query(req))
+    if(path==='/login')return accounts.login(res,query(req).get('room'))
+    limit(finishing,addressOf(req))
+    return await accounts.finish(req,res,query(req))
    }
    check(path==='/api'&&req.method==='POST','Invalid request')
    json(res,200,await api(req,res))

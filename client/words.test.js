@@ -57,6 +57,8 @@ test('practice starts with one press on a level, and shows coins only where they
 })
 test('disconnecting says what stops and what stays',()=>{
  assert.match(text(disconnectDialog(1)[1]),/^Your computer stops counting until you paste the new line on it\. The old key stops working at once\./)
+ assert.match(text(disconnectDialog(1,true)[1]),/The old key stops working at once\. You are also logged out everywhere but here\./)
+ assert.doesNotMatch(text(disconnectDialog(1)[1]),/logged out/)
  assert.match(text(disconnectDialog(3)[1]),/^Your 3 computers stop counting until you paste the new line on each of them\..*You keep everything that has counted\./)
 })
 test('new badges in one line',()=>{

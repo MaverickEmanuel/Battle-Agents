@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { once } from 'node:events'
+import http from 'node:http'
 import { readFileSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
@@ -235,6 +237,35 @@ test('connecting explains what is wrong, and keeps the connection that worked', 
   }
   assert.equal(readFileSync(file, 'utf8'), before)
   assert.equal(before, JSON.stringify([{ game: g.url, key: KEY }]))
+})
+
+test('an answer that is too long, leads elsewhere or steers the terminal does no harm', async t => {
+  const got = [], serve = async handler => {
+    const server = http.createServer(handler).listen(0, '127.0.0.1')
+    t.after(() => { server.closeAllConnections(); server.close() })
+    await once(server, 'listening')
+    return 'http://127.0.0.1:' + server.address().port
+  }
+  const other = await serve((req, res) => { got.push(req.url); res.end('{"name":"Ada"}') })
+  const elsewhere = await serve((req, res) => { req.resume(); res.writeHead(307, { location: other + '/x' }).end() })
+  let sent = 0
+  const endless = await serve(async (req, res) => {
+    req.resume()
+    res.write('{"name":"')
+    for (; sent < 5e7 && !res.destroyed; sent += 1e6) if (!res.write('x'.repeat(1e6))) await Promise.race([once(res, 'drain'), once(res, 'close')])
+    res.end('"}')
+  })
+  const steering = await serve((req, res) => { req.resume(); res.end(JSON.stringify({ name: '\u001b[2JAda' + 'a'.repeat(5000) })) })
+  const refusing = await serve((req, res) => { req.resume(); res.writeHead(400).end(JSON.stringify({ error: '\u001b[2JNo' })) })
+  const [led, long, steered, refused] = await Promise.all([elsewhere, endless, steering, refusing].map(url => computer(t).connect(url)))
+  for (const { code, err } of [led, long]) {
+    assert.equal(code, 1)
+    assert.match(err, /doesn't answer like a SwarmBrawl game/)
+  }
+  assert.deepEqual(got, [])
+  assert(sent < 1e7, sent)
+  assert.match(refused.err, /says: {2}\[2JNo\n$/)
+  assert.match(steered.out, /^Connected to .* as {2}\[2JAdaa{1,200}\.\n/)
 })
 
 test('without a home folder it says so, and leaves nothing where it was started', async t => {

@@ -6,7 +6,7 @@
           {
             "type": "command",
             "command": "node \"$PLUGIN_ROOT/bin/count.js\"; exit 0",
-            "commandWindows": "node \"%PLUGIN_ROOT%\\bin\\count.js\" 2>nul & exit /b 0",
+            "commandWindows": "set NoDefaultCurrentDirectoryInExePath=1 & node \"%PLUGIN_ROOT%\\bin\\count.js\" 2>nul & exit /b 0",
             "async": true,
             "timeout": 60
           }
@@ -19,7 +19,7 @@
           {
             "type": "command",
             "command": "node \"$PLUGIN_ROOT/bin/count.js\" reply; exit 0",
-            "commandWindows": "node \"%PLUGIN_ROOT%\\bin\\count.js\" reply 2>nul & exit /b 0",
+            "commandWindows": "set NoDefaultCurrentDirectoryInExePath=1 & node \"%PLUGIN_ROOT%\\bin\\count.js\" reply 2>nul & exit /b 0",
             "async": true,
             "timeout": 60
           }

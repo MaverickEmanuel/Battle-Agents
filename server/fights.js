@@ -1,5 +1,5 @@
 // Rooms, the search for a ranked fight, fights and their clock. It is told who does what, and knows nothing about HTTP.
-import {randomBytes} from 'node:crypto'
+import {randomBytes,randomInt} from 'node:crypto'
 import {isLegal,isTeam} from '../shared/fight.js'
 import {knockoutsBy,lockIn,movesOf,newMatch,randomPick,viewFor} from '../shared/match.js'
 import {chooseCpu,cpuTeam,isLevel} from '../shared/cpu.js'
@@ -20,6 +20,8 @@ const ASKS=5000
 const IDLE=3600000
 export const check=(ok,msg,status=400)=>{if(!ok)throw Object.assign(Error(msg),{status})}
 const difficultyOf=(d,other)=>typeof d==='string'&&isLevel(d)?d:other
+// Math.random can be worked out from what it gave before, and the other side's pick must stay a secret.
+const CHANCES=2**47,rng=()=>randomInt(CHANCES)/CHANCES
 const waiting=g=>g.p.length===1
 const running=g=>g?.p.length===2&&g.winner==null
 const idsOf=p=>p.team.map(a=>a.id)
@@ -75,7 +77,7 @@ export function createFights({store,listed,here,tell}){
  }
  // Starts the next round. The CPU commits straight away, before the player has chosen.
  function openRound(g){
-  if(g.solo)lockIn(g,1,chooseCpu(g,1,movesOf(g,0),{level:g.difficulty}))
+  if(g.solo)lockIn(g,1,chooseCpu(g,1,movesOf(g,0),{level:g.difficulty,rng}))
   else startClock(g)
  }
  function afterPick(g,revealed){
@@ -90,7 +92,7 @@ export function createFights({store,listed,here,tell}){
   if(out.length){g.ended='time';finish(g,out.length===2?2:1-out[0])}
   else{
    let revealed=false
-   for(const s of late){g.missed[s]=true;revealed=lockIn(g,s,randomPick(g,s),{auto:true})}
+   for(const s of late){g.missed[s]=true;revealed=lockIn(g,s,randomPick(g,s,rng),{auto:true})}
    afterPick(g,revealed)
   }
   tell(g.keys)
