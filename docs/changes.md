@@ -42,6 +42,7 @@ What changed in the game, newest day first. Add a line here when players or the 
 - Last stand! no longer covers the damage.
 - Play a friend keeps its list of open rooms up to date while it is open.
 - When the room of an invite is gone, its button goes too, and the game offers a room of your own.
+- A friend's invite that you open during a fight waits. The game says so, and offers it after the fight.
 
 ## 24 December 2026
 

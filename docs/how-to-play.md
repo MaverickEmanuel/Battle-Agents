@@ -68,7 +68,7 @@ There are three kinds of fight:
 
 The computer plays at three strengths. **Easy** is Spar, who picks at random half of the time. **Medium** is Rival, who does so a quarter of the time and learns your habits. **Hard** is Boss, who learns your habits too and always plays its best.
 
-**Invite a friend.** Press **Play a friend**, create a room and send the link. Your friend sees your name and the rules in one line, and can practice first. After the fight, press **Fight again**. Your friend sees that you want another one, and joins with the same button.
+**Invite a friend.** Press **Play a friend**, create a room and send the link. Your friend sees your name and the rules in one line, and can practice first. If they are in a fight, your invite waits until it is over. After the fight, press **Fight again**. Your friend sees that you want another one, and joins with the same button.
 
 **After a defeat** the first line says what cost you the fight most often, and what to pick instead.
 

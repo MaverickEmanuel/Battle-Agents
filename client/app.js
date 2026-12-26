@@ -201,8 +201,10 @@ async function invited(code,refused){
  const {host}=await post({act:'invite',code}).catch(()=>({}))
  if(lobby.room?.code!==code)return
  lobby.room=host===null?null:{code,host}
+ // The result and the lobby then have a button for it.
+ if(fighting(state?.game))return toast(host===null?'The room of your invite is closed.':(host??'Your friend')+' wants to fight you. You can join after this fight.',{ms:6000})
  if(!refused)due.push(host===null?()=>modal(...roomGoneDialog(state.mode==='visitor')):invitation)
- if(state&&!fighting(state.game))render()
+ if(state)render()
  showNext()
 }
 // The game refused to let this player into the room. If nobody waits there any more, the button could only fail again.
@@ -226,9 +228,7 @@ function enter(v,act){
  const why=asked.get('login'),refused=visitor&&Object.hasOwn(REFUSED,why)&&REFUSED[why]
  if(refused)modal(...refused())
  if(v.me.named===false)due.push(()=>modal(...accountDialog(state.me,{first:true})))
- if(!fighting(v.game)&&v.game?.code!==code&&/^[0-9A-F]{6}$/.test(code)){
-  invited(code,refused)
- }
+ if(v.game?.code!==code&&/^[0-9A-F]{6}$/.test(code))invited(code,refused)
  const to=lobby.room||asked.has('login')||duelling(v.game)?'/#arena':v.game&&!location.hash?'#arena':''
  if(to)history.replaceState(null,'',to)
  if(shown)route()
@@ -248,7 +248,7 @@ async function show(v,act){
    setTimeout(()=>vfx.playVictory(g.winner),80)
   }
   if(state&&g?.winner==null)turnSounds(g,old)
-  if(fighting(g)&&!fighting(old)&&g.kind!=='practice'&&!g.tutorial){
+  if(state&&fighting(g)&&!fighting(old)&&g.kind!=='practice'&&!g.tutorial){
    lobby.room=null
    dialog.close()
    if(shown&&shown!=='arena')go('arena')
