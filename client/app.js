@@ -232,6 +232,7 @@ function failed(e,act){
  else toast(e.message)
 }
 function free(){
+ if(!live.sending)pressed?.removeAttribute('aria-busy')
  if(!state)return
  if(!shown){
   const {early}=$('#loading').dataset
@@ -240,6 +241,8 @@ function free(){
  }
  showNext()
 }
+// The button whose answer is on its way.
+let pressed=null
 // Looking for news doesn't keep the player from choosing. What they choose is sent right after it.
 const occupied=()=>live.busy&&live.busy!=='state'
 function send(move){
@@ -319,12 +322,16 @@ const actions={
 }
 const CONFIRMS=/^(solo|giveup|try|tutorial|rematch|ranked|create|connect|save|joinroom|login|quickjoin|move|agentin|upgrade)$/
 document.addEventListener('click',e=>{
- const el=e.target.closest('button,a[href^="#"]'),[act,...rest]=(el?.dataset.do??'').split(':'),place=placeOf(el)
+ const el=e.target.closest('button,a[href^="#"]'),[act,...rest]=(el?.dataset.do??'').split(':'),place=placeOf(el),idle=!live.sending&&!fighting(state?.game)
  if(!state||!el||occupied()&&/^(move|agentin|change|keep)$/.test(act))return
  if(music.on&&!musicStarted&&act!=='music')music.start()
  musicStarted=true
  play(act==='leave'?'back':CONFIRMS.test(act)?'confirm':'tap')
  if(Object.hasOwn(actions,act))actions[act](...rest)
+ if(idle&&live.sending){
+  pressed=el;el.setAttribute('aria-busy','true')
+  $('#content p.error')?.replaceChildren()
+ }
  refocus(place)
 })
 document.addEventListener('change',e=>refocus(placeOf(e.target)))

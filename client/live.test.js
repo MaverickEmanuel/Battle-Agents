@@ -74,8 +74,12 @@ test('pressing twice does it once, and something else pressed meanwhile is done 
  await page.pass(1)
  await page.stream.open()
  page.asks()
+ assert.equal(page.live.sending,false)
  for(const act of ['name','leave','name','leave','join'])page.live.call(act)
- await page.pass(5)
+ await page.pass(2.5)
+ assert.equal(page.live.sending,true)
+ await page.pass(2.5)
+ assert.equal(page.live.sending,false)
  assert.deepEqual(page.asks(),[['name',2],['leave',3],['join',4]])
 })
 test('the game hears which round has been shown as soon as it has',async t=>{
@@ -168,7 +172,12 @@ test('after an error the page looks at the state, and keeps trying until it has 
  await page.pass(20)
  down=false
  await page.pass(30)
- assert.deepEqual(page.asks(),[['state',30],['state',40],['state',50],['state',60]])
+ assert.deepEqual(page.asks().map(x=>x[1]),[30,32,34,36,38,40,42,44,46,48,50,52])
+})
+test('a page that cannot reach the game asks every 2 seconds at first, then every 10',async t=>{
+ const page=await open(t,{answer(){throw Error('away')}})
+ await page.pass(60)
+ assert.deepEqual(page.asks().map(x=>x[1]),[0,2,4,6,8,10,12,14,16,18,20,22,24,26,28,30,40,50,60])
 })
 test('a page that has never had an answer keeps asking',async t=>{
  let up=false
