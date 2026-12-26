@@ -43,6 +43,7 @@ What changed in the game, newest day first. Add a line here when players or the 
 - Play a friend keeps its list of open rooms up to date while it is open.
 - When the room of an invite is gone, its button goes too, and the game offers a room of your own.
 - A friend's invite that you open during a fight waits. The game says so, and offers it after the fight.
+- When an update of the game interrupts a search, the page says so. A result stays on the screen until you leave it.
 
 ## 24 December 2026
 

@@ -185,7 +185,10 @@ async function ask(body){
  if(hadTutorial&&!inPage&&!v.me.tutored)v=await reply({act:'tutored'})
  // Any other fight, here or in another tab, ends the tutorial.
  if(v.game)tutorial.stop()
- return tutorial.game?{...v,game:tutorial.game}:v
+ if(tutorial.game)return {...v,game:tutorial.game}
+ // A game that restarts forgets the fights that are over. Whoever reads a result keeps it until they leave.
+ const over=!v.game&&act!=='leave'&&v.mode===state?.mode&&state.game?.winner!=null
+ return over?{...v,game:{...state.game,again:false,forgotten:true}}:v
 }
 async function sawTutorial(){
  hadTutorial=true
@@ -263,6 +266,8 @@ async function show(v,act){
    if(!dialog.open)$('#picker button:not(:disabled)')?.focus({preventScroll:true})
   }
   if(act==='leave'&&!g&&parting)toast(parting,{ms:5000})
+  // A search lives in the game's memory, and ends when the game restarts or this page was away for too long.
+  if(act==='state'&&old?.looking!=null&&!g)toast('Your search was interrupted. Press Ranked fight to search again.',{ms:6000})
   // The fight began before the game heard that this player wanted to go. Now leaving has a price, so it asks.
   if(act==='leave'&&fighting(g))actions.askgiveup()
   if(act==='upgrade'){upgradedAt=Date.now();play('unlock');dex.celebrate()}
@@ -360,7 +365,12 @@ const actions={
  // The invitation comes back once the tutorial is over.
  warmup(){actions.tutorial();due.push(invitation)},
  solo(level){call('solo',{...lobby.payload(),difficulty:level})},
- rematch(){call('rematch',lobby.payload())},
+ // forgotten: the game no longer knows who the friend was, so this opens a room with an invite to send.
+ rematch(){
+  const {kind,difficulty,forgotten}=state.game
+  if(kind==='practice')call('solo',{...lobby.payload(),difficulty})
+  else call(forgotten?'create':'rematch',lobby.payload())
+ },
  ranked(){call('ranked',{team:lobby.team})},
  friend(){modal(...friendDialog(lobby.team));drawRooms()},
  create(){call('create',{team:lobby.team})},
