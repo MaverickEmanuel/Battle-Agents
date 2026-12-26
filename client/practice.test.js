@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createPractice} from './practice.js'
+import {createPractice,SAVED} from './practice.js'
 import {options} from '../shared/fight.js'
 
 const TEAM=['barista','tracer','astronomer']
@@ -29,8 +29,12 @@ test('a fight goes on after the page is reloaded, and a finished or left one is 
  open()({act:'leave',from:'result'})
  assert.equal(open()({act:'state'}).game,null)
 })
-test('a saved fight that cannot be read is dropped',()=>{
- for(const text of ['','{','null','{}','{"p":[]}']){
+test('a saved fight that cannot be read, or that this version does not know, is dropped',()=>{
+ const storage=tab()
+ createPractice({storage})({act:'solo',team:TEAM})
+ const saved=storage.get(SAVED),{code,difficulty,...rest}=JSON.parse(saved)
+ assert.ok(createPractice({storage})({act:'state'}).game)
+ for(const text of ['','{','null','{}','{"p":[]}',saved.replace('"'+TEAM[0]+'"','"nobody"'),JSON.stringify({...rest,code}),JSON.stringify({...rest,difficulty})]){
   const ask=createPractice({storage:{get:()=>text,set(){}}})
   assert.equal(ask({act:'state'}).game,null,text)
   assert.equal(ask({act:'solo',team:TEAM}).game.round,0)

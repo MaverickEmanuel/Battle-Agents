@@ -33,11 +33,11 @@ function each(list,fn){
 }
 // What a player's page showed when they pressed a button that leaves. By now the fight may be over, or a new one may have
 // begun, so the press counts only if it still means the same. Someone back from a result wants the arena, whatever their
-// last press has started since. Only a ranked fight stays, because leaving one costs trophies.
+// last press has started since. Only a fight with another player, or a ranked one, stays. The page then asks first.
 const LEAVES={
  fight:(g,{code})=>running(g)&&g.code===code,
  wait:waiting,
- result:g=>!running(g)||g.kind!=='ranked'
+ result:g=>!running(g)||g.kind==='practice'
 }
 const reach=({since},now)=>Math.min(MATCH.widest,MATCH.window+MATCH.widen*(now-since)/1000)
 

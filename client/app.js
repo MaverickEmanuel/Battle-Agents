@@ -186,8 +186,9 @@ async function ask(body){
  // Any other fight, here or in another tab, ends the tutorial.
  if(v.game)tutorial.stop()
  if(tutorial.game)return {...v,game:tutorial.game}
- // A game that restarts forgets the fights that are over. Whoever reads a result keeps it until they leave.
- const over=!v.game&&act!=='leave'&&v.mode===state?.mode&&state.game?.winner!=null
+ // A game that restarts forgets the fights that are over. Whoever reads a result keeps it until they leave, or someone else
+ // has logged in.
+ const over=!v.game&&act!=='leave'&&v.mode===state?.mode&&v.me.created===state.me.created&&state.game?.winner!=null
  return over?{...v,game:{...state.game,again:false,forgotten:true}}:v
 }
 async function sawTutorial(){
@@ -268,7 +269,7 @@ async function show(v,act){
   }
   if(act==='leave'&&!g&&parting)toast(parting,{ms:5000})
   // A search lives in the game's memory, and ends when the game restarts or this page was away for too long.
-  if(act==='state'&&old?.looking!=null&&!g)toast('Your search was interrupted. Press Ranked fight to search again.',{ms:6000})
+  if(act==='state'&&old?.looking!=null&&!g)toast('Your search has ended. Press Ranked fight to search again.',{ms:6000})
   // The fight began before the game heard that this player wanted to go. Now leaving has a price, so it asks.
   if(act==='leave'&&fighting(g))actions.askgiveup()
   if(act==='upgrade'){upgradedAt=Date.now();play('unlock');dex.celebrate()}
@@ -373,7 +374,7 @@ const actions={
   else call(forgotten?'create':'rematch',lobby.payload())
  },
  ranked(){call('ranked',{team:lobby.team})},
- friend(){modal(...friendDialog(lobby.team));drawRooms()},
+ friend(){modal(...friendDialog(lobby.team,state.openRooms??[]))},
  create(){call('create',{team:lobby.team})},
  connect(){
   const input=$('#code'),code=input.value.trim().toUpperCase()

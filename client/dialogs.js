@@ -34,9 +34,9 @@ export const loginClosedDialog=()=>['Not open to everyone yet','<p>SwarmBrawl is
 export const loginEndedDialog=()=>['You are logged out','<p>Your login has ended. Log in again to go on with your account.</p>'+btn('login','Log in with GitHub','gold')+btn('ok','Not now')]
 export const shareDialog=(title,link)=>[title,'<p>Send this link to your opponent.</p><input readonly aria-label="Invite link" value="'+esc(link)+'">']
 
-export function friendDialog(team){
+export function friendDialog(team,rooms){
  return ['Play a friend','<p>Everyone fights at level 1, so only skill counts. No trophies and no coins. You bring '+names(team)+'.</p>'
-  +'<div class="rooms"></div><p class="or"><span>or join one</span></p><div class="row join"><input id="code" maxlength=6 autocomplete="off" placeholder="Room code" aria-label="Room code">'+btn('connect','Join')+'</div>'+ERROR]
+  +'<div class="rooms">'+roomList(rooms)+'</div><p class="or"><span>or join one</span></p><div class="row join"><input id="code" maxlength=6 autocomplete="off" placeholder="Room code" aria-label="Room code">'+btn('connect','Join')+'</div>'+ERROR]
 }
 // The part of it that changes while it is open.
 export const roomList=rooms=>(rooms.length?'<div class="open-rooms"><p><b>Open rooms</b></p>'+rooms.map((r,i)=>btn('quickjoin:'+esc(r.code),'Fight '+esc(r.host)+titleOf(r.title),i?'':'gold')).join('')+'</div>':'')
@@ -72,5 +72,5 @@ export const rulesDialog=canLearn=>['How fights work','<div class="guide"><div><
  +'<div><b>Attacks and shields</b><p>If both sides attack, both attacks land, and <span class="m1"><b class="m">Power</b></span> hits hardest. <span class="m2"><b class="m">Shield</b></span> stops Power and hits back, but <span class="m0"><b class="m">Quick</b></span> smashes it for '+Math.round((RULES.smash-1)*100)+'% more damage.</p></div>'
  +'<div><b>Purple blocks</b><p>Each agent has '+RULES.blocks+'. Quick fills '+fillOf(0)+', Power and Shield fill '+fillOf(1)+', and a round of rest clears '+RULES.rest+'. A full agent sits out a round, comes back empty, and takes '+RULES.wear*100+'% more damage for the rest of the fight. This adds up each time. Your last agent never sits out.</p></div>'
  +'<div><b>Levels</b><p>Each level gives '+Math.round(RULES.growth*100)+'% more HP and damage. An agent starts with '+RULES.hp+' HP.</p></div>'
- +'<div><b>Winning</b><p>Knock out all three. If the last two agents fall in the same round, the one that had more HP before it wins. A ranked win brings trophies and coins.</p></div>'
+ +'<div><b>Winning</b><p>Knock out all three. If the last two agents fall in the same round, the one that had more HP before that round wins. A ranked win brings trophies and coins.</p></div>'
  +'<div><b>Time</b><p>Against another player you have '+MATCH.pick+' seconds to pick. Miss two rounds in a row, and you lose.</p></div></div>'+btn('ok','Got it','gold')+(canLearn?btn('view:guide','Read the whole guide'):'')]

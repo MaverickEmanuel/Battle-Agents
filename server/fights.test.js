@@ -60,13 +60,16 @@ test('cancelling just as someone joins does not give up the fight', async t => {
   assert.equal((await guest('state')).game.ended, 'left')
 })
 
-test('giving up while the last round still plays leaves the result alone', async t => {
-  const {host,guest,theirs,code} = await duel(t)
-  let g = theirs
+// The host picks Quick and the guest Shield, until the host has won.
+async function toTheEnd({host,guest,theirs:g}) {
   while (g.winner == null) {
     await host('pick', pick((await host('state')).game,0))
     g = (await guest('pick', pick(g,2))).game
   }
+}
+test('giving up while the last round still plays leaves the result alone', async t => {
+  const fight = await duel(t), {host,guest,code} = fight
+  await toTheEnd(fight)
   assert.equal((await host('leave', {code,from:'fight'})).game.winner, 0)
   assert.equal((await guest('leave', {code,from:'fight'})).game.winner, 1)
   assert.equal((await host('leave', {code,from:'result'})).game, undefined)
@@ -90,6 +93,16 @@ test('back to the arena right after asking for another fight ends in the arena',
   await host('solo', {team:TEAM})
   assert.equal((await host('leave', {code:practice,from:'result'})).game, undefined, 'the next opponents')
   assert.equal((await host('leave', {code:practice,from:'result'})).game, undefined, 'nothing left to leave')
+})
+
+test('a press on an old result never gives up a fight that another player is in', async t => {
+  const fight = await duel(t), {host,guest,code} = fight
+  await toTheEnd(fight)
+  await guest('rematch', {team:TEAM})
+  const {game} = await host('rematch', {team:TEAM})
+  assert.equal(game.p.length, 2)
+  assert.equal((await host('leave', {code,from:'result'})).game.winner, null)
+  assert.equal((await guest('state')).game.winner, null)
 })
 
 test('a finished fight counts once, and is not brought back', async t => {

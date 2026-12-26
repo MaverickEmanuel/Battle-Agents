@@ -203,7 +203,7 @@ test('a pick that got lost twice is given up, and the player hears that they can
  await page.back()
  assert.deepEqual([page.picks(),page.missed],[[],[true]])
 })
-for(const [what,state] of Object.entries({waits:duel(3,{mine:{move:1},log:[1,2,3]}),'was played':duel(4,{mine:null,log:[1,2,3,{picks:[{move:1}]}]})})){
+for(const [what,state] of Object.entries({waits:duel(3,{mine:{move:1},log:[1,2,3]}),'waited when the other player gave up':duel(3,{mine:{move:1},winner:0,ended:'left',log:[1,2,3]}),'was played':duel(4,{mine:null,log:[1,2,3,{picks:[{move:1}]}]})})){
  test('a pick that got there and '+what+' is not sent again, although its answer was lost',async t=>{
   const page=await losePick(t,state)
   await page.back()

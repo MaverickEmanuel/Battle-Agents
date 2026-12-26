@@ -16,7 +16,9 @@ export function createPractice({cpu=(g,level)=>chooseCpu(g,1,movesOf(g,0),{level
  // The code also picks the place, so it must not be the same each time the page opens.
  const run=Math.random().toString(36).slice(2,8)
  let g=null,seq=0
- try{const old=JSON.parse(storage?.get(SAVED)??null);if(old&&viewFor(old,0))g=old}catch{/* unreadable, or from an older version: dropped */}
+ // A newer version of the game may not know the agents of an older one, or miss something in its fights.
+ const fits=({p,code,difficulty})=>code&&isLevel(difficulty)&&p.every(({team})=>isTeam(team.map(a=>a.id)))
+ try{const old=JSON.parse(storage?.get(SAVED)??null);if(old&&fits(old)&&viewFor(old,0))g=old}catch{/* unreadable: dropped */}
  return function practice(b){
   // Giving up a fight that its last round has just decided does nothing, so the result shows.
   if(b.act==='leave'&&!(b.from==='fight'&&g?.winner!=null)){

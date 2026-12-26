@@ -52,8 +52,7 @@ test('open rooms come first, and there is one gold button',()=>{
  const rooms=roomList([{code:'0FFCD0',host:'<b>',title:''}])
  assert.deepEqual(buttons(rooms),['quickjoin:0FFCD0','create'])
  assert.match(rooms,/Fight &#60;b&#62;/)
- const [,rest]=friendDialog(['barista','tracer','astronomer'])
- for(const list of [[],[{code:'0FFCD0',host:'Ada',title:''},{code:'1FFCD0',host:'Bo',title:''}]])assert.equal((roomList(list)+rest).match(/class="gold"/g).length,1)
+ for(const list of [[],[{code:'0FFCD0',host:'Ada',title:''},{code:'1FFCD0',host:'Bo',title:''}]])assert.equal(friendDialog(['barista','tracer','astronomer'],list)[1].match(/class="gold"/g).length,1)
 })
 test('practice starts with one press on a level, and shows coins only where they count',()=>{
  const show=(pays,chosen=false)=>practiceDialog(newPlayer(),{foes:['probe','pilot','matcha'],chosen,pays})[1]

@@ -53,11 +53,11 @@ export function createLive({ask,show,failed,free,stream,missed}){
  }
  // The game takes one pick a round, so one that did get there can't count twice.
  function resend(){
-  const {pick,twice}=lost,g=state.game?.code===pick.code?state.game:null,open=g?.winner==null&&g?.round===pick.round
-  if(open&&!g.mine&&!twice)return queue.some(q=>q[0]==='pick')||queue.unshift(['pick',pick])
+  const {pick,twice}=lost,g=state.game?.code===pick.code?state.game:null,open=g?.winner==null&&g?.round===pick.round,arrived=g?.round===pick.round&&!!g.mine
+  if(open&&!arrived&&!twice)return queue.some(q=>q[0]==='pick')||queue.unshift(['pick',pick])
   lost=null
   const played=g?.log[pick.round]?.picks[0]
-  if(open?!g.mine:!played||played.auto)missed(open)
+  if(!arrived&&(open||!played||played.auto))missed(open)
  }
  function follow(){
   if(state?.streamed&&!source)connect()

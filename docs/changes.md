@@ -41,9 +41,9 @@ What changed in the game, newest day first. Add a line here when players or the 
 - Enter presses the gold button that is on the screen, never a hidden one.
 - Last stand! no longer covers the damage.
 - Play a friend keeps its list of open rooms up to date while it is open.
-- When the room of an invite is gone, its button goes too, and the game offers a room of your own.
+- When the room of an invite is gone, its button goes too, and the game says so.
 - A friend's invite that you open during a fight waits. The game says so, and offers it after the fight.
-- When an update of the game interrupts a search, the page says so. A result stays on the screen until you leave it.
+- When a search ends without an opponent, for example because the game was updated, the page says so. A result stays on the screen until you leave it.
 - Without a login, and on the offline page, a practice fight goes on after a reload.
 
 ## 24 December 2026
