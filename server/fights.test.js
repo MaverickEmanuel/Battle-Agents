@@ -12,6 +12,15 @@ async function duel(t) {
 }
 const won = saved => Object.fromEntries(saved().users.map(u => [u.name,u.progress.lanWins]))
 
+test('a team is kept as soon as it is chosen, also after a restart', async t => {
+  const {host,restart} = start(t), team = ['astronomer','barista','tracer']
+  assert.deepEqual((await host('team', {team})).me.team, team)
+  restart()
+  assert.deepEqual((await host('state')).me.team, team)
+  for (const wrong of [['astronomer','barista'],['astronomer','barista','barista'],['astronomer','barista','rocket'],undefined])
+    await host('team', {team:wrong}, 400)
+  assert.deepEqual((await host('state')).me.team, team)
+})
 test('a fight survives a restart, with its picks still secret and the round\'s full time back', async t => {
   const tick = clock(t), {host,guest,code,theirs,restart} = await duel(t)
   await host('pick', pick(theirs,1))

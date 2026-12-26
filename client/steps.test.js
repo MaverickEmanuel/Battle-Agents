@@ -16,6 +16,11 @@ test('a new player fights before there is anything to install',()=>{
  assert.equal(next(online(player({tutored:true},{rankedWins:1}))),'Connect your coding tool')
  assert.equal(next(online(player({tutored:true,computers},{rankedWins:1}))),undefined)
 })
+test('disconnecting every computer brings the last step back',()=>{
+ const me=player({tutored:true},{rankedWins:1})
+ me.progress.tools.claude.tokens=5
+ assert.equal(next(online(me)),'Connect your coding tool')
+})
 test('steps can be done out of order',()=>{
  assert.deepEqual(steps(online(player({computers},{rankedWins:2}))).map(s=>s.done),[true,false,true,true])
 })

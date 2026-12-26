@@ -30,7 +30,7 @@ li{padding:0}
 code{font:bold 13px/1.5 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;user-select:all}
 code span{display:inline-block;max-width:100%}
 code .key{display:inline}
-.note li code{white-space:nowrap}
+.note li code{display:inline-block;max-width:100%}
 button,.button,input,select{font:inherit;color:var(--ink);border:3px solid var(--deep)}
 button,.button{background:var(--white);cursor:pointer;justify-content:center;box-shadow:var(--edge);padding:12px 18px;text-decoration:none;transition:transform .09s,filter .12s,box-shadow .09s,opacity .12s}
 button:hover,.button:hover{filter:brightness(1.05);transform:translateY(-2px);box-shadow:inset 0 -4px #20263f28,0 6px var(--deep)}
@@ -261,6 +261,7 @@ canvas,#stage{position:absolute;inset:0;width:100%;height:100%;image-rendering:p
 .start h2{margin:0;font-size:16px}
 .start .pill{font-size:12px;padding:3px 7px}
 .start p{flex:1;margin:0;padding-left:22px;border-left:3px solid #e2d9a8;line-height:1.35}
+.start p:first-child{padding:0;border:0}
 .start b{font:18px bits}
 .start small{display:block;font-weight:normal;font-size:14px;margin-top:4px}
 .start .gold{font:16px bits;padding:12px 26px 15px}

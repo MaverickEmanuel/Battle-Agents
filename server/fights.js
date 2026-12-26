@@ -191,6 +191,7 @@ export function createFights({store,listed,here,tell}){
   return [...team]
  }
  const acts={
+  team(id,b){bring(id,b.team)},
   solo(id,b,by){
    checkFree(id)
    practise(id,bring(id,b.team),b.cpu,difficultyOf(b.difficulty,'rival'),by)

@@ -6,7 +6,7 @@ import {HARNESSES,TOOLS} from '../shared/harnesses.js'
 import {codeCoins} from '../shared/rewards.js'
 import {BADGES,COINS,KEEP,LEAGUES,USAGE} from '../shared/settings.js'
 import {hasAgent} from '../shared/unlocks.js'
-import {closeness,connected,goalRows,seen,sorted} from './goals.js'
+import {closeness,connected,cutOff,goalRows,seen,silent,sorted} from './goals.js'
 import {coin,crown,icon,medal} from './icons.js'
 import {ago,amount,bar,btn,count,localDay,mini,nextLocalDay,timeTo,write} from './ui.js'
 import {isPlayer,WORDS} from './words.js'
@@ -29,15 +29,15 @@ function toolCard(state,t,now){
 const whatCounts=(me,now)=>'<div class="note"><h3>What counts</h3><ul><li><b>New tokens only:</b> what you send and what the agent writes. When it reads the same conversation again, that is not new work, so it doesn’t count.</li>'
  +'<li><b>At most '+amount(USAGE.tokensADay)+' a day for each tool.</b> More than that is fine, it just doesn’t count.</li>'
  +'<li><b>Coding pays coins:</b> 1 for every '+amount(COINS.tokensPerCoin)+' new tokens, up to '+COINS.codeADay+' a day. Today: '+codeCoins(me,localDay(now))+' of '+COINS.codeADay+'. It starts again in '+timeTo(nextLocalDay(now),now)+'.</li>'
- +'<li><b>Your prompts stay private.</b> Only counts leave your computer.</li></ul></div>'
-function computers({me,local},now){
+ +'<li><b>Your prompts stay private.</b> They never leave your computer.</li></ul></div>'
+function computers({me,mode,local},now){
  const list=Object.values(me.computers).sort((a,b)=>b.at-a.at)
- return '<h3>Your computers</h3>'+(local?'<p>This computer is counted while the game runs.</p>':'')+(list.length?'<ul class="computers">'+list.map(c=>'<li><b>'+(SYSTEMS[c.os]??'Computer')+'</b><span>'+(c.batch?'Last seen ':'Connected ')+ago(c.at,now)+'</span></li>').join('')+'</ul>':local?'':'<p>None connected yet.</p>')
+ return '<h3>Your computers</h3>'+(local?'<p>This computer is counted while the game runs.</p>':'')+(list.length?'<ul class="computers">'+list.map(c=>'<li><b>'+(SYSTEMS[c.os]??'Computer')+'</b><span>'+(c.batch?'Last seen ':'Connected ')+ago(c.at,now)+'</span></li>').join('')+'</ul>'+(silent(me,now)?'<p>Coded since then? Do step 3 on the <a href="#connect">Connect page</a> again.</p>':''):local?'':'<p>'+(cutOff({me,mode,local})?'None connected, so your coding doesn’t count.':'None connected yet.')+'</p>')
   +'<div class="row wrap-row">'+(local&&!list.length?'':'<a class="button" href="#connect">'+(list.length?'Connect another computer':'Connect a computer')+'</a>')+(list.length?btn('disconnect','Disconnect all and get a new key'):'')+'</div>'
 }
-export function progressOf(me,a){
- const done=!!me.earned[a.id],value=done?a.goal:Math.min(a.goal,a.value(me))
- return {done,part:value/a.goal,text:amount(value,a.unit)+' of '+amount(a.goal,a.unit)}
+export function progressOf(me,a,today=localDay(Date.now())){
+ const done=!!me.earned[a.id],best=done?a.goal:Math.min(a.goal,a.value(me)),value=done||!a.now?best:Math.min(best,a.now(me,today))
+ return {done,part:value/a.goal,text:(best>value?'Now ':'')+amount(value,a.unit)+' of '+amount(a.goal,a.unit)+(best>value?'. Best: '+amount(best,a.unit):'')}
 }
 // What is drawn on a badge, by the start of its id, or by its end for the six of a family. The metal goes by what it pays.
 const SIGNS=Object.entries({first:'wave',days:'calendar',gauntlet:'fist','5m':'chip','25m':'chip','100m':'chip','300m':'star',total:'chip','total-10000m':'star','second-tool':'swap',

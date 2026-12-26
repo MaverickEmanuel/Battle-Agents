@@ -23,7 +23,12 @@ export function createLive({ask,show,failed,free,stream,missed}){
  async function call(act='state',data={}){
   if(busy){
    if(act==='state')again=true
-   else if(act!==busy&&!queue.some(q=>q[0]===act))queue.push([act,data])
+   else{
+    // Pressed twice is meant once. Only of teams, the last one counts.
+    const same=queue.find(q=>q[0]===act)
+    if(same&&act==='team')same[1]=data
+    else if(!same&&(act!==busy||act==='team'))queue.push([act,data])
+   }
    return
   }
   busy=act;again=false

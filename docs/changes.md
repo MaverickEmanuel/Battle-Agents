@@ -14,6 +14,11 @@ What changed in the game, newest day first. Add a line here when players or the 
 - In a fight, no agent of the other side is marked before the reveal, because another one may come. What they have picked so far stands beside their name.
 - The tutorial says that the other side can change its agent too, and explains sitting out in fewer words.
 - While only invited testers can log in, an invite says so, and the waiting room tells the one who sends it. The invite also says that you have 20 seconds each round.
+- The game keeps the team you choose at once. Before, it only did when a fight started. With a full team, the lowest level makes room for someone new, not the agent in front.
+- Badges for days or wins in a row show where you stand now, with your best beside it.
+- After **Disconnect all**, the Arena and Progress say that your coding doesn't count until you connect again.
+- Connect says how many computers are connected, what the plugin does on yours and how to remove it. After two days without work, it says what to try.
+- An agent's page says how many wins a league takes against players, and how many against the computer.
 - The landing page starts with **Play now**, shows the three rules right under "How to play", and says when only invited testers can log in.
 - An invite says who wants to fight you and how to play, and lets you practice first. A link to a closed room says so before you log in.
 - Friends can press **Fight again** after a fight. Giving up in a room asks first.

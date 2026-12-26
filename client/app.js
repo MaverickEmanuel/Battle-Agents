@@ -325,6 +325,8 @@ function redraw(){
 }
 const openPractice=()=>modal(...practiceDialog(state.me,{foes:lobby.foes(),chosen:!!lobby.rivals,pays:isPlayer(state.mode)}))
 // Whoever joins a full team pushes someone out, and the player should hear who.
+// Without an account, the page keeps the team itself.
+function keepTeam(){if(isPlayer(state.mode)&&isTeam(lobby.team))call('team',{team:lobby.team})}
 function joined(id,out){
  const {name}=agent(id)
  toast(out?name+' is in. '+agent(out).name+' steps out.':name+' is on your team')
@@ -403,12 +405,12 @@ const actions={
  card(id){
   if(state.game)return
   const out=lobby.toggle(id)
-  render()
+  render();keepTeam()
   if(out)joined(id,out)
  },
  use(id){
   const out=lobby.bring(id)
-  dialog.close();render();go('arena')
+  dialog.close();render();keepTeam();go('arena')
   joined(id,out)
  },
  versus(id){lobby.against(id);due.push(openPractice);go('arena')},

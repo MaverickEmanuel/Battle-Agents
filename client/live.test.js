@@ -83,6 +83,13 @@ test('pressing twice does it once, and something else pressed meanwhile is done 
  assert.equal(page.live.sending,false)
  assert.deepEqual(page.asks(),[['name',2],['leave',3],['join',4]])
 })
+test('of several teams chosen quickly, the last one is sent',async t=>{
+ const sent=[],page=await open(t,{answer(b){if(b.act==='team')sent.push(b.team);return {...lobby,n:b.act}},takes:s=>s.n==='team'?1000:0})
+ await page.stream.open()
+ for(const team of ['a','b','c'])page.live.call('team',{team})
+ await page.pass(4)
+ assert.deepEqual(sent,['a','c'])
+})
 test('the game hears which round has been shown as soon as it has',async t=>{
  let game=duel(0),slow=0
  const page=await open(t,{answer:()=>game,takes:()=>slow})

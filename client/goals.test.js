@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {newPlayer} from '../shared/player.js'
-import {agentAction,closeness,estimate,goalRows,sorted,teamOrder,upgradable,winsLeft} from './goals.js'
+import {agentAction,closeness,cutOff,estimate,goalRows,makesRoom,sorted,teamOrder,upgradable,winsLeft} from './goals.js'
 
 const M=1e6,TEAM=['barista','tracer','astronomer']
 const player=({claude={},...more}={})=>{
@@ -32,8 +32,8 @@ test('without enough days, or with nothing left, there is no estimate',()=>{
  assert.equal(estimate(player({claude:{tokens:50*M,recent:{...two,'2026-12-21':M}}}),'hardhat','2026-12-24'),'')
 })
 test('how many wins a league is away',()=>{
- assert.equal(winsLeft(player({trophies:412}),'hardhat'),'That is about 10 wins against players near you.')
- assert.equal(winsLeft(player({trophies:690}),'hardhat'),'That is about 1 win against players near you.')
+ assert.equal(winsLeft(player({trophies:412}),'hardhat'),'That is about 10 wins against players, or 20 against the computer.')
+ assert.equal(winsLeft(player({trophies:690}),'hardhat'),'That is about 1 win.')
  assert.equal(winsLeft(player({trophies:700}),'hardhat'),'')
 })
 test('the one thing to do about an agent',()=>{
@@ -62,4 +62,20 @@ test('sorting the agents',()=>{
 test('which agents can be upgraded',()=>{
  assert.deepEqual(upgradable(player({coins:60,levels:{barista:2}})),['tracer','astronomer'])
  assert.deepEqual(upgradable(player({coins:10})),[])
+})
+test('the lowest level leaves a full team, and nobody who has just been added',()=>{
+ const me=player({levels:{barista:9,tracer:10,astronomer:4,gamer:4,headphones:1,detective:1}}),chosen=new Set()
+ const add=(team,id)=>{const out=makesRoom(me,team,chosen);chosen.add(id);return [...team.filter(x=>x!==out),id]}
+ let team=add(['tracer','astronomer','barista'],'headphones')
+ assert.deepEqual(team,['tracer','barista','headphones'])
+ team=add(team,'detective')
+ assert.deepEqual(team,['tracer','headphones','detective'])
+ team=add(team,'gamer')
+ assert.deepEqual(team,['headphones','detective','gamer'],'three presses give a new team')
+ assert.deepEqual(add(team,'barista'),['detective','gamer','barista'],'then the first of them makes room')
+ assert.equal(makesRoom(player(),TEAM,new Set()),'astronomer','of equals, the one furthest back')
+})
+test('someone whose work has counted hears that no computer is connected any more',()=>{
+ const me=player({claude:{tokens:5}}),at=(more,state={})=>cutOff({mode:'online',local:false,me:{...me,...more},...state})
+ assert.deepEqual([at({}),at({computers:{a:{at:1}}}),at({},{local:true}),at({},{mode:'visitor'}),cutOff({mode:'online',me:player()})],[true,false,false,false,false])
 })

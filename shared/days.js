@@ -8,6 +8,13 @@ export function isDay(d){
  return !Number.isNaN(at)&&dayOf(at)===d
 }
 export const dayNumber=d=>Date.parse(d+'T00:00Z')/DAY
+// The days in a row that end today. Until today is over, yesterday will do.
+export function streakAt(days,today){
+ const used=new Set(days.map(dayNumber)),now=dayNumber(today),end=used.has(now)?now:now-1
+ let n=0
+ while(used.has(end-n))n++
+ return n
+}
 export function longestStreak(days){
  let best=0,run=0,last=null
  for(const n of days.map(dayNumber)){run=last!=null&&n-last===1?run+1:1;last=n;best=Math.max(best,run)}
