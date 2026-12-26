@@ -11,6 +11,7 @@ export const mini=(id,{asleep=false}={})=>'<canvas class="mini" width="40" heigh
 export const btn=(act,label,cls='')=>'<button class="'+cls+'" data-do="'+act+'">'+icon(act)+label+'</button>'
 export const tag=id=>{const f=agent(id).family;return '<span class="family '+f+'">'+FAMILIES[f].name+'</span>'}
 export const bar=(part,label,cls='')=>'<span class="bar '+cls+'" role="img" aria-label="'+label+'"><i style="width:'+Math.floor(Math.min(1,part)*100)+'%"></i></span>'
+export const whose=name=>name+(name.endsWith('s')?'’':'’s')
 export const count=n=>n.toLocaleString('en')
 export const plural=(n,one,many=one+'s')=>count(n)+' '+(n===1?one:many)
 export const amount=(n,unit='tokens')=>unit!=='tokens'?count(n):n>=1e9?+(n/1e9).toFixed(2)+'B':n>=999500?+(n/1e6).toFixed(1)+'M':n>=1e3?Math.round(n/1e3)+'K':String(n)

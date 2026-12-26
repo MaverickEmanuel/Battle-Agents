@@ -142,9 +142,9 @@ export function createApp({save,url,github,allows,ipHeader,log=console}){
    live.nudge([key],by)
   }
   fights.act(key,b)
-  return {...(online&&{online}),url,me:store.player(key),local:key===store.host,...fights.view(key)}
+  // closed: only players on a list can log in. The page may know that there is a list, but not who is on it.
+  return {...(online&&{online,closed:!allows('*')}),url,me:store.player(key),local:key===store.host,...fights.view(key)}
  }
- // closed: only players on a list can log in. The page may know that there is a list, but not who is on it.
  function visit(b,from){
   if(b.act==='board')return leaderboard(b)
   if(b.act==='invite'){

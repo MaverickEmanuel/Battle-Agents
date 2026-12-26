@@ -5,11 +5,11 @@ import {alive,damageOf,fillOf,hpOf,MOVES,options,POWER,QUICK,ready,RULES,SHIELD,
 import {leagueOf} from '../shared/league.js'
 import {movesLine} from './cards.js'
 import {shield} from './icons.js'
-import {count,esc,mini,plural} from './ui.js'
+import {count,esc,mini,plural,whose} from './ui.js'
 
 const BLOCKS=RULES.blocks,LOW=.25
 const name=id=>agent(id).name
-const blocks=a=>'<span class="ctx" role="img" aria-label="Context '+a.context+' of '+BLOCKS+'">'+
+const blocks=a=>'<span class="ctx" role="img" aria-label="'+a.context+' of '+BLOCKS+' blocks full">'+
  Array.from({length:BLOCKS},(_,i)=>'<i class="'+(a.compacting||i<a.context?'full':'')+'"></i>').join('')+'</span>'
 const hpBar=a=>'<span class="bar" role="img" aria-label="'+a.hp+' of '+hpOf(a.level)+' HP"><i style="width:'+a.hp/hpOf(a.level)*100+'%"></i></span>'
 const looks=(a,on)=>'fighter'+(!a.hp?' down':a.compacting?' compacting':'')+(on?' on':'')
@@ -30,7 +30,7 @@ function choice(a,i,on){
 // The cost is drawn as the blocks a move fills. A move that fills the last one says so.
 function moveButton(a,m,{off,alone}){
  const fill=fillOf(m),full=a&&a.context+fill>=BLOCKS&&!alone,hit=a?damageOf(a.id,m,a.level):0
- const cost=full?'<span class="cost full">Sits out next</span>':'<span class="cost" role="img" aria-label="Fills '+fill+' context">'+'<i></i>'.repeat(fill)+'</span>'
+ const cost=full?'<span class="cost full">Sits out next</span>':'<span class="cost" role="img" aria-label="Fills '+plural(fill,'block')+'">'+'<i></i>'.repeat(fill)+'</span>'
  const does=m===QUICK?'Smashes Shield'+(a?' for '+smashOf(a.id,a.level):''):m===POWER?'Beats Quick, stopped by Shield':'Stops Power'+(a?', hits back for '+hit:'')
  return '<button class="pick'+(m===POWER?' gold':'')+'" data-do="move:'+m+'"'+(off?' disabled':'')+'><span class="line"><kbd>'+'QWE'[m]+'</kbd> '+MOVES[m]+(a&&m!==SHIELD?' '+hit:'')+cost+'</span><small>'+(a?'<i>'+agent(a.id).moves[m].name+'.</i> ':'')+does+'.</small></button>'
 }
@@ -41,7 +41,7 @@ export function describe({picks,events}){
  if(!events.length)return late+'Two Shields. Nothing happens.'
  const why=events.map(e=>worn(e,picks[1-e.side].id,1-e.side)+worn(e.counter,e.source,e.side)).join('')
  const block=events.find(e=>e.shield)
- if(block)return late+(block.side?'Your Shield stops '+name(block.source)+'’s Power':name(block.shield)+'’s Shield stops your Power')+' and hits back for '+block.counter.dmg+'.'+why
+ if(block)return late+(block.side?'Your Shield stops '+whose(name(block.source))+' Power':whose(name(block.shield))+' Shield stops your Power')+' and hits back for '+block.counter.dmg+'.'+why
  // Two attacks both land, so the only thing left is a quick into a shield.
  if(events.length>1)return late+(a===b?'Clash! ':'')+'Both attacks land: you deal '+events.find(e=>!e.side).dmg+' and take '+events.find(e=>e.side).dmg+'.'+why
  const [e]=events
@@ -61,9 +61,12 @@ export function createFight(root,{arena,vfx,play,sounds}){
  const team=s=>view.p[s].team
  const mayPick=()=>!!view&&!playing&&view.winner==null&&!view.mine
 
+ const tally=s=>MOVES.map((m,i)=>m+' '+view.log.filter(r=>r.picks[s].move===i).length).join(' · ')
+ // From the second round on, what they have picked so far stands beside their name: the best clue to what comes next.
+ // Their next agent is as secret as their move, so none is marked before the reveal.
  function teams(){
-  $('#teams').innerHTML=view.p.map((p,s)=>'<div class="side"><h2>'+(s?esc(p.name):'You')+(p.trophies==null?'':'<span>'+shield(leagueOf(p.trophies).id)+count(p.trophies)+' trophies</span>')+'</h2><div class="team">'
-   +p.team.map((a,i)=>teamCard(a,!!a.hp&&!a.compacting&&(s?shown[1]===a.id:chosen===i))).join('')+'</div></div>').join('')
+  $('#teams').innerHTML=view.p.map((p,s)=>'<div class="side"><h2>'+(s?esc(p.name):'You')+(s&&view.log.length?'<span>'+tally(1)+'</span>':p.trophies==null?'':'<span>'+shield(leagueOf(p.trophies).id)+count(p.trophies)+' trophies</span>')+'</h2><div class="team">'
+   +p.team.map((a,i)=>teamCard(a,!!a.hp&&!a.compacting&&(s?playing&&shown[1]===a.id:chosen===i))).join('')+'</div></div>').join('')
  }
  // The last agents shown stay on the field. The player's own changes as they choose.
  function stand({guards=[false,false],drop=-1}={}){
@@ -212,7 +215,6 @@ export function createFight(root,{arena,vfx,play,sounds}){
  }
  function history(){
   if(!view?.log.length)return ''
-  const tally=s=>MOVES.map((m,i)=>m+' '+view.log.filter(r=>r.picks[s].move===i).length).join(' · ')
   const cell=(r,s)=>'<td class="m'+r.picks[s].move+(wonBy(r)===s?' won':'')+'">'+name(r.picks[s].id)+' <b>'+MOVES[r.picks[s].move]+'</b></td>'
   return '<div class="row title"><h2>Past rounds</h2></div><div class="log-box"><table><thead><tr><th>#</th><th>You<small>'+tally(0)+'</small></th><th>'+esc(view.p[1].name)+'<small>'+tally(1)+'</small></th><th>Result</th></tr></thead><tbody>'
    +view.log.toReversed().map(r=>'<tr><td>'+r.round+'</td>'+cell(r,0)+cell(r,1)+'<td>'+describe(r)+'</td></tr>').join('')+'</tbody></table></div>'

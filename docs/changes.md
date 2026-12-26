@@ -11,6 +11,9 @@ What changed in the game, newest day first. Add a line here when players or the 
 - After a defeat, the first line says what went wrong most often and what to pick instead. **Try again** is the gold button for everyone.
 - Agents that sat out show "takes +25%", and the round says why a hit was bigger. "Sits out" is now the only word for it.
 - Choosing who starts shows each agent's numbers. With one agent left, **Change** says that nobody is left to send in.
+- In a fight, no agent of the other side is marked before the reveal, because another one may come. What they have picked so far stands beside their name.
+- The tutorial says that the other side can change its agent too, and explains sitting out in fewer words.
+- While only invited testers can log in, an invite says so, and the waiting room tells the one who sends it. The invite also says that you have 20 seconds each round.
 - The landing page starts with **Play now**, shows the three rules right under "How to play", and says when only invited testers can log in.
 - An invite says who wants to fight you and how to play, and lets you practice first. A link to a closed room says so before you log in.
 - Friends can press **Fight again** after a fight. Giving up in a room asks first.
