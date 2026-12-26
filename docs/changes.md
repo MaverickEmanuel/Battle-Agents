@@ -17,7 +17,7 @@ What changed in the game, newest day first. Add a line here when players or the 
 - The game keeps the team you choose at once. Before, it only did when a fight started. With a full team, the lowest level makes room for someone new, not the agent in front. Whoever you have added since the last fight stays, so three presses still give a new team.
 - A new player is asked to win a ranked fight before they connect a coding tool. It used to be the other way round. Only work after connecting counts, and the step says so.
 - In a round, only your first pick counts. A second one, for example from another tab, is ignored without an error.
-- Of your friendly fights against the same person, the game keeps the newest 20.
+- Of your friendly fights against the same person, the game keeps at least the newest 20.
 - The plugin's hooks for Codex changed. If Codex stops counting after the update, type `/hooks` there and allow SwarmBrawl again.
 - Badges for days or wins in a row show where you stand now, with your best beside it.
 - After **Disconnect all**, the Arena and Progress say that your coding doesn't count until you connect again.
