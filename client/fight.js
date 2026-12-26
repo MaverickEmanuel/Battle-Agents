@@ -72,6 +72,12 @@ export function createFight(root,{arena,vfx,play,sounds}){
   }
   place(guards,drop)
  }
+ // A page that opens on a result: whoever was in last is there again.
+ function lie(){
+  for(const s of [0,1])shown[s]??=team(s)[0].id
+  place([false,false])
+  for(const s of [0,1])if(!team(s).find(a=>a.id===shown[s]).hp)arena.knockOut(s,{lying:true})
+ }
  function place(guards,drop=-1){
   arena.set(shown,guards,{drop})
   for(const s of [0,1])arena.bench(s,team(s).filter(a=>a.hp&&a.id!==shown[s]))
@@ -104,8 +110,8 @@ export function createFight(root,{arena,vfx,play,sounds}){
  }
  // Shows a state with nothing moving. A new round works out who can fight.
  function show(g){
-  const fresh=!view||code!==g.code||g.round!==view.round
-  if(code!==g.code){
+  const opened=code!==g.code,fresh=!view||opened||g.round!==view.round
+  if(opened){
    // A new fight, or one that was going when the page was refreshed: whoever was in stays in.
    code=g.code;chosen=g.up[0];arena.release()
    g.up.forEach((i,s)=>{shown[s]=g.p[s].team[i]?.id??null})
@@ -120,6 +126,7 @@ export function createFight(root,{arena,vfx,play,sounds}){
    picking=chosen!=null?null:!last?'Choose who starts':name(last.id)+(last.hp?' sits out this round. Who steps in?':' is knocked out. Who steps in?')
   }
   if(g.winner==null)stand()
+  else if(opened)lie()
   draw()
  }
  // stand() decides who is on the field, so it comes before the bars that highlight them.
