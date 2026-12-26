@@ -40,7 +40,8 @@ export const BADGES=Object.freeze({
 })
 // Finding an opponent, in trophies and seconds. wait: until the computer steps in. away: how long the page of someone who
 // waits can be gone, which covers a reload. computerADay: ranked fights a day against the computer that move trophies.
-export const MATCH=Object.freeze({window:100,widen:40,widest:400,wait:10,away:10,sameFoeADay:5,computerADay:10})
+// pick: how long each round of a fight between two players waits for their moves.
+export const MATCH=Object.freeze({window:100,widen:40,widest:400,wait:10,away:10,sameFoeADay:5,computerADay:10,pick:20})
 export const COUNTRY=Object.freeze({days:30}) // between two changes
 // How much is remembered or shown: results and recent (the tokens of a day, at least USAGE.window) in days, the rest in how many.
 // logs: conversations of one player that are claimed at the same time. Without an end, one key could fill the disk.

@@ -5,7 +5,7 @@ import {fillOf,RULES} from '../shared/fight.js'
 import {HARNESSES} from '../shared/harnesses.js'
 import {leagueAt} from '../shared/league.js'
 import {countryOpens} from '../shared/player.js'
-import {COINS,COUNTRY} from '../shared/settings.js'
+import {COINS,COUNTRY,MATCH} from '../shared/settings.js'
 import {unlockFor} from '../shared/unlocks.js'
 import {coin} from './icons.js'
 import {amount,btn,countries,dateOf,esc,mini,names,plural,tag,titleOf} from './ui.js'
@@ -68,6 +68,7 @@ export const disconnectDialog=(n,online)=>['Disconnect all?','<p>'+(n===1?'Your 
 export const giveUpDialog=g=>['Give up?','<p>'+esc(g.p[1].name)+' wins.'+(g.kind==='ranked'?' You lose '+(g.worth?.lose?plural(g.worth.lose,'trophy','trophies'):'no trophies')+'.':'')+'</p>'+btn('ok','Keep fighting','gold')+btn('giveup','Give up')]
 export const rulesDialog=canLearn=>['How fights work','<div class="guide"><div><b>Pick in secret</b><p>Both sides choose a move, then both are revealed together. Your agent stays in until you change it. Changing is free, and hidden until the reveal.</p></div>'
  +'<div><b>Attacks and shields</b><p>If both sides attack, both attacks land, and <span class="m1"><b class="m">Power</b></span> hits hardest. <span class="m2"><b class="m">Shield</b></span> stops Power and hits back, but <span class="m0"><b class="m">Quick</b></span> smashes it for '+Math.round((RULES.smash-1)*100)+'% more damage.</p></div>'
- +'<div><b>Context</b><p>Each agent has '+RULES.blocks+' blocks. Quick fills '+fillOf(0)+', Power and Shield fill '+fillOf(1)+', and a round of rest clears '+RULES.rest+'. A full agent compacts: it sits out a round, returns empty, and takes '+RULES.wear*100+'% more damage for the rest of the fight. This adds up each time. Your last agent never compacts.</p></div>'
+ +'<div><b>Purple blocks</b><p>Each agent has '+RULES.blocks+'. Quick fills '+fillOf(0)+', Power and Shield fill '+fillOf(1)+', and a round of rest clears '+RULES.rest+'. A full agent sits out a round, comes back empty, and takes '+RULES.wear*100+'% more damage for the rest of the fight. This adds up each time. Your last agent never sits out.</p></div>'
  +'<div><b>Levels</b><p>Each level gives '+Math.round(RULES.growth*100)+'% more HP and damage. An agent starts with '+RULES.hp+' HP.</p></div>'
- +'<div><b>Winning</b><p>Knock out all three. In a ranked fight, that brings trophies and coins.</p></div></div>'+btn('ok','Got it','gold')+(canLearn?btn('view:guide','Read the whole guide'):'')]
+ +'<div><b>Winning</b><p>Knock out all three. In a ranked fight, that brings trophies and coins.</p></div>'
+ +'<div><b>Time</b><p>Against another player you have '+MATCH.pick+' seconds to pick. Miss two rounds in a row, and you lose.</p></div></div>'+btn('ok','Got it','gold')+(canLearn?btn('view:guide','Read the whole guide'):'')]

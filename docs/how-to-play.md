@@ -48,7 +48,7 @@ Every move also fills the agent's context. When it is full, the agent compacts: 
 Good to know:
 
 - **Changing agents is free.** It isn't a move, and the other side only finds out at the reveal.
-- **You have 20 seconds to pick** against another player. If you miss one, the game plays a random move for you. If you miss two in a row, you lose.
+- **You have <!-- number:pick -->20<!-- /number --> seconds to pick** against another player. If you miss one, the game plays a random move for you. If you miss two in a row, you lose.
 - **A knocked out agent still gets its attack in** if both sides attacked. If the last two agents fall together, the one that had more health left wins.
 - **Nobody can see your pick early.** It isn't sent to the other side before the reveal.
 - **The keyboard works too:** **Q**, **W** and **E** for the three moves, **C** to change agents, and **1**, **2** and **3** to choose one.

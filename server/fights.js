@@ -12,7 +12,7 @@ import {hasAgent} from '../shared/unlocks.js'
 
 // Picks against another player have a time limit. It starts once both pages have shown the last round, or after SHOW
 // at the latest. LATE allows for a pick already on its way.
-const PICK=20000,SHOW=15000,LATE=1000
+const PICK=MATCH.pick*1000,SHOW=15000,LATE=1000
 // A page without an event stream asks every 2 seconds while it waits. One that asked this recently is still there.
 const ASKS=5000
 // A room or a finished fight that nobody comes back to for this long is left on their behalf. Against the computer there is

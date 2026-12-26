@@ -112,6 +112,7 @@ The goals come from one real user: 45 days of Claude Code logs, with work on 25 
 | `wait` | 10 seconds | Until the computer opponent steps in |
 | `sameFoeADay` | 5 | Ranked fights a day between the same two players |
 | `computerADay` | 10 | Ranked fights a day against the computer that move your trophies. Later ones pay coins only |
+| `pick` | 20 seconds | Time to pick a move against another player. Whoever is late gets a random move, and loses after two in a row |
 <!-- /table -->
 
 ## The computer opponent

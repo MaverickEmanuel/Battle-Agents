@@ -6,6 +6,7 @@ import {hangBackdrop} from './art/backdrop.js'
 import {agent} from '../shared/agents.js'
 import {isTeam} from '../shared/fight.js'
 import {NAME_RULE,validName} from '../shared/player.js'
+import {MATCH} from '../shared/settings.js'
 import {createAgentsPage} from './agents-page.js'
 import {createArenaPage} from './arena-page.js'
 import {createConnectPage} from './connect-page.js'
@@ -29,6 +30,7 @@ import {store} from './store.js'
 import {post,stream} from './api.js'
 import {createLive} from './live.js'
 import {createTutorial} from './tutorial.js'
+import {plural} from './ui.js'
 
 const practiceMode=typeof OFFLINE_BUILD!=='undefined'&&OFFLINE_BUILD
 const $=s=>document.querySelector(s),scene=$('#arena-view .scene'),field=$('#arena-view canvas')
@@ -432,8 +434,8 @@ addEventListener('pageshow',e=>{if(e.persisted)live.wake()})
 setInterval(()=>{
  const g=state?.game,el=$('#clock'),left=live.left==null?null:Math.ceil(live.left/1000)
  lobby.tick()
- el.hidden=live.busy&&!el.textContent||left==null||left>20||!fighting(g)||!!g.mine
- if(!el.hidden){el.textContent=Math.max(0,left)+' seconds to pick';el.className=left<=5?'short':''}
+ el.hidden=live.busy&&!el.textContent||left==null||left>MATCH.pick||!fighting(g)||!!g.mine
+ if(!el.hidden){el.textContent=plural(Math.max(0,left),'second')+' to pick';el.className=left<=5?'short':''}
 },200)
 // "Last seen 2 minutes ago" and "again in 5 hours" go out of date while the page is open.
 const dated={arena:lobby.redate,progress:progress.render,connect:connect.render}

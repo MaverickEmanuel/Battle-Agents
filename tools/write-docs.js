@@ -55,7 +55,8 @@ export const tables={
   ['widest',n(MATCH.widest)+' trophies','Where it stops growing'],
   ['wait',MATCH.wait+' seconds','Until the computer opponent steps in'],
   ['sameFoeADay',MATCH.sameFoeADay,'Ranked fights a day between the same two players'],
-  ['computerADay',MATCH.computerADay,'Ranked fights a day against the computer that move your trophies. Later ones pay coins only']
+  ['computerADay',MATCH.computerADay,'Ranked fights a day against the computer that move your trophies. Later ones pay coins only'],
+  ['pick',MATCH.pick+' seconds','Time to pick a move against another player. Whoever is late gets a random move, and loses after two in a row']
  ]),
  computer:()=>{
   const names={spar:'Spar, the easiest',rival:'Rival',boss:'Boss, the hardest'}
@@ -76,7 +77,7 @@ export const tables={
  moves:()=>table(['Agent',...MOVES.map((m,i)=>m+(i===SHIELD?', hits back for':''))],agents.map(({id,name,moves})=>
   [name,...moves.map((m,i)=>m.name+' '+damageOf(id,i))]))
 }
-const numbers={computerADay:MATCH.computerADay}
+const numbers={computerADay:MATCH.computerADay,pick:MATCH.pick}
 export const fill=text=>text.replace(/<!-- table:(\w+) -->[\s\S]*?<!-- \/table -->/g,(_,name)=>{
  if(!Object.hasOwn(tables,name))throw Error('No table called '+name)
  return `<!-- table:${name} -->\n${tables[name]()}\n<!-- /table -->`
