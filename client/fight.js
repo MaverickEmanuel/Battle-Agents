@@ -65,7 +65,7 @@ export function createFight(root,{arena,vfx,play,sounds}){
  // From the second round on, what they have picked so far stands beside their name: the best clue to what comes next.
  // Their next agent is as secret as their move, so none is marked before the reveal.
  function teams(){
-  $('#teams').innerHTML=view.p.map((p,s)=>'<div class="side"><h2>'+(s?esc(p.name):'You')+(s&&view.log.length?'<span>'+tally(1)+'</span>':p.trophies==null?'':'<span>'+shield(leagueOf(p.trophies).id)+count(p.trophies)+' trophies</span>')+'</h2><div class="team">'
+  $('#teams').innerHTML=view.p.map((p,s)=>'<div class="side"><h2><b>'+(s?esc(p.name):'You')+'</b>'+(s&&view.log.length?'<span>'+tally(1)+'</span>':p.trophies==null?'':'<span>'+shield(leagueOf(p.trophies).id)+count(p.trophies)+' trophies</span>')+'</h2><div class="team">'
    +p.team.map((a,i)=>teamCard(a,!!a.hp&&!a.compacting&&(s?playing&&shown[1]===a.id:chosen===i))).join('')+'</div></div>').join('')
  }
  // The last agents shown stay on the field. The player's own changes as they choose.
