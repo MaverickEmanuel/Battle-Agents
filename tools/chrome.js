@@ -12,7 +12,7 @@ const PATHS = [process.env.CHROME, '/Applications/Google Chrome.app/Contents/Mac
 // Set CHROME to use another one.
 export const chromePath = PATHS.find(path => path && existsSync(path))
 
-export async function until(test, what, ms = 15000) {
+export async function until(test, what, ms = 30000) {
   for (const end = Date.now() + ms; ;) {
     const found = await test()
     if (found) return found
@@ -30,15 +30,20 @@ export async function openChrome() {
   const gone = once(chrome, 'exit')
   let said = ''
   chrome.stderr.on('data', text => { said += text })
-  const address = await until(() => said.match(/ws:\/\/([^/]+)\//)?.[1], 'Chrome starts', 30000)
-  return {
-    page: () => openPage(address),
-    async close() {
-      chrome.kill()
-      await gone
-      // Its helpers may still be writing. Then the system clears the temp folder one day.
-      try { rmSync(profile, {recursive: true, force: true, maxRetries: 5, retryDelay: 100}) } catch { /* see above */ }
-    },
+  async function close() {
+    chrome.kill()
+    await gone
+    // Chrome's helpers can live longer than Chrome. They would keep this process waiting, and may still be writing.
+    // Then the system clears the temp folder one day.
+    chrome.stderr.destroy()
+    try { rmSync(profile, {recursive: true, force: true, maxRetries: 5, retryDelay: 100}) } catch { /* see above */ }
+  }
+  try {
+    const address = await until(() => said.match(/ws:\/\/([^/]+)\//)?.[1], 'Chrome starts', 30000)
+    return {page: () => openPage(address), close}
+  } catch (e) {
+    await close()
+    throw e
   }
 }
 
