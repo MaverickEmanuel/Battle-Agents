@@ -7,14 +7,14 @@ import {gzipSync} from 'node:zlib'
 import {COUNTRIES} from '../shared/countries.js'
 import {dayOf} from '../shared/days.js'
 import {validReport} from '../shared/harnesses.js'
-import {countryOpens,setCountry} from '../shared/player.js'
+import {countryOpens,NAME_RULE,setCountry,validName} from '../shared/player.js'
 import {isOpen,recordReport,upgrade,upgradeProblem} from '../shared/rewards.js'
 import {KEEP} from '../shared/settings.js'
 import {createAccounts} from './accounts.js'
 import {check,createFights} from './fights.js'
 import {createLimiter,largerBlock,networkOf} from './limits.js'
 import {createLive} from './live.js'
-import {id,isId,validName} from './save.js'
+import {id,isId} from './save.js'
 import {openStore} from './store.js'
 const SYSTEMS=['darwin','linux','win32']
 const OUTDATED='Update SwarmBrawl on this computer. The Connect page of the game shows how.'
@@ -115,7 +115,7 @@ export function createApp({save,url,github,allows,ipHeader,log=console}){
  }
  function rename(key,b,by){
   limit(renaming,key)
-  check(validName(b.name),'Use 2–16 letters, numbers, _ or -')
+  check(validName(b.name),NAME_RULE)
   check(!b.title||typeof b.title==='string'&&Object.hasOwn(store.player(key).earned,b.title),'Title not earned yet')
   check(!online||!store.nameTaken(b.name,key),'That name is taken')
   if(b.country!==undefined)checkCountry(b.country)

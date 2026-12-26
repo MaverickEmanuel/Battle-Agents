@@ -18,6 +18,8 @@ export const newPlayer=()=>({
  team:[...STARTERS],levels:{},unlocked:{},leagues:{},earned:{},
  daily:{day:'',coins:0,won:false},computers:{},progress:newProgress()
 })
+export const validName=n=>typeof n==='string'&&/^[a-zA-Z0-9_-]{2,16}$/.test(n)
+export const NAME_RULE='Use 2–16 letters, numbers, _ or -'
 export const levelOf=(user,id)=>user.levels[id]??1
 // When a player may change their country again, or 0. The first choice is free: countryAt is the last change after it.
 export const countryOpens=user=>user.countryAt&&user.countryAt+COUNTRY.days*DAY

@@ -5,14 +5,13 @@ import {achievements} from '../shared/achievements.js'
 import {agents,TYPES} from '../shared/agents.js'
 import {isDay} from '../shared/days.js'
 import {TOOLS} from '../shared/harnesses.js'
-import {newPlayer} from '../shared/player.js'
+import {newPlayer,validName} from '../shared/player.js'
 import {COINS} from '../shared/settings.js'
 import {unlockFor} from '../shared/unlocks.js'
 
 export const VERSION=2
 export const id=()=>randomBytes(16).toString('hex')
 export const isId=x=>typeof x==='string'&&/^[a-f0-9]{32}$/.test(x)
-export const validName=n=>typeof n==='string'&&/^[a-zA-Z0-9_-]{2,16}$/.test(n)
 const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{}
 // Before the leagues, these badges of a family unlocked its agents, in this order.
 const UNLOCKING=['25m','days','100m','gauntlet','300m']

@@ -70,6 +70,7 @@ a.link:hover{color:var(--gold)}
 .none{font-weight:normal;color:var(--soft)}
 .log-box .none,.tool .none{color:var(--quiet)}
 .error{color:#a31f35}
+dialog .error{margin:14px 0 0}
 .error:empty{display:none}
 .bar{display:block;position:relative;width:100%;height:14px;border:2px solid var(--ink);background:#cfccbd;overflow:hidden}
 .bar i{display:block;height:100%;background:#3fb768;box-shadow:inset 0 3px #ffffff59,inset 0 -2px #0000001f;transition:width .5s cubic-bezier(.2,.8,.3,1)}

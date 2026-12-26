@@ -5,6 +5,7 @@ import './art/minis.js'
 import {hangBackdrop} from './art/backdrop.js'
 import {agent} from '../shared/agents.js'
 import {isTeam} from '../shared/fight.js'
+import {NAME_RULE,validName} from '../shared/player.js'
 import {createAgentsPage} from './agents-page.js'
 import {createArenaPage} from './arena-page.js'
 import {createConnectPage} from './connect-page.js'
@@ -228,9 +229,15 @@ function failed(e,act){
   lost=true
   toast(say?.lost?.(state)??'Connecting…',{stay:true})
  }
- else if(dialog.open&&$('#content p.error'))$('#content p.error').textContent=e.message
- else toast(e.message)
+ else complain(e.message)
 }
+function complain(text){
+ const line=dialog.open&&$('#content p.error')
+ if(line)line.textContent=text
+ else toast(text)
+}
+// Something in the dialog that the game would refuse, so it isn't asked.
+function refuse(input,text){play('error');complain(text);input.focus()}
 function free(){
  if(!live.sending)pressed?.removeAttribute('aria-busy')
  if(!state)return
@@ -268,8 +275,9 @@ const actions={
  profile(){modal(...accountDialog(state.me,{online:state.mode==='online'}))},
  logout(){call('logout')},
  save(){
-  const country=$('#country')
-  call('name',{name:$('#name').value.trim(),title:$('#title-sel')?.value??'',...(!country.disabled&&{country:country.value})})
+  const country=$('#country'),input=$('#name'),name=input.value.trim()
+  if(!validName(name))return refuse(input,NAME_RULE)
+  call('name',{name,title:$('#title-sel')?.value??'',...(!country.disabled&&{country:country.value})})
  },
  hidesteps(){lobby.hideSteps();render()},
  rules(){modal(...rulesDialog(!state.game))},
@@ -281,7 +289,11 @@ const actions={
  ranked(){call('ranked',{team:lobby.team})},
  friend(){modal(...friendDialog(lobby.team,state.openRooms??[]))},
  create(){call('create',{team:lobby.team})},
- connect(){call('join',{code:$('#code').value.trim().toUpperCase(),team:lobby.team})},
+ connect(){
+  const input=$('#code'),code=input.value.trim().toUpperCase()
+  if(code.length!==6)return refuse(input,'A code has 6 characters.')
+  call('join',{code,typed:true,team:lobby.team})
+ },
  quickjoin(code){call('join',{code,team:lobby.team})},
  joinroom(){
   if(state.mode==='visitor')return actions.login()
