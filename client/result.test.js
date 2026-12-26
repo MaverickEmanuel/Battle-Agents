@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {newPlayer} from '../shared/player.js'
 import {POWER,QUICK,SHIELD} from '../shared/fight.js'
 import {lockIn,newMatch,viewFor} from '../shared/match.js'
-import {again,endOf,gaveUp,lessonOf,resultLines,worthText} from './result.js'
+import {again,endOf,gaveUp,lessonOf,resultLines,whyOf,worthText} from './result.js'
 
 const won={won:true,trophies:30,coins:37,firstWin:25,league:null,leagueCoins:0,unlocked:[],badges:[],badgeCoins:0}
 const fight=(result,more={})=>({kind:'ranked',winner:0,round:8,p:[{name:'Me'},{name:'Ada'}],result,...more})
@@ -62,6 +62,19 @@ test('agents that sat out count too, but not one that filled up in the last roun
 test('how a fight ended',()=>{
  assert.deepEqual([fight(won),fight(won,{ended:'left'}),fight(won,{ended:'time',winner:1}),fight(won,{winner:2}),fight(won,{ended:'left',winner:1})].map(endOf),
   ['Victory!','Ada left. Victory!','You ran out of time. Defeat','Draw','Defeat'])
+})
+test('when all six are out, it says why one side wins, to both players',()=>{
+ const team=['barista','tracer','astronomer'],end=(mine,theirs)=>{
+  const g=newMatch([team,team])
+  for(const p of g.p)for(const a of p.team)a.hp=0
+  g.p[0].team[0].hp=mine;g.p[1].team[1].hp=theirs
+  lockIn(g,0,{agent:0,move:POWER});lockIn(g,1,{agent:1,move:POWER})
+  return [0,1].map(side=>{const v=viewFor(g,side);return whyOf({...v,p:v.p.map((p,i)=>({...p,name:i?'Ada':'Me'}))})})
+ }
+ assert.deepEqual(end(20,12),['All six are out. Your Barista had more HP before the last round, so you win.','All six are out. Their Barista had more HP before the last round, so Ada wins.'])
+ assert.deepEqual(end(12,20),['All six are out. Their Tracer had more HP before the last round, so Ada wins.','All six are out. Your Tracer had more HP before the last round, so you win.'])
+ assert.deepEqual(end(12,12),Array(2).fill('All six are out. The last two had the same HP before the last round, so nobody wins.'))
+ assert.deepEqual(end(12,90),['',''],'one is still standing')
 })
 test('giving up says whether it counted, and what it cost',()=>{
  const said=more=>gaveUp(fight(null,{winner:null,worth:{win:30,lose:12},...more}))

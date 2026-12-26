@@ -15,7 +15,7 @@ import {agentCard,movesLine} from './cards.js'
 import {teamOrder,upgradable} from './goals.js'
 import {levelName} from './dialogs.js'
 import {coin,icon,shield,trophy} from './icons.js'
-import {again,endOf,lessonOf,resultLines,worthText} from './result.js'
+import {again,endOf,lessonOf,resultLines,whyOf,worthText} from './result.js'
 import {whereIs} from './road.js'
 import {nextStep,steps} from './steps.js'
 import {keyFor,store} from './store.js'
@@ -118,7 +118,7 @@ export function createArenaPage(root,{arena,vfx,fight,goTo}){
  function render(next){
   if(next.game?.looking!=null&&next!==state)ends=Date.now()+next.game.looking
   state=next
-  const {me,mode,game:g}=state,two=g?.p.length===2,done=g?.winner!=null,list=g||room?[]:openSteps()
+  const {me,mode,game:g}=state,two=g?.p.length===2,done=g?.winner!=null,why=done&&whyOf(g),list=g||room?[]:openSteps()
   const show=(s,on,html)=>{$(s).hidden=!on;if(on&&html!=null)write($(s),html)}
   drawArena($('.scene>canvas'),leagueOf(me.trophies).id)
   show('#strip',!g,g?null:strip())
@@ -127,7 +127,7 @@ export function createArenaPage(root,{arena,vfx,fight,goTo}){
   goTo(two&&!g.tutorial?g.code:null)
   show('#teams',two)
   show('#turn',two&&!done)
-  $('#stage').innerHTML=done?'<div class="result">'+endOf(g)+'</div>':two?'':'<div class="vs">'+(!g?'VS':g.kind==='ranked'?'Looking…':'Waiting…')+'</div><div class="unknown" aria-hidden="true">?</div>'
+  $('#stage').innerHTML=done?'<div class="result">'+endOf(g)+(why?'<small>'+esc(why)+'</small>':'')+'</div>':two?'':'<div class="vs">'+(!g?'VS':g.kind==='ranked'?'Looking…':'Waiting…')+'</div><div class="unknown" aria-hidden="true">?</div>'
   const panel=done?resultPanel(g):''
   show('#result',!!panel,panel)
   $('#controls').innerHTML=controls(!list.length||nextStep(list)?.act===MAIN)

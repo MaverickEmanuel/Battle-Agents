@@ -31,6 +31,7 @@ What changed in the game, newest day first. Add a line here when players or the 
 - Giving up while the last round still plays no longer hides the result. **Back to the arena** right after **Fight again** really goes back.
 - After giving up, one line says whether it counted and what it cost.
 - A double-click that starts a fight no longer picks an agent or gives up at once.
+- When all six agents are out, the result says why one side wins. The rules and the guide say it too.
 
 ## 24 December 2026
 
