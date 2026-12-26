@@ -298,6 +298,7 @@ const actions={
  retry(){leaderboard.retry()},
  refights(){leagues.retry()},
  allranks(){leaderboard.showAll()},
+ allbadges(){progress.toggleAll()},
  showkey(){connect.toggleKey()},
  copycommand(which){connect.copyCommand(which)},
  disconnect(){modal(...disconnectDialog(Object.keys(state.me.computers).length,state.online))},

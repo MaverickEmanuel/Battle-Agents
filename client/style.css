@@ -544,6 +544,9 @@ a.tile canvas.mini{filter:grayscale(1);opacity:.6}
 .badge>div{display:flex;flex-direction:column}
 .badge p:last-of-type{flex:1}
 .tile .left{color:var(--quiet);font-size:12px}
+.badges .more{display:none}
+.finished{align-items:center;font:normal 18px bits}
+.finished .crown{height:36px;margin:0}
 
 /* Connect page */
 .first{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}
@@ -1063,7 +1066,17 @@ kbd,.kbd{font:bold 11px monospace;border:1px solid #20263f88;padding:0 4px}
  .where{display:none}
  .when{display:block}
  .rank{width:3em}
- .tiles{grid-template-columns:minmax(0,1fr)}
+ .tiles{grid-template-columns:minmax(0,1fr);gap:14px}
+ .badges .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 8px}
+ .badges:not(.all) .later{display:none}
+ .badges .more{display:flex;margin:22px auto 0}
+ .badges .tile{display:grid;grid-template:auto 1fr/36px minmax(0,1fr);gap:0 8px;padding:9px 9px 10px}
+ .badges .tile>div{display:contents}
+ .badges .medal{height:39px}
+ .badges .tile b{align-self:center;font-size:12px;line-height:1.25}
+ .badges .tile :is(p,.bar,small){grid-column:1/-1}
+ .badges .tile p{font-size:12px;line-height:1.4}
+ .badges .bar{height:12px}
  .first{flex-direction:column;align-items:stretch}
  #connect-view .tabs{padding-left:0;gap:4px;flex-wrap:nowrap}
  .tab{flex:1 1 auto;text-align:center;padding:9px 4px;font-size:13px}
@@ -1083,4 +1096,9 @@ kbd,.kbd{font:bold 11px monospace;border:1px solid #20263f88;padding:0 4px}
  .coached .scene{aspect-ratio:auto;height:360px}
  .coached .scene>canvas:first-child,.coached .scene canvas.vfx{height:62%!important;top:38%!important}
  .coached #reveal{display:none}
+}
+@media(max-width:360px){
+ .badges .tile{grid-template-columns:30px minmax(0,1fr);gap:0 6px;padding-inline:7px}
+ .badges .medal{height:33px}
+ .badges .tile b{font-size:11px}
 }

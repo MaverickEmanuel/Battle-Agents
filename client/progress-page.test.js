@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {achievements} from '../shared/achievements.js'
 import {newPlayer} from '../shared/player.js'
-import {lastDays,nextUp,progressOf} from './progress-page.js'
+import {firstBadges,lastDays,nextUp,progressOf} from './progress-page.js'
 
 const M=1e6
 const player=(tokens,more={})=>{const me={...newPlayer(),...more};me.progress.tools.claude.tokens=tokens;return me}
@@ -23,4 +23,8 @@ test('what comes next: the two closest agents and the closest badge',()=>{
 })
 test('a new player first sees what is easy to get',()=>{
  assert.deepEqual(up(newPlayer()),[['headphones','gamer'],['Claude Hello']])
+})
+test('a phone first shows full rows of two: what the player has, then what comes next',()=>{
+ const list=['a','b','c','d','e'].map(id=>({id})),show=earned=>[...firstBadges(list,earned)].map(a=>a.id)
+ assert.deepEqual([show({}),show({c:1}),show({b:1,d:1}),show({a:1,b:1,e:1}),show({a:1,b:1,c:1,d:1,e:1})],[['a','b'],['c','a'],['b','d'],['a','b','e','c'],['a','b','c','d','e']])
 })
