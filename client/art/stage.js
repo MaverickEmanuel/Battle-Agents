@@ -6,8 +6,8 @@ const FRAME=70
 // onPlace(on): called when a stage covers the valley, and when it goes.
 export function createStage(scene,{onPlace=()=>{}}={}){
  const canvas=document.createElement('canvas'),sign=document.createElement('b')
- canvas.className='place';canvas.width=W;canvas.height=H;canvas.hidden=true;canvas.setAttribute('aria-hidden','true')
- sign.className='place-name';sign.hidden=true;sign.setAttribute('aria-hidden','true')
+ canvas.className='stage-art';canvas.width=W;canvas.height=H;canvas.hidden=true;canvas.setAttribute('aria-hidden','true')
+ sign.className='stage-name';sign.hidden=true;sign.setAttribute('aria-hidden','true')
  scene.querySelector('canvas').after(canvas);scene.append(sign)
  const g=canvas.getContext('2d'),calm=matchMedia('(prefers-reduced-motion: reduce)')
  const base=createPen(),pen=createPen(),image=new ImageData(new Uint8ClampedArray(pen.pixels.buffer),W,H)
