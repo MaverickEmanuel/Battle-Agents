@@ -292,10 +292,10 @@ function breathe(p,t){
 }
 const puff=(p,x,y,r,c,light=c)=>{p.oval(x,y,r,Math.max(1,Math.round(r*.8)),c);if(r>2)p.oval(x+1,y+1,r-2,Math.round(r*.8)-2,light)}
 function wake(p,t){
- const s=(t+6000)%19000-14500,ease=(a,b)=>Math.max(0,Math.min(1,(s-a)/(b-a)))
+ const s=(t+10500)%19000,ease=(a,b)=>Math.max(0,Math.min(1,(s-a)/(b-a)))
  const out=(t%5600/5600-.45)/.5
  if(out>0&&out<1)for(let i=0;i<3;i++){const a=out*1.3-i*.16;if(a>0&&a<1)puff(p,X+4-a*13,Y+20-a*a*9,1+Math.round(a*2),a<.4?'8a5560':a<.75?'6f3f4e':'5b3040')}
- if(s<0||s>5200)return
+ if(s>5400)return
  const open=s<2900?ease(0,420):1-ease(2900,3250)
  if(open>0)eye(p,Math.max(.1,open),-ease(420,700)+2*ease(1500,2050)-ease(2600,2900))
  for(let i=0;i<9;i++){
