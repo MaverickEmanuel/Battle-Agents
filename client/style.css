@@ -1175,6 +1175,7 @@ kbd,.kbd{font:bold 11px monospace;border:1px solid #20263f88;padding:0 4px}
 }
 @media(max-width:360px){
  .brand,#help{min-width:40px;min-height:40px}
+ .hp .wear span{display:none}
  #cards,#dex-grid{grid-template-columns:repeat(2,1fr)}
  .unlocks td,.unlocks th{padding-inline:4px}
  #fights-list .num{display:none}

@@ -16,7 +16,7 @@ const looks=(a,on)=>'fighter'+(!a.hp?' down':a.compacting?' compacting':'')+(on?
 const level=a=>'<i class="lv">Lv '+a.level+'</i>'
 const percent=x=>Math.round(x*100)+'%'
 // The extra damage an agent takes since it sat out.
-const takes=(a,after='')=>a.hp&&a.compacted?'<span class="wear">takes +'+percent(wearOf(a)-1)+after+'</span>':''
+const takes=(a,after='')=>a.hp&&a.compacted?'<span class="wear"><span>takes </span>+'+percent(wearOf(a)-1)+after+'</span>':''
 // A small card, always on screen: portrait, name, HP, context, and its level or the extra damage it takes.
 const teamCard=(a,on)=>'<div class="'+looks(a,on)+'">'+mini(a.id,{asleep:!a.hp||a.compacting})+'<span class="info"><b>'+name(a.id)+'</b>'
  +'<span class="hp">'+hpBar(a)+'<span class="num">'+(a.hp?a.hp+'<small>/'+hpOf(a.level)+'</small>':'KO')+'</span></span><span class="hp">'+blocks(a)+(takes(a)||level(a))+'</span></span></div>'

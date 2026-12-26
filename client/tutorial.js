@@ -41,7 +41,7 @@ export function createTutorial({storage=tabStore}={}){
  // On a phone the next step can be off screen. Someone at the keyboard starts from it, unless they are somewhere on this page.
  function reveal(){
   if(!game||!shown?.offsetParent)return
-  if(!shown.contains(document.activeElement))button?.focus({preventScroll:true})
+  if(!document.activeElement.offsetParent)button?.focus({preventScroll:true})
   ;(button||shown.querySelector('#controls')).scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})
  }
  return {

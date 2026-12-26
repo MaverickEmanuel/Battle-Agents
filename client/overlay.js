@@ -4,7 +4,7 @@ let timer,until=0,opener=null
 // A popover, so it also shows on top of an open dialog.
 // wait: let the message that is on the screen finish first.
 export function toast(msg,{stay=false,ms=3200,wait=false}={}){
- if(wait&&until>Date.now())return setTimeout(toast,until-Date.now(),msg,{stay,ms})
+ if(wait&&until>Date.now())return setTimeout(toast,until-Date.now(),msg,{stay,ms,wait})
  const el=$('output'),hide=()=>{if(el.matches(':popover-open'))el.hidePopover()}
  clearTimeout(timer)
  if(stay&&el.matches(':popover-open')&&el.textContent===msg)return

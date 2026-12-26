@@ -7,6 +7,6 @@ export async function post(body){
   answer=await fetch('/api',{signal:AbortSignal.timeout(5000),method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,tab})})
   v=await answer.json()
  }catch{throw Error('No answer from the game. Try again.')}
- if(!answer.ok)throw Object.assign(Error(v.error),{refused:true})
+ if(!answer.ok)throw Object.assign(Error(v.error),{refused:answer.status<429})
  return v
 }
