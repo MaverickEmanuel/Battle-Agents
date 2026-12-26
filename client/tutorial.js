@@ -16,18 +16,18 @@ export function tutorialFight(){
 const CHOICES=/^(move|agentin|change|keep)\b/
 export function createTutorial({storage=tabStore}={}){
  // picks: the player's so far. Beta always does the same in the same position, so they are enough to rebuild a fight.
- let engine=null,game=null,picks=[],told={},count=0,code=''
+ let engine=null,game=null,picks=[],told={},count=0,code='',inside=''
  // only: the one button that works in a guided round, or null when the player is free to choose.
  let only=null,button=null,shown=null
  const save=()=>storage.set(KEY,JSON.stringify({picks,told}))
- function take(v){game=v.game&&{...v.game,code,tutorial:true}}
+ function take(v){inside=v.game?.code;game=v.game&&{...v.game,code,tutorial:true}}
  function start(){
   engine=tutorialFight();picks=[];told={};code='tutorial-'+ ++count
   take(engine({act:'solo',team:PLAYERS,cpu:BETA}))
  }
  function pick({agent,move,round}){
   if(!game||game.winner!=null||round!==game.round)return
-  take(engine({act:'pick',agent,move,round,code:'1'}))
+  take(engine({act:'pick',agent,move,round,code:inside}))
   picks.push([agent,move])
  }
  function stop(){engine=game=null;storage.remove(KEY)}

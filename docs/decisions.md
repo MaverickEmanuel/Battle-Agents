@@ -4,9 +4,15 @@ Why the game works the way it does. Each entry says what was decided, the reason
 
 ## The game
 
-### Each league has its own arena (2026-12-24)
+### Every fight is in a random place (2026-12-26)
 
-You fight in the arena of your own league: a sunny valley in Bronze, snow at night in Diamond, purple woods in Champion. Climbing should change what you see, not only a number. All six are the same picture in other colours, so fighters and effects fit everywhere and there is nothing new to download. Each player sees their own arena, also when the two are in different leagues.
+Robert asked for cool random backgrounds for the fights, each one different. A fight now takes place in one of the stages in `client/art/stages/`, such as a neon city, a pirate ship or a desk seen by something very small.
+
+The fight's code picks the stage. That makes it random, and still the same for both players and after a reload, without the server knowing about it. A stage changes nothing in the rules. The tutorial stays in the valley, because a first fight has enough to look at.
+
+### Each league has its own valley (2026-12-24, changed 2026-12-26)
+
+The valley around your team shows your league: sunny in Bronze, snow at night in Diamond, purple woods in Champion. Climbing should change what you see, not only a number. All six are the same picture in other colours. Fights took place there too, until they got their own stages.
 
 ### The leaderboard has its own page and a podium (2026-12-24)
 

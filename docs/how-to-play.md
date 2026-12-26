@@ -45,6 +45,8 @@ Every move also fills the agent's context. When it is full, the agent compacts: 
 
 You can play with the keyboard: **Q**, **W** and **E** for the three moves, **C** to change agents, and **1**, **2** and **3** to choose one.
 
+Every fight is in a random place. It looks different, but the rules are the same everywhere.
+
 There are three kinds of fight:
 
 | Kind | Against | Trophies | Coins | Levels |
@@ -55,7 +57,7 @@ There are three kinds of fight:
 
 ## Climb the leagues
 
-A ranked win gives trophies and a loss takes some away. Beating someone with more trophies than you is worth more. Losing costs less in the lower leagues. Once you reach a league you stay in it, even after a losing streak. Each league has its own arena.
+A ranked win gives trophies and a loss takes some away. Beating someone with more trophies than you is worth more. Losing costs less in the lower leagues. Once you reach a league you stay in it, even after a losing streak. Each league has its own valley.
 
 <!-- table:leagues -->
 | League | From | An even win | An even loss | Coins for reaching it |

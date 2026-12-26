@@ -72,9 +72,9 @@
       <sub><strong>Agents.</strong> What each one can do, what it needs to unlock, and what the next level adds.</sub>
     </td>
     <td width="50%" align="center">
-      <img src="assets/screenshot-leagues.png" alt="The six leagues, each with its own arena and rewards" width="100%" />
+      <img src="assets/screenshot-leagues.png" alt="The six leagues, each with its own valley and rewards" width="100%" />
       <br />
-      <sub><strong>Leagues.</strong> Each has its own arena, pays more than the last, and opens new agents.</sub>
+      <sub><strong>Leagues.</strong> Each has its own valley, pays more than the last, and opens new agents.</sub>
     </td>
   </tr>
   <tr>

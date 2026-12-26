@@ -332,5 +332,16 @@ Pages have one look, so a new part should use what is already there. The colours
 - **Drawings:** `client/icons.js` has the bee, shields, coins, badges and menu signs as rows of letters, one letter a pixel. There are no image files to load.
 - **The bee:** an angry bee with two boxing gloves. The gloves are drawn apart, so that they can punch.
 - **Badges:** a cell of the honeycomb in bronze, silver, gold, platinum or diamond, by how many coins the badge pays. Grey until it is earned.
-- **Arenas:** `client/art/arenas.js` gives the valley new colours for each league. Change the valley in `field.js`, and all six change.
+- **Valleys:** `client/art/arenas.js` gives the valley new colours for each league. Change the valley in `field.js`, and all six change.
 - **Movement:** pages, dialogs and buttons move for less than a third of a second. Nothing moves for people who ask their system for less motion.
+
+## Stages
+
+Every fight takes place in one of the stages in `client/art/stages/`, one file each, drawn with the pen in `pen.js`. A good stage has one big idea that you recognize at a glance, and a skyline no other stage has.
+
+- **The picture is 400x200.** Rows 0 to 149 are the scene. Rows -50 to -1 are more sky, and only phones show them.
+- **Fighters stand on two platforms**, with their feet near row 124 and their middle at columns 115 and 285. Platforms belong to the place: a hoverpad, a tree stump, a coin.
+- **Keep it calm behind the fighters.** Rows 75 to 125 around both platforms need colours that a fighter stands out from, and nothing small that moves. The top right corner is covered by the other player's hidden pick.
+- **Move something in each layer:** far, middle and near. Slow and big looks better than fast and small.
+- **Never flash.** Three flashes in a second can harm people. `stages.test.js` checks this. Make lightning rise and fade over several frames.
+- **Look at it** with `node tools/draw-stages.js <folder> <stage>`, at more than one moment, and then in a real fight on a phone-sized window.

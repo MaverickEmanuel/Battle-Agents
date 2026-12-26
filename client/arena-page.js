@@ -9,6 +9,7 @@ import {today} from '../shared/rewards.js'
 import {COINS} from '../shared/settings.js'
 import {hasAgent} from '../shared/unlocks.js'
 import {drawArena} from './art/arenas.js'
+import {stageOf,STAGES} from './art/stages/index.js'
 import {agentCard,movesLine} from './cards.js'
 import {teamOrder,upgradable} from './goals.js'
 import {CPU_LEVELS} from './dialogs.js'
@@ -21,7 +22,7 @@ import {bar,btn,count,esc,mini,names,write} from './ui.js'
 import {isPlayer,WORDS} from './words.js'
 
 const HIDDEN='stepsHidden'
-export function createArenaPage(root,{arena,vfx,fight}){
+export function createArenaPage(root,{arena,vfx,fight,goTo}){
  const $=s=>root.querySelector(s)
  // rivals: the computer's team in practice, or null for the next one in line. ends: when the search ends.
  let state=null,team=[...STARTERS],rivals=null,room=null,ends=0
@@ -92,9 +93,10 @@ export function createArenaPage(root,{arena,vfx,fight}){
  }
  function kindOf(g){
   if(!g||g.tutorial||g.p.length<2)return ''
-  if(g.kind==='room')return 'A friendly fight. Everyone is at level 1.'
-  if(g.kind==='practice')return 'Practice against the computer: '+CPU_LEVELS[g.difficulty].name
-  return 'Ranked fight'+(!g.worth?'':g.worth.win||g.worth.lose?': win +'+g.worth.win+(g.worth.lose?', lose −'+g.worth.lose:', lose nothing'):' for coins only')
+  const place=STAGES[stageOf(g.code)].name+'. '
+  if(g.kind==='room')return place+'A friendly fight. Everyone is at level 1.'
+  if(g.kind==='practice')return place+'Practice against the computer: '+CPU_LEVELS[g.difficulty].name
+  return place+'Ranked fight'+(!g.worth?'':g.worth.win||g.worth.lose?': win +'+g.worth.win+(g.worth.lose?', lose −'+g.worth.lose:', lose nothing'):' for coins only')
  }
  function card(id){
   const at=team.indexOf(id)
@@ -120,6 +122,7 @@ export function createArenaPage(root,{arena,vfx,fight}){
   show('#strip',!g,g?null:strip())
   show('#steps',list.length>0,list.length?stepsCard(list):null)
   stage(g)
+  goTo(two&&!g.tutorial?g.code:null)
   show('#teams',two)
   show('#turn',two&&!done)
   $('#stage').innerHTML=done?'<div class="result">'+endOf(g)+'</div>':two?'':'<div class="vs">'+(!g?'VS':g.kind==='ranked'?'Looking…':'Waiting…')+'</div><div class="unknown" aria-hidden="true">?</div>'

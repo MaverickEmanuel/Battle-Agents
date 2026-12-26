@@ -39,7 +39,8 @@ test('two accounts finish a fight by room code, told by their streams when to lo
   assert.deepEqual(await see(bob, 'board'), {board:[],rank:null,total:0})
   for (const page of [adas,bobs]) {
     await page.close()
-    assert.equal(page.text.replace('retry: 2000\n\n','').replaceAll('data: changed\n\n',''), '')
+    // A slow computer has time for a sign of life in between.
+    assert.equal(page.text.replace('retry: 2000\n\n','').replaceAll('data: changed\n\n','').replaceAll('event: beat\ndata: .\n\n',''), '')
   }
   const {users,sessions} = game.saved()
   for (const secret of [...users.map(u => u.id),...sessions.map(s => s.hash)]) assert(!JSON.stringify(replies).includes(secret))

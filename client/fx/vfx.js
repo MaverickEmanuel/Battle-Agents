@@ -510,6 +510,9 @@ export function createVfx(sceneEl) {
   }
 
   // --- Main Update & Render Loop ---
+  // The waterfall, the river and the petals belong to the valley, not to the other stages.
+  let atHome = true
+
   function updateAmbient(dt, time) {
     if (reducedMotion) return
 
@@ -549,6 +552,12 @@ export function createVfx(sceneEl) {
   }
 
   function renderAmbient(time) {
+    if (atHome) renderValley(time)
+    renderAuras(time)
+    if (atHome) renderMotes(time)
+  }
+
+  function renderValley(time) {
     // 1. Twin waterfall foam streaks (x=190..204, x=208..211, y=59..85)
     for (const s of waterfallStreaks) {
       const yTop = Math.max(59, Math.round(s.y))
@@ -578,7 +587,9 @@ export function createVfx(sceneEl) {
       const drift = reducedMotion ? 0 : Math.sin(time * 0.9 + g.phase) * 1.5
       rect(g.x + drift, g.y, g.w, 1, g.color, (pulse - 0.2) * 0.9)
     }
+  }
 
+  function renderAuras(time) {
     // 4. Subtle platform aura glow & rising elemental sparks
     for (let side = 0; side < 2; side++) {
       const type = matchupTypes[side]
@@ -594,7 +605,9 @@ export function createVfx(sceneEl) {
         rect(sp.x, sp.y, sp.size, sp.size, pal[sp.shade], a)
       }
     }
+  }
 
+  function renderMotes(time) {
     // 5. Drifting ambient petals, sunlit pollen & meadow fireflies
     for (const m of ambientMotes) {
       const glow = reducedMotion ? 0.55 : 0.45 + 0.45 * Math.sin(time * 2.6 + m.phase)
@@ -812,6 +825,9 @@ export function createVfx(sceneEl) {
 
   return {
     setMatchup,
+    inValley(yes) {
+      atHome = yes
+    },
     // side did it, so the other side gets the numbers.
     impact(side,ev){
       const target=PLATFORMS[1-side]

@@ -12,6 +12,8 @@ import {newPlayer} from '../shared/player.js'
 export function createPractice({cpu=(g,level)=>chooseCpu(g,1,movesOf(g,0),{level}),setUp,foe='Computer',everyone=false}={}){
  const me={...newPlayer(),name:'Player'}
  if(everyone)me.unlocked=Object.fromEntries(agents.map(a=>[a.id,1]))
+ // The code also picks the place, so it must not be the same each time the page opens.
+ const run=Math.random().toString(36).slice(2,8)
  let g=null,seq=0
  return function practice(b){
   if(b.act==='leave'){
@@ -20,7 +22,7 @@ export function createPractice({cpu=(g,level)=>chooseCpu(g,1,movesOf(g,0),{level
   }
   if(b.act==='solo'||b.act==='rematch'){
    const team=isTeam(b.team)?b.team:STARTERS
-   g={...newMatch([team,cpuTeam(b.cpu,me.progress.cpuWins,team)]),code:String(++seq),difficulty:isLevel(b.difficulty)?b.difficulty:'rival'}
+   g={...newMatch([team,cpuTeam(b.cpu,me.progress.cpuWins,team)]),code:run+'-'+ ++seq,difficulty:isLevel(b.difficulty)?b.difficulty:'rival'}
    setUp?.(g)
    lockIn(g,1,cpu(g,g.difficulty))
   }
