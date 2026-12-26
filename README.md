@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/hero-banner.png" alt="SwarmBrawl: Code. Unlock. Climb the league." width="100%" />
+<img src="assets/hero-banner.png" alt="SwarmBrawl: Your coding unlocks the fighters. Your picks win the fights." width="100%" />
 
 # SwarmBrawl
 
@@ -93,7 +93,7 @@ Every agent is drawn pixel by pixel on a 40×40 grid and has three attacks of it
     <td width="50%" align="center">
       <img src="assets/screenshot-battle.png" alt="A fight of three against three in progress" width="100%" />
       <br />
-      <sub><strong>Fights.</strong> Secret picks, and the HP, context and level of all six agents.</sub>
+      <sub><strong>Fights.</strong> Secret picks in one of 13 places, and the HP, blocks and level of all six agents.</sub>
     </td>
   </tr>
   <tr>
@@ -115,7 +115,7 @@ Every agent is drawn pixel by pixel on a 40×40 grid and has three attacks of it
       <sub><strong>Leaderboard.</strong> The best three on a podium, for the world and for each country.</sub>
     </td>
     <td width="50%" align="center">
-      <img src="assets/screenshot-guide.png" alt="The How to play page with four steps and a stage to try moves" width="100%" />
+      <img src="assets/screenshot-guide.png" alt="The How to play page with the three rules and a stage to try moves" width="100%" />
       <br />
       <sub><strong>How to play.</strong> The rules in pictures, and a stage where you can try every pair of moves.</sub>
     </td>
