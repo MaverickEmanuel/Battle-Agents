@@ -4,11 +4,12 @@ import {stageOf,STAGES} from './index.js'
 import {createPen,H,W} from './pen.js'
 
 const HOUR=36e5
-// How bright the whole picture is, from 0 to 1, by every 13th pixel.
-function brightness(pixels){
- let sum=0,n=0
- for(let i=0;i<pixels.length;i+=13,n++){const v=pixels[i];sum+=(v&255)*.3+(v>>>8&255)*.59+(v>>>16&255)*.11}
- return sum/n/255
+// How much red, green and blue is in the whole picture, from 0 to 1, by every 13th pixel.
+function light(pixels){
+ const sum=[0,0,0]
+ let n=0
+ for(let i=0;i<pixels.length;i+=13,n++)for(let c=0;c<3;c++)sum[c]+=pixels[i]>>>8*c&255
+ return sum.map(s=>s/n/255)
 }
 for(const [id,{name,load}] of Object.entries(STAGES))test(name+' fills the picture, moves, and never flashes',async()=>{
  const {default:stage}=await load(),base=createPen(),pen=createPen()
@@ -20,10 +21,11 @@ for(const [id,{name,load}] of Object.entries(STAGES))test(name+' fills the pictu
  at(HOUR);at(0)
  assert.deepEqual(at(5000),first,id+' remembers something between two frames')
  // Three flashes in a second can harm people. A flash is there and back, so that is six jumps.
+ // The slowest stages start over after 38 seconds.
  const jumps=[]
- for(let t=0,was=brightness(at(0));t<30000;t+=70){
-  const now=brightness(at(t))
-  if(Math.abs(now-was)>.1)jumps.push(t)
+ for(let t=0,was=light(at(0));t<80000;t+=70){
+  const now=light(at(t))
+  if(now.some((c,i)=>Math.abs(c-was[i])>.1))jumps.push(t)
   was=now
  }
  assert(!jumps.some((t,i)=>jumps[i+6]-t<1000),id+' flashes at '+jumps)

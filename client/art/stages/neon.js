@@ -183,7 +183,7 @@ function bee(p,t){
    parts[k]=1+Math.min(4,Math.max(0,Math.round(l)))+(pink?8:0)
   }
  }
- const slip=t%6700,torn=slip<260
+ const slip=(t+3000)%6700,torn=slip<260
  const top=Y+SKY-46+lift,scan=Math.floor(t/110)
  for(let j=0;j<HIGH;j++){
   const y=top+j,off=torn?Math.round((noise(j>>2,slip/65|0)-.5)*14*(noise(j>>3,slip/65|0)>.5)):0

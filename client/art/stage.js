@@ -16,12 +16,10 @@ export function createStage(scene,{onPlace=()=>{}}={}){
  // next: the fight's code, or null outside a fight.
  return async function show(next){
   if(next===code)return
-  const was=stage
   code=next;stage=null
   if(next==null){
    canvas.hidden=sign.hidden=true
-   if(was)onPlace(false)
-   return
+   return onPlace(false)
   }
   const {name,load}=STAGES[stageOf(next)]
   try{
