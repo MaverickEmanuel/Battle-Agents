@@ -434,8 +434,8 @@ canvas,#stage{position:absolute;inset:0;width:100%;height:100%;image-rendering:p
 .p1 .step{--face:#ffcf45;--top:#fff3b0;--side:#d99a22;min-height:236px}
 .p2 .step{min-height:200px;margin-right:-4px}
 .p3 .step{--face:#d08a50;--top:#f2c39a;--side:#94552a;min-height:168px;margin-left:-4px}
-.step i{font:normal 46px bits;line-height:1;margin-top:8px;color:#fff;-webkit-text-stroke:9px var(--deep);paint-order:stroke fill}
-.p1 .step i{font-size:68px}
+.step>i[aria-hidden]{font:normal 46px bits;line-height:1;margin-top:8px;color:#fff;-webkit-text-stroke:9px var(--deep);paint-order:stroke fill}
+.p1 .step>i[aria-hidden]{font-size:68px}
 .step b{font:normal 19px bits;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .step .cup{background:var(--deep);color:#fff;padding:4px 10px 4px 6px;font-variant-numeric:tabular-nums}
 .step .cup .shield{height:22px}
@@ -1037,7 +1037,7 @@ kbd,.kbd{font:bold 11px monospace;border:1px solid #20263f88;padding:0 4px}
  .step{padding:14px 6px 12px;min-height:160px;box-shadow:inset 0 8px var(--top)}
  .p1 .step{min-height:204px}.p2 .step{min-height:182px}.p3 .step{min-height:160px}
  .step .pill{right:3px;top:12px;font-size:11px;padding:1px 4px}
- .step i{font-size:36px}.p1 .step i{font-size:50px}
+ .step>i[aria-hidden]{font-size:36px}.p1 .step>i[aria-hidden]{font-size:50px}
  .step b{font-size:11px;white-space:normal;overflow-wrap:anywhere;line-height:1.3}
  .step .cup{padding:3px 6px 3px 4px;gap:4px;font-size:13px}
  .step .cup .shield{height:18px}
