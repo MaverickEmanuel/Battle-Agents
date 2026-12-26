@@ -32,9 +32,8 @@ async function login(page, name) {
 // Sends in whoever is offered first, then plays one of the moves that can be pressed.
 async function playRound(page) {
   const agent = '#picker [data-do^="agentin:"]', move = '#controls [data-do^="move:"]'
-  await until(async () => await page.find(agent) || await page.find(move), 'a turn')
-  if (await page.find(agent)) await page.click(agent)
-  await page.see(move)
+  // A fight ignores presses in its first moment, against double clicks.
+  await until(async () => await page.find(move) || await page.find(agent) && void await page.click(agent), 'a turn')
   const before = await turn(page)
   await page.click(move)
   await until(async () => await turn(page) !== before, 'the round is played')

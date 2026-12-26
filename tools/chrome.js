@@ -36,7 +36,8 @@ export async function openChrome() {
     async close() {
       chrome.kill()
       await gone
-      rmSync(profile, {recursive: true, force: true, maxRetries: 5, retryDelay: 100})
+      // Its helpers may still be writing. Then the system clears the temp folder one day.
+      try { rmSync(profile, {recursive: true, force: true, maxRetries: 5, retryDelay: 100}) } catch { /* see above */ }
     },
   }
 }
@@ -78,16 +79,14 @@ async function openPage(address) {
     find: (selector, text = '') => page.run((selector, text) => [...document.querySelectorAll(selector)]
       .some(e => e.getClientRects().length && !e.disabled && e.textContent.includes(text)), selector, text).catch(() => false),
     see: (selector, text = '', ms) => until(() => page.find(selector, text), `the page shows ${selector} ${text}`, ms),
-    // A real click in the middle of the element, so whatever covers it is found out.
+    // A real click in the middle of the element, once nothing covers it any more.
     async click(selector) {
-      await page.see(selector)
-      const {x, y, over} = await page.run(selector => {
+      const {x, y} = await until(() => page.run(selector => {
         const e = [...document.querySelectorAll(selector)].find(e => e.getClientRects().length && !e.disabled)
-        e.scrollIntoView({block: 'center', behavior: 'instant'})
-        const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, top = document.elementFromPoint(x, y)
-        return {x, y, over: e.contains(top) ? '' : top?.outerHTML.slice(0, 80) ?? 'nothing'}
-      }, selector)
-      if (over) throw Error(`${selector} is covered by ${over}`)
+        e?.scrollIntoView({block: 'center', behavior: 'instant'})
+        const r = e?.getBoundingClientRect(), at = r && {x: r.x + r.width / 2, y: r.y + r.height / 2}
+        return at && e.contains(document.elementFromPoint(at.x, at.y)) ? at : null
+      }, selector).catch(() => null), `${selector} can be pressed`)
       for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', {type, x, y, button: 'left', clickCount: 1})
     },
     picture: async clip => Buffer.from((await send('Page.captureScreenshot', {format: 'png', ...(clip && {clip: {scale: 1, ...clip}})})).data, 'base64'),
