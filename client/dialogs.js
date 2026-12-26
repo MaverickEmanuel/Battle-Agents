@@ -24,7 +24,7 @@ export function accountDialog(me,{first=false,online=false,now=Date.now()}={}){
 export function inviteDialog({host},{visitor,fresh,closed,team}){
  const them=host?esc(host):'Your friend'
  return [them+' wants to fight you','<p><b>Pick a move in secret.</b> Quick beats Shield, Shield beats Power, Power beats Quick. You have '+MATCH.pick+' seconds each round.</p>'
-  +'<p>'+(visitor?closed?'SwarmBrawl is still being tested. You can only log in if your GitHub name is on the list. Ask '+(host?them:'your friend')+'.':'Log in with GitHub first. You come straight back here.':'You bring '+team+'. Everyone fights at level 1.')+'</p>'+ERROR
+  +'<p>'+(visitor?closed?'SwarmBrawl is still being tested. For now, you can only log in if your GitHub name is on the list of testers.':'Log in with GitHub first. You come straight back here.':'You bring '+team+'. Everyone fights at level 1.')+'</p>'+ERROR
   +btn('joinroom',(visitor?'Log in to fight ':'Fight ')+them,'gold')+(fresh?btn('warmup','Practice first (2&nbsp;minutes)'):'')+btn('ok',visitor?'Not now':'Change my team first')]
 }
 export const roomGoneDialog=visitor=>['This room is closed','<p>Your friend has left, or the fight has already started. Ask for a new link.</p>'+btn(...visitor?['try','Play the computer']:['friend','Open your own room'],'gold')+btn('ok','Close')]

@@ -44,7 +44,7 @@ test('an invite says who waits, the rules in one line, and offers practice to so
  assert.match(text(html),/^Pick a move in secret\. Quick beats Shield, Shield beats Power, Power beats Quick\. You have 20 seconds each round\. Log in with GitHub first\. You come straight back here\. Log in to fight Ada Practice first \(2&nbsp;minutes\) Not now$/)
  assert.deepEqual(buttons(html),['joinroom','warmup','ok'])
  assert.deepEqual(buttons(show({})[1]),['joinroom','ok'])
- assert.match(text(show({visitor:true,closed:true})[1]),/You can only log in if your GitHub name is on the list\. Ask Ada\./)
+ assert.match(text(show({visitor:true,closed:true})[1]),/you can only log in if your GitHub name is on the list of testers\./)
  assert.equal(show({},{code:'0FFCD0'})[0],'Your friend wants to fight you')
  assert.equal(show({},{code:'0FFCD0',host:'<b>'})[0],'&#60;b&#62; wants to fight you')
 })
