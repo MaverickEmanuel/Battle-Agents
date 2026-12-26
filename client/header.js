@@ -1,5 +1,5 @@
 // The top of every page: the bee, the pages, and what the player has. On phones the pages are a bar at the bottom.
-import {bee,coin,glyph,shield} from './icons.js'
+import {coin,glyph,shield} from './icons.js'
 import {leagueOf} from '../shared/league.js'
 import {upgradable} from './goals.js'
 import {count,esc,mini,write} from './ui.js'
@@ -7,10 +7,9 @@ import {isPlayer} from './words.js'
 
 const $=s=>document.querySelector(s)
 const PAGES={arena:'Arena',agents:'Agents',leagues:'Leagues',leaderboard:'Leaderboard',progress:'Progress'}
-$('.brand strong').insertAdjacentHTML('afterbegin',bee())
 $('nav').innerHTML=Object.entries(PAGES).map(([page,name])=>'<a href="#'+page+'">'+glyph(page)+'<span>'+name+'</span></a>').join('')
 $('#help').innerHTML=glyph('guide')+'<span class="sr">How to play</span>'
-$('link[rel=icon]').href='data:image/svg+xml,'+encodeURIComponent(bee())
+$('link[rel=icon]').href='data:image/svg+xml,'+encodeURIComponent($('.bee').outerHTML)
 
 // Shows a number, and lets it jump when it has changed.
 function amount(el,n){

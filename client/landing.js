@@ -23,24 +23,27 @@ const PLAY=[
   thing:()=>mini('hardhat')+'<span class="demo-needs"><span>'+bar(.62,'An example: 62%')+'<small>'+amount(UNLOCKS[2].tokens)+' new tokens</small></span><span>'+bar(.4,'An example: 40%')+'<small>Reach Gold</small></span></span>'+coin()}
 ]
 const stepsFor=(mode,join)=>[...join.map((s,i)=>({...s,thing:(mode==='online'||mode==='visitor'?[LOGIN,LINE]:[NAME,TOOLS_BY_THEMSELVES])[i]})),...PLAY]
+export const goHtml=({main,second},to)=>'<a id="play" class="play" href="'+to+'">'+main.label+'</a>'+(second?btn(second.act,second.label):'')
 export function createLanding(root){
  const $=s=>root.querySelector(s),earth=createEarth($('.earth')),hero=createHero($('.hero'),earth.layout)
  $('.stairs').innerHTML=LEAGUES.map((l,i)=>'<li data-league="'+l.id+'" style="--n:'+(i+1)+'">'+shield(l.id)+'<b>'+l.name+'</b><small>'+(l.from?count(l.from)+' trophies':'Start')+'</small></li>').join('')
  $('.homes').innerHTML=Object.entries(FAMILIES).map(([k,f])=>'<div class="cave" data-family="'+k+'"><div class="sign" style="--tint:'+f.tint+'"><h3>'+f.name+'</h3><p>Unlocked by using '+HARNESSES[f.harness].name+'</p></div><ul class="family-row">'
   +agents.filter(a=>a.family===k).map(a=>'<li><a href="#agents/'+a.id+'">'+mini(a.id)+'<b>'+a.name+'</b></a></li>').join('')+'</ul></div>').join('')
+ // The page brings its own buttons, and keeps them if they are right. One may just be pressed.
+ $('.hero-go').shown=$('.hero-go').innerHTML
  $('.safe .note').insertAdjacentHTML('afterbegin',icon('lock'))
  $('.first-team').textContent=names(STARTERS)+' fight for you from the start.'
  $('.starters').innerHTML=STARTERS.map(id=>mini(id)).join('')
  return {
   render({mode},loginUrl){
-   const {main,second,note,how,join}=WORDS[mode],to=main.href==='/login'?loginUrl:main.href
-   write($('.hero-go'),'<a id="play" class="play" href="'+to+'">'+main.label+'</a>'+(second?btn(second.act,second.label):''))
+   const {main,note,how,join}=WORDS[mode],to=main.href==='/login'?loginUrl:main.href
+   write($('.hero-go'),goHtml(WORDS[mode],to))
    $('.hero-note').textContent=note
    $('.how').textContent=how
    write($('.steps'),stepsFor(mode,join).map(s=>'<li><div><h3>'+s.title+'</h3><p>'+s.text+'</p></div><div class="thing" aria-hidden="true">'+s.thing()+'</div></li>').join(''))
    write($('.vault-go'),'<a class="play" href="'+to+'">'+main.label+'</a>')
   },
-  start(){hero.start();earth.wake(true)},
+  start(){root.classList.add('drawn');hero.start();earth.wake(true)},
   stop(){hero.stop();earth.wake(false)}
  }
 }

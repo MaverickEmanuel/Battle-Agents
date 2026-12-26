@@ -94,13 +94,14 @@ function route(){
  const [name,id]=location.hash.slice(1).split('/'),view=Object.hasOwn(pages,name)?name:'home',same=view===shown
  if(!same){
   if(shown){pages[shown].stop?.();dialog.close()}
+  else for(const id of ['loading','broken'])$('#'+id).remove()
   shown=view
   for(const [k,{root}] of Object.entries(pages))root.hidden=k!==view
   document.body.classList.toggle('at-home',view==='home')
   markPage(view)
   markFight()
  }
- if(state)pages[view].render(state)
+ pages[view].render(state)
  if(!same)scrollTo(0,0)
  pages[view].start?.(id)
  if(view==='arena')arena.layout()
@@ -164,6 +165,7 @@ const live=createLive({ask,show,failed,free,stream}),{call}=live
 const REFUSED={failed:loginFailedDialog,closed:loginClosedDialog}
 function enter(v,act){
  say=WORDS[v.mode]
+ store.set('mode',v.mode)
  for(const el of document.querySelectorAll('[data-say]'))el.textContent=say[el.dataset.say]
  lobby.enter(v.me,v.mode)
  if(state){
@@ -219,12 +221,21 @@ async function show(v,act){
 function failed(e,act){
  if(!lost)play('error')
  if(act==='join'&&e.refused&&lobby.room){lobby.room=null;render()}
- if(act==='state'){lost=true;toast(say?.lost?.(state)??'Reconnecting…',{stay:true})}
+ if(act==='state'){
+  if(lost&&!state)dispatchEvent(new Event('stuck'))
+  lost=true
+  toast(say?.lost?.(state)??'Connecting…',{stay:true})
+ }
  else if(dialog.open&&$('#content p.error'))$('#content p.error').textContent=e.message
  else toast(e.message)
 }
 function free(){
- if(!shown)route()
+ if(!state)return
+ if(!shown){
+  const {early}=$('#loading').dataset
+  route()
+  if(early)$('[data-do="'+early+'"]')?.click()
+ }
  showNext()
 }
 // Looking for news doesn't keep the player from choosing. What they choose is sent right after it.
@@ -354,7 +365,7 @@ dialog.addEventListener('keydown',e=>{
  if(!e.repeat)$('#content [data-do=save],#content [data-do=connect]')?.click()
 })
 onClose(showNext)
-addEventListener('hashchange',route)
+addEventListener('hashchange',()=>{if(state)route()})
 call()
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)live.wake()})
 addEventListener('online',live.wake)
