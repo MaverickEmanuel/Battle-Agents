@@ -66,6 +66,8 @@ npm run pages
 
 If you changed a number in `shared/`, run `npm run docs` too.
 
+In a test file, never put an `await` outside a test below the first `test()`. `npm test` would leave out every test after it, and still pass.
+
 Also open the page you changed in a browser, once wide and once as narrow as a phone. If the change makes a picture in the README out of date, replace it in the same pull request. The pictures are 1200 by 1080 pixels and show a made-up player.
 
 ## Share your change

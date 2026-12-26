@@ -12,7 +12,7 @@ The fight's code picks the stage. That makes it random, and still the same for b
 
 ### A newcomer fights first and reads later (2026-12-26)
 
-Robert asked for a game that is simple to understand, with the same rules. A test with a newcomer's eyes found two dozen places where that failed. So visitors now start with a fight instead of a login, the moves have the same three names on every agent, and a defeat says what to do better. The first steps put fighting before connecting a coding tool, because installing something is hard to ask of someone who doesn't know yet whether the game is fun.
+Robert asked for a game that is simple to understand, with the same rules. A test with a newcomer's eyes found two dozen places where that failed. So visitors now start with a fight instead of a login, the moves have the same three names on every agent, and a defeat says what to do better. Claude also put the first ranked win before connecting a coding tool, because installing something is hard to ask of someone who doesn't know yet whether the game is fun. The price is that work before connecting never counts. Robert and Maverick haven't confirmed this order yet.
 
 An invite link shows the name of whoever waits in that room, also to people who aren't logged in. Someone who doesn't know who is asking won't log in. Only people with the link can ask, guessing codes is limited like joining, and it says nothing else about the player.
 
