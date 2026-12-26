@@ -907,7 +907,8 @@ header:has(+#home:not([hidden])) #login{background:var(--deep);color:var(--gold)
 #picker .fighter canvas.mini{width:80px;height:80px}
 #picker [data-do=keep],#picker [data-back]{color:var(--ink);padding:7px 14px}
 #turn{font:17px bits;text-align:center;padding:14px 5px;border-top:4px solid var(--ink);line-height:1.35;background:#f6f4e6}
-#clock{background:var(--ink);color:var(--gold);text-align:center;font:15px bits;padding:7px}
+#clock{display:flex;justify-content:center;white-space:pre;background:var(--ink);color:var(--gold);font:15px/1.2 bits;padding:7px;min-height:32px}
+#clock b{font-weight:normal;overflow:hidden;text-overflow:ellipsis}
 #clock.short{background:#a31f35;color:#fff}
 kbd,.kbd{font:bold 11px monospace;border:1px solid #20263f88;padding:0 4px}
 .kbd{background:#20263f22;margin-right:5px;vertical-align:1px}
@@ -1014,6 +1015,8 @@ kbd,.kbd{font:bold 11px monospace;border:1px solid #20263f88;padding:0 4px}
  .story{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media(max-width:660px){
+ #turn{min-height:67px;display:grid;place-content:center}
+ #clock{font-size:13px}
  .small-road{grid-template-columns:repeat(3,1fr);gap:18px 0}
  .small-road li:nth-child(3):after{display:none}
  .loop{gap:16px}

@@ -5,7 +5,7 @@ import {alive,damageOf,fillOf,hpOf,MOVES,options,POWER,QUICK,ready,RULES,SHIELD,
 import {leagueOf} from '../shared/league.js'
 import {movesLine} from './cards.js'
 import {shield} from './icons.js'
-import {count,esc,mini} from './ui.js'
+import {count,esc,mini,plural} from './ui.js'
 
 const BLOCKS=RULES.blocks,LOW=.25
 const name=id=>agent(id).name
@@ -47,6 +47,8 @@ export function describe({picks,events}){
  const [e]=events
  return late+(e.side?'Their ':'Your ')+MOVES[e.move]+' smashes '+(e.side?'your ':'their ')+MOVES[SHIELD]+' for '+e.dmg+'.'+why
 }
+// The clock of a fight between two players: how long this player has, or after their pick the other one.
+export const clockOf=({mine,p:[,{name}]},seconds)=>(mine?'<b>'+esc(name)+'</b> has ':'')+plural(seconds,'second')+' to pick'
 // Who guessed right. Nobody did if both attacks landed, or if both raised a shield.
 const wonBy=({events})=>events.length!==1?null:events[0].shield?1-events[0].side:events[0].side
 
@@ -221,6 +223,7 @@ export function createFight(root,{arena,vfx,play,sounds}){
   pick:move=>mayPick()&&!picking&&chosen!=null&&options(view.p[0]).some(o=>o.agent===chosen&&o.move===move)?{agent:chosen,move}:null,
   get picking(){return picking},
   get chosen(){return chosen},
+  get playing(){return playing},
   // Back in the lobby: forget the last fight.
   clear(){view=null;code=null;chosen=null;picking=null;$('#picker').hidden=$('#reveal').hidden=$('#stand').hidden=true}
  }

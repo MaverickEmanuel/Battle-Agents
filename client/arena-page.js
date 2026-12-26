@@ -127,6 +127,7 @@ export function createArenaPage(root,{arena,vfx,fight,goTo}){
   goTo(two&&!g.tutorial?g.code:null)
   show('#teams',two)
   show('#turn',two&&!done)
+  show('#clock',two&&!done&&!g.solo)
   $('#stage').innerHTML=done?'<div class="result">'+endOf(g)+(why?'<small>'+esc(why)+'</small>':'')+'</div>':two?'':'<div class="vs">'+(!g?'VS':g.kind==='ranked'?'Looking…':'Waiting…')+'</div><div class="unknown" aria-hidden="true">?</div>'
   const panel=done?resultPanel(g):''
   show('#result',!!panel,panel)

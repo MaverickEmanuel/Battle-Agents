@@ -25,13 +25,12 @@ import {createArena} from './art/arena.js'
 import {drawArena} from './art/arenas.js'
 import {createStage} from './art/stage.js'
 import {createVfx} from './fx/vfx.js'
-import {createFight} from './fight.js'
+import {clockOf,createFight} from './fight.js'
 import {gaveUp} from './result.js'
 import {store} from './store.js'
 import {post,stream} from './api.js'
 import {createLive} from './live.js'
 import {createTutorial} from './tutorial.js'
-import {plural} from './ui.js'
 
 const practiceMode=typeof OFFLINE_BUILD!=='undefined'&&OFFLINE_BUILD
 const $=s=>document.querySelector(s),scene=$('#arena-view .scene'),field=$('#arena-view canvas')
@@ -65,6 +64,13 @@ const markFight=()=>document.body.classList.toggle('fighting',shown==='arena'&&f
 const nameTab=()=>{document.title=tabTitle(shown,duelling(state.game)&&!state.game.mine)}
 const loginUrl=()=>'/login'+(lobby.room?'?room='+lobby.room.code:'')
 
+// The clock keeps its room for the whole fight, so nothing moves when it has something to say.
+// There is more time left than a pick has while the other page still plays the last round.
+function tellTime(){
+ const g=state.game,left=live.left==null||fight.playing||!duelling(g)?null:Math.max(0,Math.min(Math.ceil(live.left/1000),MATCH.pick)),el=$('#clock')
+ write(el,left==null?'':clockOf(g,left))
+ el.className=left!=null&&left<=5&&!g.mine?'short':''
+}
 // kept: the keyboard's place when a round began, as its buttons are off while it plays.
 let kept=null,shown=null
 function render(){
@@ -78,6 +84,7 @@ function render(){
  $('#sound').innerHTML=icon('sound')+'Sound '+(sound?'on':'off')
  pages.arena.render(state)
  if(shown&&shown!=='arena')pages[shown].render(state)
+ tellTime()
  refocus(place)
 }
 const due=[]
@@ -214,7 +221,6 @@ async function show(v,act){
   const g=v.game,old=state?.game
   if(g&&old?.code===g.code&&g.log.length>old.log.length){
    // Rounds missed while the page slept are skipped, apart from the last.
-   $('#clock').hidden=true
    kept=placeOf(document.activeElement)
    tutorial.hush()
    await fight.round(g.log.at(-1))
@@ -456,12 +462,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)live.wake(
 addEventListener('online',live.wake)
 addEventListener('pagehide',live.rest)
 addEventListener('pageshow',e=>{if(e.persisted)live.wake()})
-setInterval(()=>{
- const g=state?.game,el=$('#clock'),left=live.left==null?null:Math.ceil(live.left/1000)
- lobby.tick()
- el.hidden=live.busy&&!el.textContent||left==null||left>MATCH.pick||!fighting(g)||!!g.mine
- if(!el.hidden){el.textContent=plural(Math.max(0,left),'second')+' to pick';el.className=left<=5?'short':''}
-},200)
+setInterval(()=>{if(state){lobby.tick();tellTime()}},200)
 // "Last seen 2 minutes ago" and "again in 5 hours" go out of date while the page is open.
 const dated={arena:lobby.redate,progress:progress.render,connect:connect.render}
 setInterval(()=>{if(state&&dated[shown]&&!document.hidden){const place=placeOf(document.activeElement);dated[shown](state);refocus(place)}},30000)

@@ -44,7 +44,7 @@ The page has four ways to play: `practice` (the offline build), `local`, `visito
 
 The player who picked second gets the round as the answer to their own pick. The other player's page has to be told.
 
-**The clock.** In a fight between two players, a pick has 20 seconds. The clock starts once both pages have shown the last round (`seen` in each request), or 15 seconds after it at the latest. The server checks it on every request and once a second, so a fight ends even when both pages are gone. `left` in the reply is the time remaining.
+**The clock.** In a fight between two players, a pick has 20 seconds. The clock starts once both pages have shown the last round (`seen` in each request), or 15 seconds after it at the latest. The server checks it on every request and once a second, so a fight ends even when both pages are gone. `left` in the reply is the time remaining. The page shows it for this player's pick, and after that for the other one's. It never shows more than a pick has.
 
 ## How a page hears about changes
 

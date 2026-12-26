@@ -36,6 +36,7 @@ What changed in the game, newest day first. Add a line here when players or the 
 - A pick that gets lost with the connection is sent again. If its round is over by then, the game says so.
 - The page no longer moves sideways when the scrollbar comes and goes.
 - On a small laptop, the page no longer scrolls down by itself when a fight begins.
+- After your pick, the clock shows how long the other player has. The buttons no longer jump when the clock comes and goes.
 
 ## 24 December 2026
 
