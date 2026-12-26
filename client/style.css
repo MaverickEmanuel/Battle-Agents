@@ -528,7 +528,7 @@ th.num,td.num{text-align:right;font-variant-numeric:tabular-nums}
 th.num+th,td.num+td{padding-left:34px}
 .log-box{overflow-x:auto;background:var(--white);border:3px solid var(--ink);margin-bottom:14px}
 .log-box>p{margin:0;padding:12px}
-.when,.narrow{display:none}
+.when,.narrow,.on-phone{display:none}
 .cup{display:inline-flex;align-items:center;gap:7px;min-height:26px}
 .num .cup span{min-width:5ch}
 td .shield{height:20px;vertical-align:-4px}
@@ -1115,7 +1115,8 @@ kbd,.kbd{font:bold 11px monospace;border:1px solid #20263f88;padding:0 4px}
  .tabs select{flex:1}
  th,td{padding:8px 6px}
  .where{display:none}
- .when{display:block}
+ .when,.on-phone{display:block}
+ .on-phone{margin-bottom:16px}
  .rank{width:3em}
  .tiles{grid-template-columns:minmax(0,1fr);gap:14px}
  .badges .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 8px}
