@@ -140,7 +140,7 @@ async function reply(body){
 // The tutorial fight never leaves this page. It ends when it is won, lost, skipped or left for another fight.
 let hadTutorial=store.get('tutored')==='1'
 const needsTutorial=me=>!hadTutorial&&!me.tutored
-// Someone without an account keeps the flag in this browser, and the first steps look for it on the player.
+// Someone without an account keeps the flag in this browser, and the Arena looks for it on the player.
 const marked=v=>inPage&&hadTutorial?{...v,me:{...v.me,tutored:true}}:v
 async function ask(body){
  const {act}=body

@@ -26,8 +26,6 @@ test('the host of a local game has nothing to connect, and a friend on the Wi-Fi
  assert.equal(next({mode:'local',local:true,me:player({named:undefined,name:'Scout12ab'})}),'Choose your name')
  assert.equal(next({mode:'local',local:true,me:player({named:undefined,name:'Ada'})}),'Win a practice fight')
 })
-test('a visitor tries a fight and then logs in, and solo practice has no steps',()=>{
- assert.equal(next({mode:'visitor',me:player()}),'Win a practice fight')
- assert.equal(next({mode:'visitor',me:player({tutored:true})}),'Log in with GitHub')
- assert.deepEqual(steps({mode:'practice',me:player()}),[])
+test('a visitor and solo practice have no steps',()=>{
+ for(const mode of ['visitor','practice'])assert.deepEqual(steps({mode,me:player()}),[])
 })

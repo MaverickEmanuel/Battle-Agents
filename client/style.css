@@ -1039,6 +1039,7 @@ kbd,.kbd{font:bold 11px monospace;border:1px solid #20263f88;padding:0 4px}
  #controls button{font-size:13px;padding:10px 6px;gap:6px;line-height:1.3}
  #controls .fight-button .line{font-size:15px}
  #controls .fight-button:not(.wide):not(:first-of-type) .line{font-size:13px;flex-direction:column}
+ #controls .fight-button:nth-of-type(2):last-of-type .line{font-size:15px;flex-direction:row}
  #controls .fight-button small{font-size:12px}
  #controls .exit{flex-basis:100%;min-height:34px}
  .invite{flex-basis:100%;text-align:center}

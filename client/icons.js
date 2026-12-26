@@ -8,7 +8,8 @@ sound:'M1 9h5l7-6v18l-7-6H1zm15-2h3v10h-3zm5-3h2v16h-2z',
 tick:'M18 4h4v6h-3v3h-3v3h-3v3h-3v2H7v-2H4v-3H2v-6h4v3h3v1h1v-3h3v-3h3V7h2z',
 computer:'M2 3h20v13h-8v3h4v3H6v-3h4v-3H2zm3 3v7h14V6zm2 2h3v3H7zm7 0h3v3h-3z',
 lock:'M7 2h10v2h2v6h2v12H3V10h2V4h2zm2 3v5h6V5z',
-up:'M10 3h4v3h3v3h3v3h3v4h-5v-3h-2v8H8v-8H6v3H1v-4h3V9h3V6h3z'}
+up:'M10 3h4v3h3v3h3v3h3v4h-5v-3h-2v8H8v-8H6v3H1v-4h3V9h3V6h3z',
+login:'M1 10h7V6h2v2h2v2h2v4h-2v2h-2v2H8v-4H1zM12 2h10v20H12v-3h7V5h-7z'}
 const ICON={ranked:'solo',rematch:'solo',tutorial:'solo',practice:'computer'} // buttons that share one
 export const icon=k=>{
  const d=PATHS[ICON[k]??k]
