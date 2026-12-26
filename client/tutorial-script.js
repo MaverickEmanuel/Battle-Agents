@@ -36,9 +36,10 @@ const COMMITS=['quick fix','rewrite everything','add more guards'] // what gives
 const name=a=>agent(a.id).name
 const percent=n=>Math.round(n*100)+'%'
 const agents=n=>n+(n===1?' agent':' agents')
-const why=['Quick smashes Shield','Both attacks will land, and Power hits harder','Shield stops Power']
-const wear='takes '+percent(RULES.wear)+' more damage for the rest of the fight. We’ve all been there.'
-const cheat='Quick smashes Shield, Shield stops Power, and two attacks both land.'
+const leak=move=>FOE+'’s commit says “'+COMMITS[move]+'”, so it will pick '+MOVES[move]+'.'
+const cheat='Quick smashes Shield, Shield stops Power, and Power outhits Quick.'
+const full='At '+RULES.blocks+', it sits out a round.'
+const wear='and takes '+percent(RULES.wear)+' more damage from now on.'
 
 // The tip for what is on screen: {id, title, text, todo, point, only}. point is the data-do of the suggested button.
 // only: a guided round, so nothing else can be chosen.
@@ -59,48 +60,48 @@ function nextTip(g,{chosen=null,picking=false,told={}}={}){
  const open=me.team.map((a,i)=>i).filter(i=>ready(me.team[i])).sort((a,b)=>me.team[a].context-me.team[b].context)
  const back=last&&open.find(i=>last.active[0]!==i&&room(me.team[i],answer??QUICK)&&g.log.some(r=>r.active[0]===i))
  const best=back!=null&&(!told.rest||told.rest===g.round+'b')?back:open[0]
- const space=i=>name(me.team[i])+': '+(me.team[i].context?me.team[i].context+' of '+RULES.blocks+' blocks full.':'its context is empty.')
  const resting=me.team.find(a=>a.hp&&a.compacting),broken=foe.team.find(a=>a.hp&&a.compacting)
 
  if(picking){
-  const step={todo:'Send in '+space(best),point:'agentin:'+best}
-  if(!g.round&&chosen==null)return {id:'start',title:'Knock out all '+TEAM+' to win',text:FOE+' shipped too early, so its agents start with '+BETA_HP+' HP instead of '+RULES.hp+'.',todo:'Send in '+name(me.team[0])+' first.',point:'agentin:0'}
-  if(chosen==null&&resting&&fresh('compact'))return {id:'compact',title:'Context full',text:name(resting)+' is compacting and sits out a round, then '+wear,...step}
-  if(chosen==null&&resting)return {id:'back',title:name(resting)+' is compacting',text:'It sits out this round and comes back with empty context.',...step}
+  const step={todo:'Send in '+name(me.team[best])+'.',point:'agentin:'+best}
+  if(!g.round&&chosen==null)return {id:'start',title:'Knock out all '+TEAM+' to win',text:'One agent fights at a time. '+FOE+' shipped too early, so its agents only have '+BETA_HP+' HP.',todo:'Send in '+name(me.team[0])+' first.',point:'agentin:0'}
+  if(chosen==null&&resting&&fresh('compact'))return {id:'compact',title:name(resting)+' sits out this round',text:'Its '+RULES.blocks+' blocks are full, so it compacts. It comes back empty, '+wear,...step}
+  if(chosen==null&&resting)return {id:'back',title:name(resting)+' sits out this round',text:'It comes back with empty blocks.',...step}
   if(chosen==null&&last?.fallen.some(f=>!f.side))return {id:'ko',title:'Knocked out',text:'That agent is gone for this fight. You have '+agents(alive(me).length)+' left.',...step}
-  return {id:'choose',title:'Changing agents is free',text:FOE+' only finds out at the reveal.',todo:'Choose '+space(best),point:'agentin:'+best}
+  return {id:'choose',title:'Changing is free',text:FOE+' only finds out at the reveal.',...step}
  }
  if(!up)return null
- const todo=guided?FOE+'’s commit says “'+COMMITS[move]+'”. '+why[answer]+', so pick '+MOVES[answer]+'.':'Guess its move, then pick the best answer.'
- const act=guided?{todo,point:'move:'+answer}:{todo}
- // Compacting comes first: it changes who can fight right now.
- if(resting&&fresh('compact'))return {id:'compact',title:'Context full',text:name(resting)+' is compacting and sits out a round, then '+wear,...act}
+ const act=guided?{todo:'Pick '+MOVES[answer]+'.',point:'move:'+answer}:{todo:'Guess its next move, then pick the best answer.'}
+ // What gives Beta away, for tips that are about something else.
+ const hint=guided?' '+leak(move):''
+ // An agent that sits out comes first: it changes who can fight right now.
+ if(resting&&fresh('compact'))return {id:'compact',title:name(resting)+' sits out this round',text:'Its blocks are full, so it compacts. It comes back empty, '+wear+hint,...act}
  // The suggested move would fill this agent up, and somebody else has room for it.
  const swap=!room(up,answer??QUICK)&&room(me.team[best],answer??QUICK)
- const change={todo:'Change to '+name(me.team[best])+'. It’s free, and '+FOE+' only finds out at the reveal.',point:'change'}
- if(swap&&fresh('context'))return {id:'context',title:'Moves fill context',text:'Those are the purple blocks. '+name(up)+' has '+up.context+' of '+RULES.blocks+' full'+(guided?', and '+MOVES[answer]+' fills '+fillOf(answer):'')+'.',...change}
- if(broken&&fresh('compact'))return {id:'compact',title:'Full context means compacting',text:name(broken)+' sits out this round, then '+wear,...act}
- const rest='An agent that sits out clears '+RULES.rest+' block a round. '
- if(!guided&&fresh('free'))return {id:'free',title:'No more leaks',text:FOE+' made its repo private. From now on its picks are secret, like everyone else’s.',...(swap?{todo:name(up)+' is nearly full, so change to '+name(me.team[best])+' first.',point:'change'}:act)}
- if(g.round>=LIMIT-3&&fresh('limit'))return {id:'limit',title:FOE+' is close to its usage limit',text:'It has to leave after round '+LIMIT+'. If you’re still standing then, you win.',...act}
- if(swap&&best===back&&fresh('rest'))return {id:'rest',title:'Resting clears context',text:rest+name(me.team[best])+' is down to '+me.team[best].context+', while '+name(up)+' has '+up.context+'.',...change,todo:'Change to '+name(me.team[best])+'. Touching grass works.'}
- if(swap)return {id:'swap',title:name(up)+' is nearly full',text:(guided?MOVES[answer]:'Any move')+' would make it compact.',...change}
+ const change={todo:'Change to '+name(me.team[best])+'.',point:'change'}
+ if(swap&&fresh('context'))return {id:'context',title:'Every move fills blocks',text:name(up)+' has '+up.context+' of '+RULES.blocks+' purple blocks full. '+full,...change}
+ if(broken&&fresh('compact'))return {id:'compact',title:name(broken)+' sits out this round',text:'Its blocks were full, so it compacts. It comes back empty, '+wear+hint,...act}
+ if(!guided&&fresh('free'))return {id:'free',title:'No more leaks',text:FOE+' made its repo private. From now on its picks are secret.'+(swap?' And '+name(up)+' is nearly full.':''),...(swap?change:act)}
+ if(g.round>=LIMIT-3&&fresh('limit'))return {id:'limit',title:FOE+' has to leave soon',text:'Its usage limit runs out after round '+LIMIT+'. If you are still standing then, you win.',...act}
+ const rest='An agent that isn’t fighting clears '+RULES.rest+' block a round. Touching grass works.'
+ if(swap&&best===back&&fresh('rest'))return {id:'rest',title:'Resting clears blocks',text:rest,...change}
+ if(swap)return {id:'swap',title:name(up)+' is nearly full',text:(guided?MOVES[answer]:'Any move')+' would fill its last block, and then it sits out a round.',...change}
  if(guided){
-  if(!g.round)return {id:'secret',title:'Both sides pick in secret',text:'Then both picks are revealed together. Luckily, '+FOE+' leaks.',...act}
-  if(move===SHIELD)return {id:'quick',title:why[QUICK],text:'It also hits '+percent(RULES.smash-1)+' harder than usual.',...act}
-  if(move===POWER)return {id:'shield',title:'Shield stops Power and hits back',text:'Somebody has to say no in code review.',...act}
-  return {id:'power',title:'Two attacks? Both land',text:'Like a merge conflict, it hurts both sides. Power just hurts about twice as much as Quick.',...act}
+  if(!g.round)return {id:'secret',title:'Both sides pick in secret',text:'Luckily, '+FOE+' leaks. Its commit says “'+COMMITS[move]+'”, so it will pick '+MOVES[move]+'. Both attacks land, but Power hits harder.',...act}
+  if(move===SHIELD)return {id:'quick',title:'Quick smashes Shield',text:leak(move)+' Quick hits a Shield '+percent(RULES.smash-1)+' harder.',...act}
+  if(move===POWER)return {id:'shield',title:'Shield stops Power and hits back',text:leak(move),...act}
+  return {id:'power',title:'Two attacks? Both land',text:leak(move)+' Power hits about twice as hard.',...act}
  }
- if(alone&&fresh('last'))return {id:'last',title:'Your last agent never compacts',text:'There is nobody left to take over the shift.',...act}
- if(fresh('context'))return {id:'context',title:'Moves fill context',text:'Those are the purple blocks. Quick fills '+fillOf(QUICK)+', Power and Shield fill '+fillOf(POWER)+'.',...act}
- if(fresh('compact'))return {id:'compact',title:'Full context means compacting',text:'That agent sits out a round, then '+wear,...act}
- if(!alone&&fresh('rest'))return {id:'rest',title:'Resting clears context',text:rest+'Touching grass works.',...act}
- if(!alone&&fresh('choose'))return {id:'choose',title:'Changing agents is free',text:FOE+' only finds out at the reveal. Press Change whenever someone needs a rest.',...act}
+ if(alone&&fresh('last'))return {id:'last',title:'Your last agent never sits out',text:'There is nobody left to take over the shift.',...act}
+ if(fresh('context'))return {id:'context',title:'Every move fills blocks',text:'The purple ones. Quick fills '+fillOf(QUICK)+', Power and Shield fill '+fillOf(POWER)+'. When an agent has '+RULES.blocks+', it sits out a round.',...act}
+ if(fresh('compact'))return {id:'compact',title:'Full agents sit out',text:'An agent with '+RULES.blocks+' full blocks compacts. It misses a round, '+wear,...act}
+ if(!alone&&fresh('rest'))return {id:'rest',title:'Resting clears blocks',text:rest,...act}
+ if(!alone&&fresh('choose'))return {id:'choose',title:'Changing is free',text:'Press Change when an agent needs a rest. '+FOE+' only finds out at the reveal.',...act}
  return {id:'keep',title:FOE+' has '+agents(alive(foe).length)+' left',text:cheat,...act}
 }
 function ending({winner,ended}){
- const next={todo:'Next: a real fight. Nobody leaks there, and most opponents learn your habits.'}
- if(ended==='limit')return {id:'won',title:FOE+' hit its usage limit',text:'It had to leave, so you win. '+cheat+' This was practice, so it brings no trophies.',...next}
- if(winner===0)return {id:'won',title:'You know the rules now',text:'Answer the move you expect, and rest agents before their context fills. This one was practice, so it brings no trophies.',...next}
- return {id:'lost',title:winner===1?FOE+' won. It’s as surprised as you are':'Nobody won',text:'This was practice, so it costs nothing. '+cheat,todo:'Have another go.',point:'tutorial'}
+ const next={todo:'Now try a real fight.'}
+ if(ended==='limit')return {id:'won',title:FOE+' had to leave, so you win',text:'It hit its usage limit. '+cheat,...next}
+ if(winner===0)return {id:'won',title:'You know the rules now',text:'Guess the next move, answer it, and let full agents rest. In a real fight nobody leaks.',...next}
+ return {id:'lost',title:winner===1?FOE+' won this one':'Nobody won',text:(winner===1?'It is as surprised as you are. ':'')+cheat,todo:'Try again.',point:'tutorial'}
 }

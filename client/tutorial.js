@@ -38,7 +38,12 @@ export function createTutorial({storage=tabStore}={}){
   const b=button.getBoundingClientRect(),p=shown.getBoundingClientRect()
   Object.assign(hole.style,{left:b.left-p.left+'px',top:b.top-p.top+'px',width:b.width+'px',height:b.height+'px'})
  }
+ // On a phone the next step can be off screen.
+ function reveal(){
+  if(game&&shown?.offsetParent)(button||shown.querySelector('#controls')).scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})
+ }
  return {
+  reveal,
   start(){start();save();return game},
   pick(b){pick(b);save();return game},
   stop,
@@ -76,8 +81,7 @@ export function createTutorial({storage=tabStore}={}){
    // Only a new tip is written, so screen readers say each one once.
    if(box.shown===html)return
    box.innerHTML=html;box.shown=html
-   // On a phone the next step can be off screen.
-   if(tip)(button||page.querySelector('#controls')).scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})
+   reveal()
   }
  }
 }

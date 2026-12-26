@@ -47,7 +47,7 @@ const leagues=createLeaguesPage($('#leagues-view'),{ask:post}),leaderboard=creat
 // The address says which page is open, so Back, refresh and links to one agent or one tool all work.
 const pages={
  home:{root:$('#home'),render:s=>landing.render(s,loginUrl()),start:landing.start,stop:landing.stop},
- arena:{root:$('#arena-view'),render:lobby.render},
+ arena:{root:$('#arena-view'),render(s){lobby.render(s);tutorial.show($('#coach'),$('#arena-view'),fight)},start:tutorial.reveal},
  agents:{root:$('#agents-view'),render:dex.render,start(id){if(id)dex.choose(id);dex.layout()},stop:dex.stop},
  leagues:{root:$('#leagues-view'),...leagues},
  leaderboard:{root:$('#leaderboard-view'),...leaderboard},
@@ -73,8 +73,7 @@ function render(){
  $('#music').textContent='♫ Music '+(music.on?'on':'off')
  music.setBattle(fighting(g))
  $('#sound').innerHTML=icon('sound')+'Sound '+(sound?'on':'off')
- lobby.render(state)
- tutorial.show($('#coach'),$('#arena-view'),fight)
+ pages.arena.render(state)
  if(shown&&shown!=='arena')pages[shown].render(state)
  refocus(place)
 }
