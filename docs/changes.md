@@ -44,6 +44,7 @@ What changed in the game, newest day first. Add a line here when players or the 
 - When the room of an invite is gone, its button goes too, and the game offers a room of your own.
 - A friend's invite that you open during a fight waits. The game says so, and offers it after the fight.
 - When an update of the game interrupts a search, the page says so. A result stays on the screen until you leave it.
+- Without a login, and on the offline page, a practice fight goes on after a reload.
 
 ## 24 December 2026
 

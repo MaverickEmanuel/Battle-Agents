@@ -1,4 +1,4 @@
-import {createPractice} from './practice.js'
+import {createPractice,SAVED} from './practice.js'
 import {bindVolume,createMusic,cue,effect,quiet} from './audio/cues.js'
 import {attackSounds} from './audio/attack-sounds.js'
 import './art/minis.js'
@@ -27,7 +27,7 @@ import {createStage} from './art/stage.js'
 import {createVfx} from './fx/vfx.js'
 import {clockOf,createFight} from './fight.js'
 import {gaveUp} from './result.js'
-import {store} from './store.js'
+import {store,tabStore} from './store.js'
 import {write} from './ui.js'
 import {post,stream} from './api.js'
 import {createLive} from './live.js'
@@ -150,13 +150,13 @@ function turnSounds(g,old){
  if(!g.solo&&g.round!==old.round)play('turn')
 }
 
-let inPage=practiceMode?createPractice({everyone:true}):null,closed=false
+let inPage=practiceMode?createPractice({everyone:true,storage:tabStore}):null,closed=false
 async function reply(body){
  if(!inPage){
   const v=await post(body)
   if(lost){lost=false;toast('Connected')}
   if(!v.signedOut)return {...v,mode:v.online?'online':'local',streamed:true}
-  inPage=createPractice();closed=v.closed
+  inPage=createPractice({storage:tabStore});closed=v.closed
   body={act:'state'}
  }
  return {...inPage(body),...(practiceMode?{mode:'practice'}:{mode:'visitor',closed})}
@@ -222,6 +222,7 @@ function enter(v,act){
  store.set('mode',v.mode)
  for(const el of document.querySelectorAll('[data-say]'))el.textContent=say[el.dataset.say]
  lobby.enter(v.me,v.mode)
+ if(isPlayer(v.mode))tabStore.remove(SAVED)
  if(state){
   if(state.me.tutored){hadTutorial=true;store.set('tutored','1')}
   due.length=0

@@ -30,7 +30,7 @@ flowchart LR
 | `tools/` | Builds, simulations, and a test game with a stand-in for GitHub |
 
 - `shared/` holds the rules, and both sides import it. The server uses it to decide what happens; the browser uses it to preview damage and show progress.
-- The offline build has no server. `client/practice.js` answers the same calls inside the browser. An online game uses it too, for solo fights by people who are not logged in.
+- The offline build has no server. `client/practice.js` answers the same calls inside the browser. An online game uses it too, for solo fights by people who are not logged in. Their fight is kept in the tab's `sessionStorage`, so it survives a reload.
 
 The page has four ways to play: `practice` (the offline build), `local`, `visitor` (online, not logged in) and `online`. `reply()` in `client/app.js` reads which one it is from the server's answer, never from the address, and puts it on every state as `mode`. Text that differs between them is in the table in `client/words.js`.
 
