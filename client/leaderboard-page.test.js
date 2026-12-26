@@ -46,9 +46,9 @@ test('someone below the list, or without a ranked win, is shown under it',()=>{
  assert.doesNotMatch(show(null,{country:'FR'}),/Ada/)
  assert.doesNotMatch(show(null,{player:false}),/Ada/)
 })
-test('an empty leaderboard says so',()=>{
+test('an empty leaderboard says so, and leads to the arena',()=>{
  const show=(country,player=true)=>text(boardHtml({board:[],rank:null,total:0},{me,country,player}))
- assert.deepEqual([show(''),show('IT'),show('FR'),show('',false)],['Nobody has won a ranked fight yet. Be the first.','Nobody from Italy has won a ranked fight yet. Be the first.','Nobody from France has won a ranked fight yet.','Nobody has won a ranked fight yet.'])
+ assert.deepEqual([show(''),show('IT'),show('FR'),show('',false)],['Nobody has won a ranked fight yet. Be the first. Ranked fight','Nobody from Italy has won a ranked fight yet. Be the first. Ranked fight','Nobody from France has won a ranked fight yet. Ranked fight','Nobody has won a ranked fight yet. Go to the arena'])
 })
 test('names of other players are escaped',()=>{
  const name='<img src=x>',board=[1,2,3,4].map(n=>row(n,{name})).concat(row(5,{you:true}))

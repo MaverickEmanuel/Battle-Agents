@@ -420,6 +420,8 @@ canvas,#stage{position:absolute;inset:0;width:100%;height:100%;image-rendering:p
 .podium>canvas{object-fit:cover;object-position:50% 100%}
 .podium:after{content:'';position:absolute;inset:0;background:linear-gradient(#11162c00 30%,#11162c99)}
 .podium-places{position:relative;z-index:1}
+.waiting>*{filter:grayscale(1) brightness(.45)}
+.waiting:before{content:'Loading…';position:absolute;z-index:2;inset:0;display:grid;place-content:center;color:var(--gold);font:28px bits;paint-order:stroke fill;-webkit-text-stroke:7px var(--deep)}
 .podium-steps{list-style:none;margin:0;padding:34px 16px 0;display:grid;grid-template-columns:repeat(3,minmax(0,250px));justify-content:center;align-items:end}
 .podium-steps li{display:flex;flex-direction:column;align-items:center;min-width:0}
 .p1{order:2}.p2{order:1}.p3{order:3}
@@ -452,7 +454,9 @@ canvas,#stage{position:absolute;inset:0;width:100%;height:100%;image-rendering:p
 .chase{display:flex;align-items:center;gap:8px 18px;margin:0;padding:14px 18px;background:var(--gold);color:var(--ink);border:4px solid var(--deep);border-top:0;box-shadow:var(--box)}
 .chase b{font:normal 30px bits}
 .chase span{flex:1;font-size:16px}
-.chase button{background:var(--white);box-shadow:var(--edge);font:16px bits}
+.chase button{font:16px bits}
+.chase:not(.open) button{background:var(--white);box-shadow:var(--edge)}
+.chase.open{background:var(--white)}
 .ranks{border-collapse:separate;border-spacing:0 8px;margin:18px 0 6px;color:var(--ink)}
 .ranks th{padding:0 12px;border:0;color:var(--soft)}
 .ranks tbody td{background:var(--white);border:solid var(--deep);border-width:3px 0 4px;padding:3px 12px}
