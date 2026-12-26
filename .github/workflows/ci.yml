@@ -31,6 +31,8 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      # The Chrome that comes with ubuntu-latest.
+      - run: npm run pages
 
   # Players on Windows get their own hook command, which only cmd.exe can try.
   windows:
