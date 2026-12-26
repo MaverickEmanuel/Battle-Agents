@@ -264,8 +264,12 @@ function redraw(){
  render()
  $(fight.picking?'#picker button:not(:disabled)':'#controls .pick:not(:disabled)')?.focus({preventScroll:true})
 }
-const openPractice=()=>modal(...practiceDialog({difficulty:lobby.difficulty,foes:lobby.foes(),chosen:!!lobby.rivals,pays:isPlayer(state.mode)}))
-const practice=()=>needsTutorial(state.me)?call('tutorial'):openPractice()
+const openPractice=()=>modal(...practiceDialog(state.me,{foes:lobby.foes(),chosen:!!lobby.rivals,pays:isPlayer(state.mode)}))
+// Whoever joins a full team pushes someone out, and the player should hear who.
+function joined(id,out){
+ const {name}=agent(id)
+ toast(out?name+' is in. '+agent(out).name+' steps out.':name+' is on your team')
+}
 // waiting: what this page shows. Someone may have joined since.
 const leave=()=>call('leave',{code:state.game.code,waiting:state.game.p.length===1})
 const actions={
@@ -290,10 +294,13 @@ const actions={
  },
  hidesteps(){lobby.hideSteps();render()},
  rules(){modal(...rulesDialog(!state.game))},
- try(){dialog.close();go('arena');if(!state.game)practice()},
- practice,
+ try(){
+  dialog.close();go('arena')
+  if(!state.game)needsTutorial(state.me)?call('tutorial'):openPractice()
+ },
+ practice:openPractice,
  tutorial(){dialog.close();go('arena');if(state.game)leave();call('tutorial')},
- solo(level){lobby.setDifficulty(level);call('solo',lobby.payload())},
+ solo(level){call('solo',{...lobby.payload(),difficulty:level})},
  rematch(){call('rematch',lobby.payload())},
  ranked(){call('ranked',{team:lobby.team})},
  friend(){modal(...friendDialog(lobby.team,state.openRooms??[]))},
@@ -322,8 +329,17 @@ const actions={
  agentin(i){if(fight.select(+i))redraw()},
  change(){if(fight.change())redraw()},
  keep(){if(fight.keep())redraw()},
- card(id){if(!state.game){lobby.toggle(id);render()}},
- use(id){lobby.bring(id);render();go('arena');toast(agent(id).name+' is on your team')},
+ card(id){
+  if(state.game)return
+  const out=lobby.toggle(id)
+  render()
+  if(out)joined(id,out)
+ },
+ use(id){
+  const out=lobby.bring(id)
+  dialog.close();render();go('arena')
+  joined(id,out)
+ },
  versus(id){lobby.against(id);due.push(openPractice);go('arena')},
  ladder(){lobby.ladder();openPractice()},
  // The next level's button appears in the same place, so the second press of a double-click would buy that too.

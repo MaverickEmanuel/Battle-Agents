@@ -198,15 +198,19 @@ dialog button:not(.plain,#close){font:16px bits}
 .join button{flex:1}
 .open-rooms{margin-bottom:14px;padding:12px;background:var(--paper);border:3px solid var(--ink)}
 .open-rooms p{margin:0}
+dialog button+p{margin-top:18px}
+dialog .plain:first-of-type{padding-left:0}
+dialog .plain+p{margin-top:6px}
 .levels{display:grid;gap:10px;margin-bottom:8px}
 .levels button{flex-direction:column;gap:4px;margin:0!important;padding:9px 12px 12px}
 .levels span{display:flex;align-items:center;gap:8px}
 .levels small{font:normal 13px var(--text);color:inherit}
 .price{display:inline-flex;align-items:center;gap:5px}
-.brings{display:flex;align-items:center;justify-content:space-between;margin:18px 0 8px!important}
+dialog details{margin-top:14px;padding-top:12px;border-top:2px solid var(--line)}
 .foes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .foes label{display:flex;flex-direction:column;align-items:center;gap:6px}
 .foes select{width:100%;padding:7px 4px;font-size:13px}
+.foes+.plain{margin-top:6px}
 .unlocked{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:2px 12px;border:3px solid var(--ink);padding:8px 12px;margin-bottom:8px;background:#eefbe8}
 .unlocked canvas.mini{grid-row:span 2}
 .unlocked .family{justify-self:start}
@@ -361,6 +365,7 @@ canvas,#stage{position:absolute;inset:0;width:100%;height:100%;image-rendering:p
 .dex-info p{font-weight:normal;margin:0}
 .dex-name{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
 .dex-name h2{width:100%;margin:0 0 2px;font-size:26px}
+.dex-name small{font-weight:normal;font-size:13px;color:var(--quiet)}
 .level{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .pips{display:flex;gap:3px}
 .pips i{width:12px;height:12px;border:2px solid var(--ink);background:#dad8cb}

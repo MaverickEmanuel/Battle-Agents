@@ -1,7 +1,7 @@
 // The Arena page around a fight: where the player stands, the first steps, which fight to start, the team, and what a
 // fight brought. fight.js draws the fight itself.
 import {agent,STARTERS} from '../shared/agents.js'
-import {cpuTeam,isLevel} from '../shared/cpu.js'
+import {cpuTeam} from '../shared/cpu.js'
 import {nextDay} from '../shared/days.js'
 import {isTeam,TEAM} from '../shared/fight.js'
 import {leagueOf} from '../shared/league.js'
@@ -13,13 +13,13 @@ import {drawArena} from './art/arenas.js'
 import {stageOf,STAGES} from './art/stages/index.js'
 import {agentCard,movesLine} from './cards.js'
 import {teamOrder,upgradable} from './goals.js'
-import {CPU_LEVELS} from './dialogs.js'
+import {levelName} from './dialogs.js'
 import {coin,icon,shield,trophy} from './icons.js'
 import {again,endOf,lessonOf,resultLines,worthText} from './result.js'
 import {whereIs} from './road.js'
 import {nextStep,steps} from './steps.js'
 import {keyFor,store} from './store.js'
-import {bar,btn,esc,mini,names,plural,timeTo,write} from './ui.js'
+import {bar,btn,count,esc,mini,names,plural,timeTo,write} from './ui.js'
 import {isPlayer,WORDS} from './words.js'
 
 const HIDDEN='stepsHidden'
@@ -29,7 +29,6 @@ export function createArenaPage(root,{arena,vfx,fight,goTo}){
  const $=s=>root.querySelector(s)
  // rivals: the computer's team in practice, or null for the next one in line. ends: when the search ends.
  let state=null,team=[...STARTERS],rivals=null,room=null,ends=0
- let difficulty=isLevel(store.get('leagueDiff')??'')?store.get('leagueDiff'):'rival'
 
  function strip(){
   const {me,mode}=state
@@ -37,7 +36,7 @@ export function createArenaPage(root,{arena,vfx,fight,goTo}){
   const {league,part,text}=whereIs(me.trophies),now=Date.now(),day=today(me,now)
   return '<a class="place" href="#leagues">'+shield(league.id)+'<span><b>'+league.name+'</b><small>'+plural(me.trophies,'trophy','trophies')+'</small></span></a>'
    +'<div class="to-next">'+bar(part,text)+'<small>'+text+'</small></div>'
-   +'<div class="day-coins">'+coin()+'<span><b>'+day.coins+' of '+COINS.fightsADay+' coins today</b><small>'+(day.won?'From fights. It starts again in '+timeTo(nextDay(now),now)+'.':'+'+COINS.firstWin+' more for your first ranked win today')+'</small></span></div>'
+   +'<div class="day-coins">'+coin()+(day.won?'<span><b>'+plural(day.coins,'coin')+' from fights today</b><small>'+COINS.fightsADay+' at most. It starts again in '+timeTo(nextDay(now),now)+'.</small></span>':'<span><b>Win a ranked fight today</b><small>for '+COINS.firstWin+' extra coins</small></span>')+'</div>'
    +(me.streak>1?'<div class="on-a-run"><b>'+me.streak+'</b><small>wins in a row</small></div>':'')
  }
  function openSteps(){
@@ -74,7 +73,7 @@ export function createArenaPage(root,{arena,vfx,fight,goTo}){
   if(!g)return lobbyButtons(gold)
   if(g.p.length<2)return waiting(g)
   if(g.winner!=null)return doneButtons(g)
-  return fight.controls()+btn(g.kind==='ranked'?'askgiveup':'leave',g.tutorial?'Skip':'Give up','exit')
+  return fight.controls()+btn(g.kind==='practice'?'leave':'askgiveup',g.tutorial?'Skip':'Give up','exit')
  }
  const ICONS={trophy,coin,lost:trophy}
  function resultPanel(g){
@@ -96,7 +95,7 @@ export function createArenaPage(root,{arena,vfx,fight,goTo}){
   if(!g||g.tutorial||g.p.length<2)return ''
   const place=STAGES[stageOf(g.code)].name+'. '
   if(g.kind==='room')return place+'A friendly fight. Everyone is at level 1.'
-  if(g.kind==='practice')return place+'Practice against the computer: '+CPU_LEVELS[g.difficulty].name
+  if(g.kind==='practice')return place+'Against the computer: '+levelName(g.difficulty)
   return place+'Ranked fight'+(!g.worth?'':g.worth.win||g.worth.lose?': win +'+g.worth.win+(g.worth.lose?', lose −'+g.worth.lose:', lose nothing'):' for coins only')
  }
  function card(id){
@@ -139,9 +138,12 @@ export function createArenaPage(root,{arena,vfx,fight,goTo}){
   $('#history').innerHTML=two?fight.history():''
   root.dataset.mode=mode
  }
+ // Adds an agent to the team or takes it out. Returns who had to make room, if anyone did.
  function toggle(id){
-  team=team.includes(id)?team.filter(x=>x!==id):[...team.slice(team.length===TEAM?1:0),id]
+  const [out]=team.includes(id)||team.length<TEAM?[]:team
+  team=team.includes(id)?team.filter(x=>x!==id):[...team.filter(x=>x!==out),id]
   if(!isPlayer(state.mode))store.set('team',JSON.stringify(team))
+  return out
  }
  const link=g=>state.url+'/?room='+g.code
  const foes=()=>cpuTeam(rivals,state.me.progress.cpuWins,team)
@@ -152,13 +154,11 @@ export function createArenaPage(root,{arena,vfx,fight,goTo}){
   get room(){return room},
   set room(code){room=code},
   get rivals(){return rivals},
-  get difficulty(){return difficulty},
   enter(me,mode){
    let last=me.team
    if(!isPlayer(mode))try{last=JSON.parse(store.get('team'))}catch{/* unreadable: the starters */}
    team=isTeam(last)&&last.every(id=>hasAgent(me,id))?[...last]:[...STARTERS]
   },
-  setDifficulty(d){difficulty=d;store.set('leagueDiff',d)},
   setRival(place,id){
    const list=foes(),had=list.indexOf(id)
    if(had>=0)list[had]=list[place]
@@ -167,8 +167,8 @@ export function createArenaPage(root,{arena,vfx,fight,goTo}){
   },
   against(id){rivals=[id,...foes().filter(x=>x!==id)].slice(0,TEAM)},
   ladder(){rivals=null},
-  bring(id){if(!team.includes(id))toggle(id)},
-  payload:()=>({team,difficulty,cpu:rivals??undefined}),
+  bring:id=>team.includes(id)?undefined:toggle(id),
+  payload:()=>({team,cpu:rivals??undefined}),
   hideSteps(){store.set(keyFor(HIDDEN,state.me),'1')},
   names:()=>names(team),
   tick(){

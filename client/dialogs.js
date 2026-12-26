@@ -2,10 +2,13 @@
 import {achievements} from '../shared/achievements.js'
 import {agent,agents} from '../shared/agents.js'
 import {fillOf,RULES} from '../shared/fight.js'
+import {HARNESSES} from '../shared/harnesses.js'
+import {leagueAt} from '../shared/league.js'
 import {countryOpens} from '../shared/player.js'
 import {COINS,COUNTRY} from '../shared/settings.js'
+import {unlockFor} from '../shared/unlocks.js'
 import {coin} from './icons.js'
-import {btn,countries,dateOf,esc,mini,names,plural,tag,titleOf} from './ui.js'
+import {amount,btn,countries,dateOf,esc,mini,names,plural,tag,titleOf} from './ui.js'
 
 const ERROR='<p class=error role=alert></p>'
 const options=(list,now)=>list.map(([value,name])=>'<option value="'+value+'"'+(value===now?' selected':'')+'>'+name+'</option>').join('')
@@ -29,24 +32,33 @@ export function friendDialog(team,rooms){
   +(rooms.length?'<div class="open-rooms"><p><b>Open rooms</b></p>'+rooms.map((r,i)=>btn('quickjoin:'+esc(r.code),'Fight '+esc(r.host)+titleOf(r.title),i?'':'gold')).join('')+'</div>':'')
   +btn('create','Create a room',rooms.length?'':'gold')+'<p class="or"><span>or join one</span></p><div class="row join"><input id="code" maxlength=6 autocomplete="off" placeholder="Room code" aria-label="Room code">'+btn('connect','Join')+'</div>'+ERROR]
 }
-export const CPU_LEVELS={
- spar:{name:'Spar',text:'Easy. It guesses half of the time.'},
- rival:{name:'Rival',text:'It learns your habits, and slips now and then.'},
- boss:{name:'Boss',text:'It learns your habits and doesn’t slip.'}
+// Badges use the names, so the words that say how hard it is stand before them.
+const CPU_LEVELS={
+ spar:{hard:'Easy',name:'Spar',text:'It picks at random half of the time.'},
+ rival:{hard:'Medium',name:'Rival',text:'It learns your habits, but makes mistakes.'},
+ boss:{hard:'Hard',name:'Boss',text:'It learns your habits and makes no mistakes.'}
 }
-// foes: the three agents the computer brings. chosen: the player picked them. pays: whether coins count here.
-export function practiceDialog({difficulty,foes,chosen,pays}){
- const list=agents.map(a=>[a.id,a.name])
- return ['Practice','<p>Against the computer, at your team’s level. No trophies.</p><div class="levels">'
-  +Object.entries(CPU_LEVELS).map(([k,l])=>'<button class="'+(k===difficulty?'gold':'')+'" data-do="solo:'+k+'"><span>'+l.name+(pays?'<span class="price">'+coin()+COINS.practice[k]+'</span>':'')+'</span><small>'+l.text+'</small></button>').join('')+'</div>'
+export const levelName=k=>CPU_LEVELS[k].hard+' · '+CPU_LEVELS[k].name
+const RULES_BUTTON='Learn the rules (2 minutes)'
+// me: the gold button is the first thing this player hasn't done yet. foes: the three agents the computer brings.
+// chosen: the player picked them. pays: whether coins count here.
+export function practiceDialog(me,{foes,chosen,pays}){
+ const list=agents.map(a=>[a.id,a.name]),next=!me.tutored?'':Object.keys(CPU_LEVELS).find(k=>!me.progress.cleared[k].length)??'boss'
+ return ['Practice',btn('tutorial',RULES_BUTTON,me.tutored?'plain':'gold')+'<p>Or fight the computer. Losing costs nothing.</p><div class="levels">'
+  +Object.entries(CPU_LEVELS).map(([k,l])=>'<button class="'+(k===next?'gold':'')+'" data-do="solo:'+k+'"><span>'+levelName(k)+(pays?'<span class="price">'+coin()+COINS.practice[k]+'</span>':'')+'</span><small>'+l.text+'</small></button>').join('')+'</div>'
   +(pays?'<small>The coins are for a win.</small>':'')
-  +'<p class="brings"><b>The computer brings</b>'+(chosen?'<button class="plain" data-do="ladder">Surprise me</button>':'')+'</p><div class="foes">'+foes.map((id,i)=>'<label>'+mini(id)+'<select data-rival="'+i+'" aria-label="The computer’s agent '+(i+1)+'">'+options(list,id)+'</select></label>').join('')+'</div>']
+  +'<details'+(chosen?' open':'')+'><summary>Choose the opponents</summary><div class="foes">'+foes.map((id,i)=>'<label>'+mini(id)+'<select data-rival="'+i+'" aria-label="The computer’s agent '+(i+1)+'">'+options(list,id)+'</select></label>').join('')+'</div>'+(chosen?'<button class="plain" data-do="ladder">Surprise me</button>':'')+'</details>']
+}
+function earnedBy(id){
+ const {harness,league,tokens,trophies}=unlockFor(id)
+ return 'You used '+amount(tokens)+' new tokens in '+HARNESSES[harness].name+(trophies?' and reached '+leagueAt(league).name:'')+'.'
 }
 export const newAgentsDialog=ids=>[ids.length>1?ids.length+' new agents':'New agent',
- ids.map(id=>'<div class="unlocked">'+mini(id)+'<b>'+agent(id).name+'</b>'+tag(id)+'<small>'+agent(id).type+'</small></div>').join('')+btn('agent:'+ids[0],'See '+agent(ids[0]).name+' in action','gold')+btn('ok','Close')]
+ ids.map(id=>'<div class="unlocked">'+mini(id)+'<b>'+agent(id).name+'</b>'+tag(id)+'<small>'+earnedBy(id)+'</small></div>').join('')
+ +btn('use:'+ids[0],ids.length>1?'Add '+agent(ids[0]).name+' to my team':'Add to my team','gold')+btn('agent:'+ids[0],'See '+agent(ids[0]).name+' in action')]
 export const badgeNews=list=>(list.length===1?'New badge: '+list[0].name:list.length+' new badges')+'. +'+plural(list.reduce((n,a)=>n+a.coins,0),'coin')
 export const disconnectDialog=(n,online)=>['Disconnect all?','<p>'+(n===1?'Your computer stops':'Your '+n+' computers stop')+' counting until you paste the new line on '+(n===1?'it':'each of them')+'. The old key stops working at once.'+(online?' You are also logged out everywhere but here.':'')+'</p><p>You keep everything that has counted.</p>'+ERROR+btn('ok','Stay connected','gold')+btn('newkey','Disconnect all')]
-export const giveUpDialog=g=>['Give up?','<p>'+esc(g.p[1].name)+' wins. You lose '+(g.worth?.lose?plural(g.worth.lose,'trophy','trophies'):'no trophies')+'.</p>'+btn('ok','Keep fighting','gold')+btn('giveup','Give up')]
+export const giveUpDialog=g=>['Give up?','<p>'+esc(g.p[1].name)+' wins.'+(g.kind==='ranked'?' You lose '+(g.worth?.lose?plural(g.worth.lose,'trophy','trophies'):'no trophies')+'.':'')+'</p>'+btn('ok','Keep fighting','gold')+btn('giveup','Give up')]
 export const rulesDialog=canLearn=>['How fights work','<div class="guide"><div><b>Pick in secret</b><p>Both sides choose a move, then both are revealed together. Your agent stays in until you change it. Changing is free, and hidden until the reveal.</p></div>'
  +'<div><b>Attacks and shields</b><p>If both sides attack, both attacks land, and <span class="m1"><b class="m">Power</b></span> hits hardest. <span class="m2"><b class="m">Shield</b></span> stops Power and hits back, but <span class="m0"><b class="m">Quick</b></span> smashes it for '+Math.round((RULES.smash-1)*100)+'% more damage.</p></div>'
  +'<div><b>Context</b><p>Each agent has '+RULES.blocks+' blocks. Quick fills '+fillOf(0)+', Power and Shield fill '+fillOf(1)+', and a round of rest clears '+RULES.rest+'. A full agent compacts: it sits out a round, returns empty, and takes '+RULES.wear*100+'% more damage for the rest of the fight. This adds up each time. Your last agent never compacts.</p></div>'
