@@ -72,6 +72,8 @@ test('two friends log in, meet by an invite and fight until one gives up', async
   await login(ada, 'ada')
   await ada.click('dialog [data-do=save]')
   await ada.click('[data-do=friend]')
+  await ada.see('dialog [data-do=create]')
+  assert.equal(await ada.run(() => document.activeElement.dataset.do), 'create', 'Enter opens a room')
   await ada.click('dialog [data-do=create]')
   await ada.see('#controls code')
   await bob.goto(await ada.run(() => document.querySelector('#controls code').textContent))
