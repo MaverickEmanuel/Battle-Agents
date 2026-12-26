@@ -56,7 +56,7 @@ Every page that plays on a server keeps one event stream open, `GET /events`. Th
 - **After a restart** the browser opens the stream again by itself, and the fight goes on. If the server answers with an error, the browser gives up, and `client/live.js` tries again after 2, 4, 8, 16 and then every 30 seconds.
 - **A dead connection** can look open to the browser. So the game sends a `beat` on every stream each 10 seconds, and a page that hears nothing for 25 seconds opens a new one.
 - **Leaving the page** closes the stream, so nobody is matched with a player who is gone.
-- **After an error** the page always asks for the state, because the answer to its last action may have been lost.
+- **After an error** the page always asks for the state, because the answer to its last action may have been lost. A pick is then sent once more, if its round still waits for it and the player hasn't started to choose again. The game takes one pick a round and ignores another, so nothing counts twice. No other action is ever sent again by itself.
 - A player can have four streams open. A fifth tab does without, and tries again now and then.
 
 ## Accounts

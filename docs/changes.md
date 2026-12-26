@@ -33,6 +33,7 @@ What changed in the game, newest day first. Add a line here when players or the 
 - A double-click that starts a fight no longer picks an agent or gives up at once.
 - When all six agents are out, the result says why one side wins. The rules and the guide say it too.
 - A reload on the result shows both agents that were in last, and the knocked out ones lie down.
+- A pick that gets lost with the connection is sent again. If its round is over by then, the game says so.
 
 ## 24 December 2026
 

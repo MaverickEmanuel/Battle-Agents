@@ -8,11 +8,11 @@ const lobby={streamed:true}
 const duel=(round,more)=>({streamed:true,game:{code:'A',round,p:[{},{}],winner:null,...more}})
 async function open(t,{answer=()=>lobby,takes=()=>0}={}){
  t.mock.timers.enable({apis:['setTimeout','Date'],now:1e12})
- const asked=[],streams=[],errors=[],start=Date.now()
+ const asked=[],streams=[],errors=[],missed=[],start=Date.now()
  const live=createLive({
   async ask(body){asked.push({...body,at:Date.now()-start});return answer(body)},
   show:state=>{const ms=takes(state);return ms?new Promise(done=>setTimeout(done,ms)):undefined},
-  failed:e=>errors.push(e.message),free(){},
+  failed:e=>errors.push(e.message),free(){},missed:open=>missed.push(open),
   stream(){
    const s={at:Date.now()-start,readyState:0,close(){s.readyState=2},addEventListener(type,hear){s[type]=hear},
     open(){s.readyState=1;s.onopen();return settle()},
@@ -25,9 +25,10 @@ async function open(t,{answer=()=>lobby,takes=()=>0}={}){
  live.call()
  await settle()
  return {
-  live,errors,streams,
+  live,errors,streams,missed,
   get stream(){return streams.at(-1)},
   asks(){return asked.splice(0).map(x=>[x.act,x.at/1000])},
+  picks(){return asked.splice(0).filter(x=>x.act==='pick').map(x=>x.move)},
   seen(){return asked.splice(0).map(x=>x.seen)},
   async pass(seconds){await settle();for(let i=0;i<seconds*10;i++){
    t.mock.timers.tick(100);await settle()
@@ -173,6 +174,73 @@ test('after an error the page looks at the state, and keeps trying until it has 
  down=false
  await page.pass(30)
  assert.deepEqual(page.asks().map(x=>x[1]),[30,32,34,36,38,40,42,44,46,48,50,52])
+})
+// A page that loses its connection right when it picks. It comes back to the state `then`, or only its picks stay lost.
+async function losePick(t,then,answer=()=>then){
+ let net='up'
+ const page=await open(t,{answer(b){
+  if(net==='down'||net==='no picks'&&b.act==='pick')throw Error('away')
+  return b.act==='pick'?answer():then
+ }})
+ await page.stream.open()
+ net='down'
+ await page.live.call('pick',{code:'A',round:3,agent:0,move:1})
+ await page.pass(5)
+ assert.deepEqual(page.picks(),[1])
+ page.back=async(how='up')=>{net=how;await page.pass(30)}
+ return page
+}
+const OPEN=duel(3,{mine:null,log:[1,2,3]})
+test('a pick that got lost is sent again once, if its round is still open',async t=>{
+ const page=await losePick(t,OPEN,()=>duel(4,{mine:null,log:[1,2,3,{picks:[{move:1}]}]}))
+ await page.back()
+ assert.deepEqual([page.picks(),page.missed],[[1],[]])
+})
+test('a pick that got lost twice is given up, and the player hears that they can pick again',async t=>{
+ const page=await losePick(t,OPEN)
+ await page.back('no picks')
+ assert.deepEqual([page.picks(),page.missed],[[1],[true]])
+ await page.back()
+ assert.deepEqual([page.picks(),page.missed],[[],[true]])
+})
+for(const [what,state] of Object.entries({waits:duel(3,{mine:{move:1},log:[1,2,3]}),'was played':duel(4,{mine:null,log:[1,2,3,{picks:[{move:1}]}]})})){
+ test('a pick that got there and '+what+' is not sent again, although its answer was lost',async t=>{
+  const page=await losePick(t,state)
+  await page.back()
+  assert.deepEqual([page.picks(),page.missed],[[],[]])
+ })
+}
+for(const [what,state] of Object.entries({
+ 'was played without it':duel(4,{mine:null,log:[1,2,3,{picks:[{move:0,auto:true}]}]}),
+ 'ended the fight':duel(3,{winner:1,ended:'time',log:[1,2,3]}),
+ 'is in a fight that is gone':lobby
+})){
+ test('a pick whose round '+what+' is not sent again, and the player hears it',async t=>{
+  const page=await losePick(t,state)
+  await page.back()
+  assert.deepEqual([page.picks(),page.missed],[[],[false]])
+ })
+}
+test('choosing again comes before a pick that got lost',async t=>{
+ const page=await losePick(t,OPEN)
+ page.live.forget()
+ await page.back()
+ assert.deepEqual([page.picks(),page.missed],[[],[]])
+ await page.live.call('pick',{code:'A',round:3,agent:2,move:2})
+ assert.deepEqual(page.picks(),[2])
+})
+test('nothing but a pick is sent again, and no pick that the game refused',async t=>{
+ const page=await open(t,{answer(b){
+  if(b.act==='pick')throw Object.assign(Error('Move unavailable'),{refused:true})
+  if(b.act==='ranked')throw Error('away')
+  return OPEN
+ }})
+ await page.stream.open()
+ page.asks()
+ await page.live.call('ranked')
+ await page.live.call('pick',{code:'A',round:3,move:1})
+ await page.pass(10)
+ assert.deepEqual(page.asks().map(x=>x[0]).filter(act=>act!=='state'),['ranked','pick'])
 })
 test('a page that cannot reach the game asks every 2 seconds at first, then every 10',async t=>{
  const page=await open(t,{answer(){throw Error('away')}})

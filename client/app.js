@@ -174,7 +174,7 @@ async function sawTutorial(){
  if(inPage){store.set('tutored','1');return marked(state)}
  return reply({act:'tutored'}).catch(()=>state)
 }
-const live=createLive({ask,show,failed,free,stream}),{call}=live
+const live=createLive({ask,show,failed,free,stream,missed}),{call}=live
 const REFUSED={failed:loginFailedDialog,closed:loginClosedDialog}
 const invitation=()=>lobby.room&&modal(...inviteDialog(lobby.room,{visitor:state.mode==='visitor',fresh:needsTutorial(state.me),closed,team:lobby.names()}))
 // Someone came with a link to a room. Whoever waits there may be gone, and that is better heard before logging in.
@@ -247,7 +247,10 @@ async function show(v,act){
  // Only what is done in a dialog closes one. The player may have opened another since.
  if(/^(join|create|solo|name|logout|newkey)$/.test(act))dialog.close()
 }
+function missed(open){toast(open?'Your pick didn’t arrive, so pick again.':'Your pick didn’t arrive in time.',{ms:5000})}
 function failed(e,act){
+ // It is sent again, and what comes of that is said then.
+ if(act==='pick'&&!e.refused)return
  if(!lost)play('error')
  if(act==='join'&&e.refused&&lobby.room){
   lobby.room=null
@@ -289,6 +292,7 @@ function send(move){
 }
 // After choosing an agent or opening the Change screen: new buttons, and the keyboard goes where it is needed.
 function redraw(){
+ live.forget()
  render()
  $(fight.picking?'#picker button:not(:disabled)':'#controls .pick:not(:disabled)')?.focus({preventScroll:true})
 }
