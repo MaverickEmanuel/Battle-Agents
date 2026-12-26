@@ -39,6 +39,10 @@ test('what the next place takes',()=>{
  assert.equal(chaseText({board:long(-1),rank:140,total:300}),'You are number 140 of 300. The first 30 are listed here.')
  assert.equal(chaseText({board:long(-1),rank:null,total:300}),'Win a ranked fight to get a place on this list.')
 })
+test('a long list is cut, and can be cut again',()=>{
+ const button=(n,all)=>boardHtml({board:long(-1).slice(0,n),rank:null,total:n},{me,country:'',player:false,all}).match(/allranks">(.*?)</)?.[1]
+ assert.deepEqual([button(30,false),button(30,true),button(12,false),button(12,true)],['Show all 30','Show fewer',undefined,undefined])
+})
 test('someone below the list, or without a ranked win, is shown under it',()=>{
  const show=(rank,opts={})=>text(boardHtml({board:[row(1)],rank,total:300},{me,country:'',player:true,...opts}))
  assert.match(show(140),/140 Ada You Italy 2 40 300 players have won a ranked fight\.$/)
@@ -46,9 +50,9 @@ test('someone below the list, or without a ranked win, is shown under it',()=>{
  assert.doesNotMatch(show(null,{country:'FR'}),/Ada/)
  assert.doesNotMatch(show(null,{player:false}),/Ada/)
 })
-test('an empty leaderboard says so',()=>{
+test('an empty leaderboard says so, and leads to the arena',()=>{
  const show=(country,player=true)=>text(boardHtml({board:[],rank:null,total:0},{me,country,player}))
- assert.deepEqual([show(''),show('IT'),show('FR'),show('',false)],['Nobody has won a ranked fight yet. Be the first.','Nobody from Italy has won a ranked fight yet. Be the first.','Nobody from France has won a ranked fight yet.','Nobody has won a ranked fight yet.'])
+ assert.deepEqual([show(''),show('IT'),show('FR'),show('',false)],['Nobody has won a ranked fight yet. Be the first. Ranked fight','Nobody from Italy has won a ranked fight yet. Be the first. Ranked fight','Nobody from France has won a ranked fight yet. Ranked fight','Nobody has won a ranked fight yet. Go to the arena'])
 })
 test('names of other players are escaped',()=>{
  const name='<img src=x>',board=[1,2,3,4].map(n=>row(n,{name})).concat(row(5,{you:true}))

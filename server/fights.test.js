@@ -107,6 +107,12 @@ test('a room nobody comes back to for an hour is left for them, and a fight with
   assert.deepEqual([won(saved),(await guest('history')).history], [{Host:0,Guest:0},[]])
 })
 
+test('a room that is gone is a wrong code to someone who typed it, and an old link to anyone else', async t => {
+  const {host} = start(t), why = async data => (await host('join', {code:'ABCDEF',team:TEAM,...data}, 400)).error
+  assert.equal(await why({typed:true}), 'No open room has this code. Check it, or ask for a new one.')
+  assert.equal(await why({}), 'This room isn’t open any more. Ask for a new link.')
+})
+
 test('a room stays open for as long as its page does', async t => {
   const tick = clock(t), {host} = start(t), page = await host.listen('one'), {code} = (await host('create', {team:TEAM})).game
   tick(5 * HOUR)

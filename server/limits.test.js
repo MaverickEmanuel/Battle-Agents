@@ -8,12 +8,18 @@ import { createLimiter, largerBlock, networkOf } from './limits.js'
 import { text } from 'node:stream/consumers'
 import { folder, launch, online, start, TEAM } from './testkit.js'
 
-const CSP = `script-src 'self' 'sha256-${createHash('sha256').update(readFileSync(new URL('../client/index.html', import.meta.url), 'utf8').split('<script id="boot">')[1].split('</script>')[0]).digest('base64')}'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'`
+const CSP = `script-src 'self' 'sha256-${createHash('sha256').update(readFileSync(new URL('../client/index.html', import.meta.url), 'utf8').replaceAll('\r\n', '\n').split('<script id="boot">')[1].split('</script>')[0]).digest('base64')}'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'`
 const github = { clientId:'id', clientSecret:'secret', url:'http://github.test', apiUrl:'http://github.test' }
 async function until(status, go) {
   for (let n = 0; n < 2000; n++) if ((await go()).status === status) return n
   return Infinity
 }
+
+test('the page has one script of its own, because the server only allows that one', () => {
+  const page = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8')
+  assert.deepEqual(page.match(/<script(?![^>]*\ssrc=)[^>]*>/g), ['<script id="boot">'])
+  assert.doesNotMatch(page, /<[^>]+\son\w+=/)
+})
 
 test('a bucket empties, fills up again, and is forgotten when there are too many', t => {
   let now = 1e6

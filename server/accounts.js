@@ -1,6 +1,7 @@
 // Online accounts: logging in with GitHub, and the session that follows. Only a hash of a session's token is stored.
 import {createHash,randomBytes,timingSafeEqual} from 'node:crypto'
-import {id,newUser,validName} from './save.js'
+import {validName} from '../shared/player.js'
+import {id,newUser} from './save.js'
 
 const SESSION=90*864e5,LOGIN=600
 const sha=(text,as='hex')=>createHash('sha256').update(text).digest(as)

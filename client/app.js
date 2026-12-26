@@ -5,6 +5,7 @@ import './art/minis.js'
 import {hangBackdrop} from './art/backdrop.js'
 import {agent} from '../shared/agents.js'
 import {isTeam} from '../shared/fight.js'
+import {NAME_RULE,validName} from '../shared/player.js'
 import {createAgentsPage} from './agents-page.js'
 import {createArenaPage} from './arena-page.js'
 import {createConnectPage} from './connect-page.js'
@@ -18,7 +19,7 @@ import {copy,dialog,modal,onClose,placeOf,refocus,toast} from './overlay.js'
 import {markPage,renderHeader} from './header.js'
 import {icon} from './icons.js'
 import {createNews} from './news.js'
-import {isPlayer,WORDS} from './words.js'
+import {isPlayer,tabTitle,WORDS} from './words.js'
 import {createArena} from './art/arena.js'
 import {drawArena} from './art/arenas.js'
 import {createStage} from './art/stage.js'
@@ -58,6 +59,7 @@ const fighting=g=>!!g&&g.p.length===2&&g.winner==null
 const duelling=g=>fighting(g)&&!g.solo
 // On phones, the bar with the pages makes room for a fight.
 const markFight=()=>document.body.classList.toggle('fighting',shown==='arena'&&fighting(state?.game))
+const nameTab=()=>{document.title=tabTitle(shown,duelling(state.game)&&!state.game.mine)}
 const loginUrl=()=>'/login'+(lobby.room?'?room='+lobby.room:'')
 
 // kept: the keyboard's place when a round began, as its buttons are off while it plays.
@@ -67,7 +69,7 @@ function render(){
  kept=null
  renderHeader(state,loginUrl())
  markFight()
- document.title=(duelling(g)&&!g.mine?'Your turn · ':'')+'SwarmBrawl'
+ nameTab()
  $('#music').textContent='♫ Music '+(music.on?'on':'off')
  music.setBattle(fighting(g))
  $('#sound').innerHTML=icon('sound')+'Sound '+(sound?'on':'off')
@@ -91,25 +93,29 @@ function showNext(){
  if(badges.length){play('badge');toast(badgeNews(badges),{ms:5000})}
 }
 function route(){
- const [name,id]=location.hash.slice(1).split('/'),view=Object.hasOwn(pages,name)?name:'home',same=view===shown
+ const [name,id]=location.hash.slice(1).split('/'),view=Object.hasOwn(pages,name)?name:'home',same=view===shown,place=same&&placeOf(document.activeElement)
  if(!same){
   if(shown){pages[shown].stop?.();dialog.close()}
+  else for(const id of ['loading','broken'])$('#'+id).remove()
   shown=view
   for(const [k,{root}] of Object.entries(pages))root.hidden=k!==view
   document.body.classList.toggle('at-home',view==='home')
   markPage(view)
   markFight()
+  nameTab()
  }
- if(state)pages[view].render(state)
+ pages[view].render(state)
  if(!same)scrollTo(0,0)
  pages[view].start?.(id)
  if(view==='arena')arena.layout()
  if(same&&view==='agents')scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})
- if(!same)showNext()
+ if(same)refocus(place)
+ else showNext()
 }
+// Another agent on the same page is not one more press of Back.
 function go(view){
- if(location.hash.slice(1)===view)route()
- else location.hash=view
+ if(view.split('/')[0]!==shown)location.hash=view
+ else{history.replaceState(null,'','#'+view);route()}
 }
 // Fights starting and rounds coming round.
 function turnSounds(g,old){
@@ -136,7 +142,7 @@ async function reply(body){
 // The tutorial fight never leaves this page. It ends when it is won, lost, skipped or left for another fight.
 let hadTutorial=store.get('tutored')==='1'
 const needsTutorial=me=>!hadTutorial&&!me.tutored
-// Someone without an account keeps the flag in this browser, and the first steps look for it on the player.
+// Someone without an account keeps the flag in this browser, and the Arena looks for it on the player.
 const marked=v=>inPage&&hadTutorial?{...v,me:{...v.me,tutored:true}}:v
 async function ask(body){
  const {act}=body
@@ -164,6 +170,7 @@ const live=createLive({ask,show,failed,free,stream}),{call}=live
 const REFUSED={failed:loginFailedDialog,closed:loginClosedDialog}
 function enter(v,act){
  say=WORDS[v.mode]
+ store.set('mode',v.mode)
  for(const el of document.querySelectorAll('[data-say]'))el.textContent=say[el.dataset.say]
  lobby.enter(v.me,v.mode)
  if(state){
@@ -219,14 +226,33 @@ async function show(v,act){
 function failed(e,act){
  if(!lost)play('error')
  if(act==='join'&&e.refused&&lobby.room){lobby.room=null;render()}
- if(act==='state'){lost=true;toast(say?.lost?.(state)??'Reconnecting…',{stay:true})}
- else if(dialog.open&&$('#content p.error'))$('#content p.error').textContent=e.message
- else toast(e.message)
+ if(act==='state'){
+  if(lost&&!state)dispatchEvent(new Event('stuck'))
+  lost=true
+  toast(say?.lost?.(state)??'Connecting…',{stay:true})
+ }
+ else complain(e.message)
 }
+function complain(text){
+ const line=dialog.open&&$('#content p.error')
+ if(line)line.textContent=text
+ else toast(text)
+}
+// Something in the dialog that the game would refuse, so it isn't asked.
+function refuse(input,text){play('error');complain(text);input.focus()}
 function free(){
- if(!shown)route()
+ if(!live.sending)pressed?.removeAttribute('aria-busy')
+ if(!state)return
+ if(!shown){
+  const {early}=$('#loading').dataset
+  for(const el of document.querySelectorAll('[aria-busy]'))el.removeAttribute('aria-busy')
+  route()
+  if(early)$('[data-do="'+early+'"]')?.click()
+ }
  showNext()
 }
+// The button whose answer is on its way.
+let pressed=null
 // Looking for news doesn't keep the player from choosing. What they choose is sent right after it.
 const occupied=()=>live.busy&&live.busy!=='state'
 function send(move){
@@ -248,12 +274,19 @@ const actions={
  sound(){sound=!sound;store.set('mute',sound?'0':'1');quiet();render()},
  view:(...at)=>go(at.join('/')),
  ok(){dialog.close()},
+ // Past the header. The place is only there while the keyboard is on it, so a click elsewhere behaves as before.
+ skip(){
+  const to=$(shown==='home'?'#home':'main')
+  to.tabIndex=-1;to.focus()
+  to.addEventListener('blur',()=>to.removeAttribute('tabindex'),{once:true})
+ },
  agent(id){dialog.close();go('agents/'+id)},
  profile(){modal(...accountDialog(state.me,{online:state.mode==='online'}))},
  logout(){call('logout')},
  save(){
-  const country=$('#country')
-  call('name',{name:$('#name').value.trim(),title:$('#title-sel')?.value??'',...(!country.disabled&&{country:country.value})})
+  const country=$('#country'),input=$('#name'),name=input.value.trim()
+  if(!validName(name))return refuse(input,NAME_RULE)
+  call('name',{name,title:$('#title-sel')?.value??'',...(!country.disabled&&{country:country.value})})
  },
  hidesteps(){lobby.hideSteps();render()},
  rules(){modal(...rulesDialog(!state.game))},
@@ -265,7 +298,11 @@ const actions={
  ranked(){call('ranked',{team:lobby.team})},
  friend(){modal(...friendDialog(lobby.team,state.openRooms??[]))},
  create(){call('create',{team:lobby.team})},
- connect(){call('join',{code:$('#code').value.trim().toUpperCase(),team:lobby.team})},
+ connect(){
+  const input=$('#code'),code=input.value.trim().toUpperCase()
+  if(code.length!==6)return refuse(input,'A code has 6 characters.')
+  call('join',{code,typed:true,team:lobby.team})
+ },
  quickjoin(code){call('join',{code,team:lobby.team})},
  joinroom(){
   if(state.mode==='visitor')return actions.login()
@@ -297,7 +334,8 @@ const actions={
  board(code=''){leaderboard.show(code)},
  retry(){leaderboard.retry()},
  refights(){leagues.retry()},
- allranks(){leaderboard.showAll()},
+ allranks(){leaderboard.toggleAll()},
+ allbadges(){progress.toggleAll()},
  showkey(){connect.toggleKey()},
  copycommand(which){connect.copyCommand(which)},
  disconnect(){modal(...disconnectDialog(Object.keys(state.me.computers).length,state.online))},
@@ -305,14 +343,19 @@ const actions={
 }
 const CONFIRMS=/^(solo|giveup|try|tutorial|rematch|ranked|create|connect|save|joinroom|login|quickjoin|move|agentin|upgrade)$/
 document.addEventListener('click',e=>{
- const el=e.target.closest('button,a[href^="#"]'),[act,...rest]=(el?.dataset.do??'').split(':')
+ const el=e.target.closest('button,a[href^="#"]'),[act,...rest]=(el?.dataset.do??'').split(':'),place=placeOf(el),idle=!live.sending&&!fighting(state?.game)
  if(!state||!el||occupied()&&/^(move|agentin|change|keep)$/.test(act))return
  if(music.on&&!musicStarted&&act!=='music')music.start()
  musicStarted=true
  play(act==='leave'?'back':CONFIRMS.test(act)?'confirm':'tap')
  if(Object.hasOwn(actions,act))actions[act](...rest)
- refocus(placeOf(el))
+ if(idle&&live.sending){
+  pressed=el;el.setAttribute('aria-busy','true')
+  $('#content p.error')?.replaceChildren()
+ }
+ refocus(place)
 })
+document.addEventListener('change',e=>refocus(placeOf(e.target)))
 dialog.addEventListener('change',e=>{
  const place=e.target.dataset.rival
  if(place==null)return
@@ -353,7 +396,7 @@ dialog.addEventListener('keydown',e=>{
  if(!e.repeat)$('#content [data-do=save],#content [data-do=connect]')?.click()
 })
 onClose(showNext)
-addEventListener('hashchange',route)
+addEventListener('hashchange',()=>{if(state)route()})
 call()
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)live.wake()})
 addEventListener('online',live.wake)
@@ -365,5 +408,6 @@ setInterval(()=>{
  el.hidden=live.busy&&!el.textContent||left==null||left>20||!fighting(g)||!!g.mine
  if(!el.hidden){el.textContent=Math.max(0,left)+' seconds to pick';el.className=left<=5?'short':''}
 },200)
-// "Last seen 2 minutes ago" goes out of date while the page is open.
-setInterval(()=>{if(state&&(shown==='connect'||shown==='progress')&&!document.hidden){const place=placeOf(document.activeElement);pages[shown].render(state);refocus(place)}},30000)
+// "Last seen 2 minutes ago" and "again in 5 hours" go out of date while the page is open.
+const dated={arena:lobby.redate,progress:progress.render,connect:connect.render}
+setInterval(()=>{if(state&&dated[shown]&&!document.hidden){const place=placeOf(document.activeElement);dated[shown](state);refocus(place)}},30000)

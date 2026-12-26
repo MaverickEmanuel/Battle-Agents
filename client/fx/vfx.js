@@ -612,7 +612,7 @@ export function createVfx(sceneEl) {
     for (const m of ambientMotes) {
       const glow = reducedMotion ? 0.55 : 0.45 + 0.45 * Math.sin(time * 2.6 + m.phase)
       if (m.kind === 1) {
-        const flip = Math.floor(time * 3 + m.phase) % 2
+        const flip = reducedMotion ? 0 : Math.floor(time * 3 + m.phase) % 2
         rect(m.x, m.y, flip ? 2 : 1, flip ? 1 : 2, m.color, 0.78)
       } else if (m.kind === 2) {
         px(m.x, m.y, m.color, glow)

@@ -7,8 +7,8 @@ import {codeCoins} from '../shared/rewards.js'
 import {BADGES,COINS,KEEP,LEAGUES,USAGE} from '../shared/settings.js'
 import {hasAgent} from '../shared/unlocks.js'
 import {closeness,connected,goalRows,seen,sorted} from './goals.js'
-import {coin,icon,medal} from './icons.js'
-import {ago,amount,bar,btn,count,localDay,mini,write} from './ui.js'
+import {coin,crown,icon,medal} from './icons.js'
+import {ago,amount,bar,btn,count,localDay,mini,nextLocalDay,timeTo,write} from './ui.js'
 import {isPlayer,WORDS} from './words.js'
 
 const SYSTEMS={darwin:'Mac',linux:'Linux',win32:'Windows'}
@@ -28,7 +28,7 @@ function toolCard(state,t,now){
 }
 const whatCounts=(me,now)=>'<div class="note"><h3>What counts</h3><ul><li><b>New tokens only:</b> what you send and what the agent writes. When it reads the same conversation again, that is not new work, so it doesn’t count.</li>'
  +'<li><b>At most '+amount(USAGE.tokensADay)+' a day for each tool.</b> More than that is fine, it just doesn’t count.</li>'
- +'<li><b>Coding pays coins:</b> 1 for every '+amount(COINS.tokensPerCoin)+' new tokens, up to '+COINS.codeADay+' a day. Today: '+codeCoins(me,localDay(now))+' of '+COINS.codeADay+'.</li>'
+ +'<li><b>Coding pays coins:</b> 1 for every '+amount(COINS.tokensPerCoin)+' new tokens, up to '+COINS.codeADay+' a day. Today: '+codeCoins(me,localDay(now))+' of '+COINS.codeADay+'. It starts again in '+timeTo(nextLocalDay(now),now)+'.</li>'
  +'<li><b>Your prompts stay private.</b> Only counts leave your computer.</li></ul></div>'
 function computers({me,local},now){
  const list=Object.values(me.computers).sort((a,b)=>b.at-a.at)
@@ -49,9 +49,9 @@ function signOf({id,family}){
  return SIGNS.find(([k])=>k===key)?.[1]??SIGNS.find(([k])=>key.startsWith(k+'-'))?.[1]
 }
 const metalOf=a=>METALS.find(([coins])=>coins===a.coins)[1]
-function badge(me,a){
+function badge(me,a,cls=''){
  const {done,part,text}=progressOf(me,a)
- return '<div class="tile badge'+(done?' done':'')+'">'+medal(signOf(a),done?metalOf(a):null)+'<div><b>'+a.name+'</b><p>'+a.rule+'</p>'
+ return '<div class="tile badge'+(done?' done':'')+cls+'">'+medal(signOf(a),done?metalOf(a):null)+'<div><b>'+a.name+'</b><p>'+a.rule+'</p>'
   +(part>0&&!done&&a.id.endsWith('gauntlet')?'<p class="left">Still to beat: '+elementsLeft(me.progress.gauntlet[a.family]).join(', ')+'</p>':'')+bar(part,text)+'<small><span>'+(done?icon('tick')+'Earned':text)+'</span><span class="pay">'+coin()+a.coins+'</span></small></div></div>'
 }
 const unlockTile=(me,id)=>'<a class="tile" href="#agents/'+id+'">'+mini(id,{asleep:true})+'<div><b>'+agent(id).name+'</b>'+goalRows(me,id).map(r=>'<p>'+r.label+'</p>'+bar(r.part,r.label+': '+r.text)+'<small><span>'+(r.done?icon('tick'):'')+r.text+'</span></small>').join('')+'</div></a>'
@@ -62,21 +62,30 @@ export function nextUp(me){
  const open=achievements.filter(a=>!me.earned[a.id]).map(a=>({a,part:progressOf(me,a).part})).map(x=>x.part>BEGUN?x:{...x,part:0}).sort((x,y)=>y.part-x.part||x.a.coins-y.a.coins)
  return {agents:locked.map(x=>x.id),badges:open.slice(0,3-locked.length).map(x=>x.a)}
 }
+// What a phone shows of a group before "Show all": the badges the player has, and the next ones, in full rows of two.
+export function firstBadges(list,earned){
+ const have=list.filter(a=>earned[a.id]).length,room=Math.max(2,have+have%2)-have
+ return new Set([...list.filter(a=>earned[a.id]),...list.filter(a=>!earned[a.id]).slice(0,room)])
+}
 export function createProgressPage(root){
- let state=null
+ let state=null,all=false
  function render(next){
   state=next
   if(root.hidden)return
   const {me,mode}=state,now=Date.now()
-  const group=(name,list)=>list.length?'<h3 class="group">'+name+' <span class="pill">'+list.filter(a=>me.earned[a.id]).length+' of '+list.length+'</span></h3><div class="tiles">'+list.map(a=>badge(me,a)).join('')+'</div>':''
-  const badges='<h2>Badges <span class="pill">'+Object.keys(me.earned).length+' of '+achievements.length+'</span></h2><p class="lead">Each one pays coins once, and gives you a title to wear. Press your name at the top to choose one.</p>'
+  function group(name,list){
+   const first=firstBadges(list,me.earned)
+   return '<h3 class="group">'+name+' <span class="pill">'+list.filter(a=>me.earned[a.id]).length+' of '+list.length+'</span></h3><div class="tiles">'+list.map(a=>badge(me,a,first.has(a)?'':' later')).join('')+'</div>'
+  }
+  const badges='<section class="badges'+(all?' all':'')+'"><h2>Badges <span class="pill">'+Object.keys(me.earned).length+' of '+achievements.length+'</span></h2><p class="lead">Each one pays coins once, and gives you a title to wear. Press your name at the top to choose one.</p>'
    +Object.entries(FAMILIES).map(([f,{name}])=>group(name,achievements.filter(a=>a.family===f))).join('')+[['tokens','All tools'],['habits','Habits'],['battles','Fights']].map(([k,n])=>group(n,achievements.filter(a=>a.track===k))).join('')
+   +(Object.keys(me.earned).length<achievements.length?'<button class="more" data-do="allbadges">'+(all?'Show fewer':'Show all '+achievements.length+' badges')+'</button>':'')+'</section>'
   if(!isPlayer(mode))return write(root,'<h1 class="title">Progress</h1><div class="note">'+WORDS[mode].progress+(mode==='visitor'?btn('login','Log in with GitHub','gold'):'')+'</div>'+badges)
-  const next3=nextUp(me)
+  const next3=nextUp(me),left=[...next3.agents.map(id=>unlockTile(me,id)),...next3.badges.map(a=>badge(me,a))]
   write(root,'<div class="row title"><h1>Progress</h1><span class="pill">'+agents.filter(a=>hasAgent(me,a.id)).length+' of '+agents.length+' agents</span></div>'
+   +'<h2>Next up</h2>'+(left.length?'<div class="tiles">'+left.join('')+'</div>':'<div class="tile done finished">'+crown()+'<b>You have everything.</b></div>')
    +'<h2>New tokens</h2><div class="tools">'+TOOLS.map(t=>toolCard(state,t,now)).join('')+'</div>'
-   +'<div class="halves">'+whatCounts(me,now)+'<div class="box">'+computers(state,now)+'</div></div>'
-   +'<h2>Next up</h2><div class="tiles">'+next3.agents.map(id=>unlockTile(me,id)).join('')+next3.badges.map(a=>badge(me,a)).join('')+'</div>'+badges)
+   +'<div class="halves">'+whatCounts(me,now)+'<div class="box">'+computers(state,now)+'</div></div>'+badges)
  }
- return {render,start(){render(state)}}
+ return {render,start(){render(state)},stop(){all=false},toggleAll(){all=!all;render(state)}}
 }

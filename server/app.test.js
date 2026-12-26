@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { hostname } from 'node:os'
+import { gunzipSync } from 'node:zlib'
 import { pick, report, sent, start, TEAM } from './testkit.js'
 
 test('solo: the CPU commits first and in secret, and a win counts once', async t => {
@@ -154,6 +155,21 @@ test('sends a file again only when it has changed',async t=>{
  assert.equal((await get('/style.css',{'if-none-match':tag})).status,200)
 })
 
+test('packs text for a browser that can unpack it, and nothing else',async t=>{
+ const {get}=start(t),ask=(path,accept)=>get(path,{'accept-encoding':accept}),plain=await get('/style.css')
+ assert.deepEqual([plain.headers['content-encoding'],plain.headers.vary],[undefined,'Accept-Encoding'])
+ for(const path of ['/','/style.css','/app.js','/sprites/codex/moves.json']){
+  const whole=await get(path),packed=await ask(path,'gzip, deflate, br, zstd')
+  assert.deepEqual([packed.headers['content-encoding'],packed.headers.vary,packed.type,packed.tag],['gzip','Accept-Encoding',whole.type,'W/'+whole.tag])
+  assert(packed.size<whole.size/2,path)
+  assert.equal(String(gunzipSync(packed.body)),whole.text)
+  for(const name of ['cache-control','content-security-policy','x-content-type-options','referrer-policy'])assert.equal(packed.headers[name],whole.headers[name])
+  assert.deepEqual([(await get(path,{'accept-encoding':'gzip','if-none-match':packed.tag})).status,(await get(path,{'if-none-match':packed.tag})).status],[304,304])
+ }
+ for(const accept of ['br','gzip;q=0','gzip;q=0.0, br',''])assert.equal((await ask('/style.css',accept)).headers['content-encoding'],undefined,accept)
+ for(const accept of ['gzip;q=0.5','br, gzip','GZIP'])assert.equal((await ask('/style.css',accept)).headers['content-encoding'],'gzip',accept)
+ for(const path of ['/bits.ttf','/sprites/clawd/barista.1x.png','/health'])assert.deepEqual([(await ask(path,'gzip')).headers['content-encoding'],(await ask(path,'gzip')).headers.vary],[undefined,undefined],path)
+})
 test('another website that leads its name to this computer is not the host', async t => {
   const game = start(t), {tracker} = (await game.host('state')).me
   for (const host of ['127.0.0.1:4321','localhost:4321','localhost','0.0.0.0:4321',hostname() + ':4321',hostname().split('.')[0] + '.local:4321']) assert.equal((await game.client('127.0.0.1', {host})('state')).me.tracker, tracker)

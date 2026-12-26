@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {accountDialog,badgeNews,disconnectDialog,friendDialog,inviteDialog,joinDialog,loginClosedDialog,practiceDialog} from './dialogs.js'
-import {WORDS} from './words.js'
+import {accountDialog,badgeNews,disconnectDialog,friendDialog,giveUpDialog,inviteDialog,joinDialog,loginClosedDialog,practiceDialog} from './dialogs.js'
+import {tabTitle,WORDS} from './words.js'
 import {achievements} from '../shared/achievements.js'
 import {newPlayer} from '../shared/player.js'
 
@@ -60,6 +60,13 @@ test('disconnecting says what stops and what stays',()=>{
  assert.match(text(disconnectDialog(1,true)[1]),/The old key stops working at once\. You are also logged out everywhere but here\./)
  assert.doesNotMatch(text(disconnectDialog(1)[1]),/logged out/)
  assert.match(text(disconnectDialog(3)[1]),/^Your 3 computers stop counting until you paste the new line on each of them\..*You keep everything that has counted\./)
+})
+test('where something would be lost, the gold button keeps it',()=>{
+ const gold=html=>html.match(/class="gold" data-do="([^"]+)"/)[1]
+ assert.deepEqual([gold(disconnectDialog(2)[1]),gold(giveUpDialog({p:[{},{name:'Bo'}]})[1])],['ok','ok'])
+})
+test('the browser tab says whose turn it is, then the page',()=>{
+ assert.deepEqual([tabTitle('leagues'),tabTitle('guide'),tabTitle('home'),tabTitle('arena',true)],['Leagues · SwarmBrawl','How to play · SwarmBrawl','SwarmBrawl','Your turn · Arena · SwarmBrawl'])
 })
 test('new badges in one line',()=>{
  const some=achievements.filter(a=>['warm-up','week-one'].includes(a.id))

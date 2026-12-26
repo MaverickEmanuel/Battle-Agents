@@ -3,17 +3,18 @@ import {createHash} from 'node:crypto'
 import fs from 'node:fs'
 import {hostname} from 'node:os'
 import {extname,join,resolve} from 'node:path'
+import {gzipSync} from 'node:zlib'
 import {COUNTRIES} from '../shared/countries.js'
 import {dayOf} from '../shared/days.js'
 import {validReport} from '../shared/harnesses.js'
-import {countryOpens,setCountry} from '../shared/player.js'
+import {countryOpens,NAME_RULE,setCountry,validName} from '../shared/player.js'
 import {isOpen,recordReport,upgrade,upgradeProblem} from '../shared/rewards.js'
 import {KEEP} from '../shared/settings.js'
 import {createAccounts} from './accounts.js'
 import {check,createFights} from './fights.js'
 import {createLimiter,largerBlock,networkOf} from './limits.js'
 import {createLive} from './live.js'
-import {id,isId,validName} from './save.js'
+import {id,isId} from './save.js'
 import {openStore} from './store.js'
 const SYSTEMS=['darwin','linux','win32']
 const OUTDATED='Update SwarmBrawl on this computer. The Connect page of the game shows how.'
@@ -40,7 +41,10 @@ function load(file){
  if(files.get(file)?.tag!==tag)files.set(file,{tag,body:fs.readFileSync(file)})
  return files.get(file)
 }
+const TEXT=/javascript|css|html|json/ // what gets much smaller when it is packed
+const takesGzip=req=>/(?:^|,)\s*gzip\s*(?:;\s*q=(?!0(?:\.0*)?\s*(?:,|$))|,|$)/i.test(req.headers['accept-encoding']??'')
 // The page has one script of its own. Every other one has to be a file of the game, so text that slips into a page can't run.
+// Restart the game after changing it.
 const boot=createHash('sha256').update(fs.readFileSync(join(root,'client/index.html'),'utf8').replaceAll('\r\n','\n').match(/<script id="boot">([^]*?)<\/script>/)[1]).digest('base64')
 // The names of this computer itself.
 const own=hostname().toLowerCase(),ownNames=['localhost','127.0.0.1','0.0.0.0',own,own.split('.')[0]+'.local']
@@ -112,7 +116,7 @@ export function createApp({save,url,github,allows,ipHeader,log=console}){
  }
  function rename(key,b,by){
   limit(renaming,key)
-  check(validName(b.name),'Use 2–16 letters, numbers, _ or -')
+  check(validName(b.name),NAME_RULE)
   check(!b.title||typeof b.title==='string'&&Object.hasOwn(store.player(key).earned,b.title),'Title not earned yet')
   check(!online||!store.nameTaken(b.name,key),'That name is taken')
   if(b.country!==undefined)checkCountry(b.country)
@@ -230,13 +234,17 @@ export function createApp({save,url,github,allows,ipHeader,log=console}){
    }
    const hit=get?asset(path):null
    if(hit){
-    const {tag,body}=load(hit.file),same=req.headers['if-none-match']?.replace(/^W\//,'')===tag
+    const file=load(hit.file),{tag}=file,text=TEXT.test(hit.type),packed=text&&takesGzip(req),same=req.headers['if-none-match']?.replace(/^W\//,'')===tag
+    const body=same?'':packed?file.packed??=gzipSync(file.body):file.body
     if(!same)limit(loading,addressOf(req),body.length)
     res.setHeader('Content-Type',hit.type)
-    // The browser asks each time, but only gets a file again when it has changed. A proxy that packs files marks tags with W/.
+    // The browser asks each time, but only gets a file again when it has changed. W/ marks the tag of a packed file,
+    // whether the game packed it or a proxy did.
     res.setHeader('Cache-Control',hit.cache??'no-cache')
-    res.setHeader('ETag',tag)
+    res.setHeader('ETag',packed?'W/'+tag:tag)
+    if(text)res.setHeader('Vary','Accept-Encoding')
     if(same){res.statusCode=304;return res.end()}
+    if(packed)res.setHeader('Content-Encoding','gzip')
     return res.end(body)
    }
    if(get&&path==='/events')return events(req,res)

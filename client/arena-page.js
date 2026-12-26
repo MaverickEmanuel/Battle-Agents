@@ -2,6 +2,7 @@
 // fight brought. fight.js draws the fight itself.
 import {agent,STARTERS} from '../shared/agents.js'
 import {cpuTeam,isLevel} from '../shared/cpu.js'
+import {nextDay} from '../shared/days.js'
 import {isTeam,TEAM} from '../shared/fight.js'
 import {leagueOf} from '../shared/league.js'
 import {levelOf} from '../shared/player.js'
@@ -18,10 +19,12 @@ import {again,endOf,resultLines,worthText} from './result.js'
 import {whereIs} from './road.js'
 import {nextStep,steps} from './steps.js'
 import {keyFor,store} from './store.js'
-import {bar,btn,count,esc,mini,names,write} from './ui.js'
+import {bar,btn,esc,mini,names,plural,timeTo,write} from './ui.js'
 import {isPlayer,WORDS} from './words.js'
 
 const HIDDEN='stepsHidden'
+// The steps and the fight buttons share one gold button: the next step, or this fight.
+const MAIN='ranked'
 export function createArenaPage(root,{arena,vfx,fight,goTo}){
  const $=s=>root.querySelector(s)
  // rivals: the computer's team in practice, or null for the next one in line. ends: when the search ends.
@@ -31,39 +34,37 @@ export function createArenaPage(root,{arena,vfx,fight,goTo}){
  function strip(){
   const {me,mode}=state
   if(!isPlayer(mode))return '<p>'+WORDS[mode].strip+'</p>'
-  const {league,part,text}=whereIs(me.trophies),day=today(me,Date.now())
-  return '<a class="place" href="#leagues">'+shield(league.id)+'<span><b>'+league.name+'</b><small>'+count(me.trophies)+' trophies</small></span></a>'
+  const {league,part,text}=whereIs(me.trophies),now=Date.now(),day=today(me,now)
+  return '<a class="place" href="#leagues">'+shield(league.id)+'<span><b>'+league.name+'</b><small>'+plural(me.trophies,'trophy','trophies')+'</small></span></a>'
    +'<div class="to-next">'+bar(part,text)+'<small>'+text+'</small></div>'
-   +'<div class="day-coins">'+coin()+'<span><b>'+day.coins+' of '+COINS.fightsADay+' coins today</b><small>'+(day.won?'From fights. It starts again at midnight UTC.':'+'+COINS.firstWin+' more for your first ranked win today')+'</small></span></div>'
+   +'<div class="day-coins">'+coin()+'<span><b>'+day.coins+' of '+COINS.fightsADay+' coins today</b><small>'+(day.won?'From fights. It starts again in '+timeTo(nextDay(now),now)+'.':'+'+COINS.firstWin+' more for your first ranked win today')+'</small></span></div>'
    +(me.streak>1?'<div class="on-a-run"><b>'+me.streak+'</b><small>wins in a row</small></div>':'')
  }
- // The steps and the fight buttons share one gold button: the next step, or the main fight.
- const mainAct=()=>state.mode==='visitor'?'login':state.mode==='practice'?'practice':'ranked'
  function openSteps(){
   const list=steps(state)
-  if(!list.length||isPlayer(state.mode)&&store.get(keyFor(HIDDEN,state.me))==='1')return []
+  if(!list.length||store.get(keyFor(HIDDEN,state.me))==='1')return []
   if(nextStep(list))return list
   store.set(keyFor(HIDDEN,state.me),'1')
   return []
  }
  function stepsCard(list){
   const next=nextStep(list),done=list.filter(s=>s.done).length
-  return '<div class="row"><h2>Getting started</h2><span class="pill">'+done+' of '+list.length+' done</span>'+(isPlayer(state.mode)?'<button class="plain" data-do="hidesteps">Hide</button>':'')+'</div><ol>'
-   +list.map((s,i)=>'<li class="'+(s.done?'done':s===next?'next':'')+'"'+(s===next?' aria-current="step"':'')+'><span class="n">'+(s.done?icon('tick')+'<span class="sr">Done</span>':i+1)+'</span><div><b>'+s.title+'</b><small>'+(s===next&&s.act===mainAct()?s.text+' The button is below.':s.text)+'</small></div>'
-    +(s===next&&s.act!==mainAct()?'<button class="gold" data-do="'+s.act+'">'+s.label+'</button>':'')+'</li>').join('')+'</ol>'
+  return '<div class="row"><h2>Getting started</h2><span class="pill">'+done+' of '+list.length+' done</span><button class="plain" data-do="hidesteps">Hide</button></div><ol>'
+   +list.map((s,i)=>'<li class="'+(s.done?'done':s===next?'next':'')+'"'+(s===next?' aria-current="step"':'')+'><span class="n">'+(s.done?icon('tick')+'<span class="sr">Done</span>':i+1)+'</span><div><b>'+s.title+'</b><small>'+(s===next&&s.act===MAIN?s.text+' The button is below.':s.text)+'</small></div>'
+    +(s===next&&s.act!==MAIN?'<button class="gold" data-do="'+s.act+'">'+s.label+'</button>':'')+'</li>').join('')+'</ol>'
  }
  const big=(act,label,lines,{gold=false,off=''}={})=>'<button class="fight-button'+(gold?' gold':'')+'" data-do="'+act+'"'+(off?' disabled':'')+'><span class="line">'+icon(act)+(off||label)+'</span>'+lines.map(l=>'<small>'+l+'</small>').join('')+'</button>'
  function lobbyButtons(gold){
   const {me,mode,computerLeft}=state,off=team.length===TEAM?'':'Pick '+(TEAM-team.length)+' more'
   const invited=room?btn('joinroom',(mode==='visitor'?'Log in to join room ':'Join room ')+room,'gold wide'):''
-  const practice=(gold=false)=>big('practice','Practice',['Against the computer.',isPlayer(mode)?'No trophies, a few coins.':mode==='visitor'?'No account needed.':'Pick how hard it plays.'],{gold,off})
-  if(mode==='practice')return practice(true)
-  if(mode==='visitor')return invited+big('login','Log in with GitHub',['To fight other players for trophies.'],{gold:gold&&!room})+practice()
+  const practice=(lines,gold=false)=>big('practice','Practice',lines,{gold,off})
+  if(mode==='practice')return practice(['Against the computer.','Pick how hard it plays.'],true)
+  if(mode==='visitor')return invited+practice([me.tutored?'Against the computer.':'A first fight that shows you the rules.','No account needed.'],!room)+big('login','Log in with GitHub',['Fight other players for trophies.','Your coding unlocks more agents.'])
   return invited+big('ranked','Ranked fight',worthText(me.trophies,computerLeft??0),{gold:gold&&!room,off})
-   +big('friend','Play a friend',['Everyone fights at level 1.','No trophies.'],{off})+practice()
+   +big('friend','Play a friend',['Everyone fights at level 1.','No trophies.'],{off})+practice(['Against the computer.','No trophies, a few coins.'])
  }
  const waiting=g=>g.kind==='ranked'
-  ?'<span class="invite"><b>Looking for someone near '+count(state.me.trophies)+' trophies…</b><br><small id="looking"></small></span>'+btn('leave','Cancel','exit')
+  ?'<span class="invite"><b>Looking for someone near '+plural(state.me.trophies,'trophy','trophies')+'…</b><br><small id="looking"></small></span>'+btn('leave','Cancel','exit')
   :'<span class="invite">'+WORDS[state.mode].room+' <b>'+g.code+'</b><br><code>'+esc(link(g))+'</code></span>'+btn('copy','Copy invite','gold')+btn('leave','Cancel','exit')
  function doneButtons(g){
   const {act,label}=again(g,{mode:state.mode,rivals})
@@ -128,7 +129,7 @@ export function createArenaPage(root,{arena,vfx,fight,goTo}){
   $('#stage').innerHTML=done?'<div class="result">'+endOf(g)+'</div>':two?'':'<div class="vs">'+(!g?'VS':g.kind==='ranked'?'Looking…':'Waiting…')+'</div><div class="unknown" aria-hidden="true">?</div>'
   const panel=done?resultPanel(g):''
   show('#result',!!panel,panel)
-  $('#controls').innerHTML=controls(!list.length||nextStep(list)?.act===mainAct())
+  $('#controls').innerHTML=controls(!list.length||nextStep(list)?.act===MAIN)
   $('#kind').textContent=kindOf(g)
   show('#lobby',!g)
   if(!g){
@@ -146,6 +147,7 @@ export function createArenaPage(root,{arena,vfx,fight,goTo}){
  const foes=()=>cpuTeam(rivals,state.me.progress.cpuWins,team)
  return {
   render,link,foes,toggle,
+  redate(){if(!state.game)write($('#strip'),strip())},
   get team(){return team},
   get room(){return room},
   set room(code){room=code},

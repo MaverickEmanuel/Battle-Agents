@@ -2,6 +2,8 @@
 // An event stream says when to ask for the state. While there is none, the page asks every few seconds.
 // No DOM and no network in here, so tests can run it in Node.
 const NEAR=2000,FAR=10000,LATE=2000,RETRY=2000,LONGEST=30000
+// After a lost answer the page asks this often every NEAR ms, so it is back soon after the game is.
+const HASTY=15
 // The game says something on every stream each 10 seconds. After this long without a word, the connection is dead,
 // although the browser may still call it open.
 const SILENCE=25000
@@ -12,7 +14,7 @@ const roundOf=g=>g?.p.length===2&&g.winner==null&&!g.solo?g.code+':'+g.round:und
 // when a round is played. failed(error,act): there was no answer, or a refusal. free(): nothing is going on any more.
 // stream(): opens an EventSource. Only states with `streamed` set get one.
 export function createLive({ask,show,failed,free,stream}){
- let state=null,busy=null,again=false,ok=true,heard=0,deadline=null,next
+ let state=null,busy=null,again=false,misses=0,heard=0,deadline=null,next
  let source=null,reopen,tries=0,silent,spoke=0
  const queue=[]
  async function call(act='state',data={}){
@@ -31,7 +33,7 @@ export function createLive({ask,show,failed,free,stream}){
    await show(answer,act)
    state=answer
   }catch(e){error=e}
-  busy=null;ok=!error;heard=Date.now()
+  busy=null;misses=error?misses+1:0;heard=Date.now()
   // The answer may have been lost, this page may be behind, or its login may be over. The state tells.
   if(error&&act!=='state')again=true
   follow()
@@ -39,7 +41,7 @@ export function createLive({ask,show,failed,free,stream}){
   free()
   const round=roundOf(state?.game)
   if(queue.length)call(...queue.shift())
-  else if(again||ok&&round&&round!==seen)call()
+  else if(again||!misses&&round&&round!==seen)call()
  }
  function follow(){
   if(state?.streamed&&!source)connect()
@@ -75,15 +77,15 @@ export function createLive({ask,show,failed,free,stream}){
  }
  function plan(){
   clearTimeout(next)
-  const g=state?.game,quiet=ok&&(!state?.streamed||source.readyState===OPEN),now=Date.now()
+  const g=state?.game,quiet=!misses&&(!state?.streamed||source.readyState===OPEN),now=Date.now()
   // Counted from the last answer, because a stream that keeps failing comes by here every time.
-  const at=!quiet?heard+(!state||g&&g.winner==null?NEAR:FAR):deadline==null?null:Math.max(deadline,now)+LATE
+  const at=!quiet?heard+((misses?misses<=HASTY:g&&g.winner==null)?NEAR:FAR):deadline==null?null:Math.max(deadline,now)+LATE
   if(at!=null)next=setTimeout(call,Math.max(0,at-now))
  }
  return {
   call,
   wake(){
-   if(ok&&!state?.streamed)return
+   if(!misses&&!state?.streamed)return
    if(source&&(source.readyState===CLOSED||Date.now()-spoke>SILENCE))connect()
    call()
   },
@@ -91,6 +93,8 @@ export function createLive({ask,show,failed,free,stream}){
   // player is still here.
   rest,
   get busy(){return busy},
+  // Something the player did is on its way, or waits for its turn.
+  get sending(){return queue.length>0||!!busy&&busy!=='state'},
   get left(){return deadline==null?null:deadline-Date.now()}
  }
 }

@@ -4,24 +4,30 @@ let timer,opener=null
 // A popover, so it also shows on top of an open dialog.
 export function toast(msg,{stay=false,ms=3200}={}){
  const el=$('output'),hide=()=>{if(el.matches(':popover-open'))el.hidePopover()}
- clearTimeout(timer);hide()
+ clearTimeout(timer)
+ if(stay&&el.matches(':popover-open')&&el.textContent===msg)return
+ hide()
  el.textContent=msg;el.showPopover()
  if(!stay)timer=setTimeout(hide,ms)
 }
 export function modal(title,html){
  if(!dialog.open)opener=placeOf(document.activeElement)
- $('#content').innerHTML='<h3>'+title+'</h3>'+html
+ $('#content').innerHTML='<h3 id="dialog-title">'+title+'</h3>'+html
  if(!dialog.open)dialog.showModal()
  dialog.scrollTop=0
  $('#content input:not([readonly]),#content .gold')?.focus({preventScroll:true})
 }
 // Redrawing replaces buttons, and takes the keyboard's place with them. This gives it back, or moves it to the agents if
 // one has to be chosen.
-export const placeOf=el=>el?.id?'#'+el.id:el?.dataset?.do?'[data-do="'+el.dataset.do+'"]':el?.matches?.('a[href]')?'a[href="'+el.getAttribute('href')+'"]':el?.matches?.('summary')?'summary':null
+// after: how many buttons like it come later on the page, as an agent can be in its family's row and in the list.
+export function placeOf(el){
+ const find=el?.id?'#'+el.id:el?.dataset?.do?'[data-do="'+el.dataset.do+'"]':el?.matches?.('a[href]')?'a[href="'+el.getAttribute('href')+'"]':el?.matches?.('summary')?'summary':null
+ return find&&{find,after:[...document.querySelectorAll(find)].reverse().indexOf(el)}
+}
 export function refocus(place){
  const at=document.activeElement
  if(!place||dialog.open||at!==document.body&&!at.disabled&&at.offsetParent)return
- const same=[...document.querySelectorAll(place)].findLast(el=>!el.disabled&&el.offsetParent)
+ const all=[...document.querySelectorAll(place.find)].reverse(),same=[all[place.after],...all].find(el=>el&&!el.disabled&&el.offsetParent)
  ;(same||$('#picker button:not(:disabled)')||$('.suggested'))?.focus({preventScroll:true})
 }
 // Pages opened over plain http, as on a home network, have no navigator.clipboard.

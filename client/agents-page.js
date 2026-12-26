@@ -1,6 +1,6 @@
 // The Agents page: every fighter, owned or not, what it can do, what it needs, and a stage that plays its real attacks.
 import {agents,agent,FAMILIES,isAgent,STARTERS,TYPES} from '../shared/agents.js'
-import {damageOf,QUICK,SHIELD} from '../shared/fight.js'
+import {damageOf,QUICK,RULES,SHIELD} from '../shared/fight.js'
 import {HARNESSES} from '../shared/harnesses.js'
 import {leagueOf} from '../shared/league.js'
 import {levelOf} from '../shared/player.js'
@@ -13,7 +13,7 @@ import {drawArena} from './art/arenas.js'
 import {moveOf,ready} from './art/sheets.js'
 import {agentCard,movesLine,priceLine} from './cards.js'
 import {agentAction,estimate,goalRows,sorted,SORTS,winsLeft} from './goals.js'
-import {coin,icon,shield} from './icons.js'
+import {coin,crown,icon,shield} from './icons.js'
 import {statsOf} from './stats.js'
 import {amount,bar,count,localDay,mini,tag,write} from './ui.js'
 import {isPlayer} from './words.js'
@@ -87,16 +87,17 @@ export function createAgentsPage(root,{team,sounds}){
  const pips=n=>'<span class="pips" aria-hidden="true">'+Array.from({length:LEVELS.max},(_,i)=>'<i'+(i<n?' class="on"':'')+'></i>').join('')+'</span>'
  function goals(){
   const {me,mode}=state,x=agent(current),rows=goalRows(me,current),after=!rows[0].done&&estimate(me,current,localDay(Date.now())),wins=mode==='visitor'?'':winsLeft(me,current)
-  return '<div class="goal"><h3>To unlock '+x.name+'</h3>'+rows.map(r=>'<div class="goal-row'+(r.done?' done':'')+'"><span><b>'+r.label+'</b><span>'+r.text+(r.done?icon('tick')+'<span class="sr">done</span>':'')+'</span></span>'+bar(r.part,r.label+': '+r.text)
+  return '<div class="goal"><h3>To unlock '+x.name+'</h3>'+rows.map(r=>'<div class="goal-row'+(r.done?' done':'')+'"><span><b>'+r.label+'</b><span>'+r.text+(r.done?icon('tick')+'<span class="sr">, done</span>':'')+'</span></span>'+bar(r.part,r.label+': '+r.text)
    +(r.key==='tokens'&&after?'<small>'+after+'</small>':r.key==='trophies'&&wins?'<small>'+wins+'</small>':'')+'</div>').join('')+'</div>'
  }
  function price(cost){
   const {me}=state
-  if(cost==null)return '<p class="top">The highest level. Nothing left to upgrade.</p>'
+  if(cost==null)return '<div class="goal most">'+crown()+'<div><h3>The highest level</h3><p>Nothing left to upgrade.</p></div></div>'
   const enough=me.coins>=cost,have='You have '+count(me.coins)
   return '<div class="goal"><h3>To reach level '+(level()+1)+'</h3><div class="goal-row"><span><b>'+count(cost)+' coins</b><span>'+have+(enough?icon('tick')+'<span class="sr">, enough</span>':'')+'</span></span>'+bar(me.coins/cost,have+' of '+count(cost)+' coins')
    +(enough?'':'<small>A ranked win brings you '+COINS.win[leagueOf(me.trophies).id]+' coins. Coding, badges and new leagues pay too.</small>')+'</div></div>'
  }
+ const stronger=()=>'<div class="goal"><h3>It can get stronger</h3><p>With an account you earn coins, and coins raise its level. Each level gives '+Math.round(RULES.growth*100)+'% more HP and damage.</p></div>'
  function renderInfo(){
   if(!state)return
   const {mode,game}=state,x=agent(current),own=mine(),n=level(),player=isPlayer(mode)
@@ -105,11 +106,12 @@ export function createAgentsPage(root,{team,sounds}){
   write($('.dex-info'),'<div class="dex-name"><h2>'+x.name+'</h2>'+tag(x.id)+'<span class="lock">'+x.type+'</span><span class="lock '+(own?'open':'shut')+'">'+(own?'Unlocked':'Locked')+'</span></div>'
    +'<div class="level"><b>'+(own?'Level '+n+' of '+LEVELS.max:n>1?'Joins you at level '+n:'Starts at level 1')+'</b>'+pips(n)+'</div>'
    +statRows(own&&player,from)
-   +(!own?goals():player?price(upgradeCost(n)):'')
+   +(!own?goals():player?price(upgradeCost(n)):mode==='visitor'?stronger():'')
    +'<div class="dex-go">'+(why?'<p>'+why+'</p>':'')+'<button id="dex-act" class="gold" data-do="'+act+'">'+(cost?icon('up'):'')+label+(cost?'<span class="price">'+coin()+count(cost)+'</span>':'')+'</button>'
    +(own&&cost&&!fighting?team().includes(current)?'':'<button data-do="use:'+current+'">Add to my team</button>':'')
    +(fighting?'':'<button data-do="versus:'+current+'">Practice against it</button>')+'</div>')
   $('.dex-info').classList.toggle('grew',!!from)
+  $('.dex-info').classList.toggle('own',own)
   before={id:current,level:own?n:0}
  }
  function renderFamily(){

@@ -17,7 +17,7 @@ export const SETUP={
  codex:{atOnce:true,next:'Now do step 3. Codex counts nothing before that.',steps:[
   open('Codex'),
   {text:'Paste this line and press Enter.',paste:(game,key)=>'codex plugin marketplace add '+FROM+'; codex plugin add '+PLUGIN+'@'+PLUGIN+'; node "$HOME/.codex/.tmp/marketplaces/'+PLUGIN+'/plugin/bin/connect.js" '+game+' '+key},
-  {text:'Restart Codex everywhere it is open. Then type <code>/hooks</code> and allow the two SwarmBrawl hooks.'}]},
+  {text:'Restart Codex everywhere it is open. Then type <code>/hooks</code> and allow the two SwarmBrawl hooks. If Codex stops counting after an update, do this again.'}]},
  antigravity:{atOnce:true,next:'The next reply counts.',steps:[
   open('Antigravity'),
   {text:'Paste this line and press Enter.',paste:(game,key)=>'agy plugin install https://github.com/'+FROM+'/tree/main/plugin; node "$HOME/.gemini/config/plugins/'+PLUGIN+'/bin/connect.js" '+game+' '+key},
@@ -51,7 +51,7 @@ export function createConnectPage(root,{copy,toast}){
   if(local)return write(root,title+'<div class="note"><p><b>This computer counts by itself while the game runs.</b> You don’t need to install anything.</p><p>Does a friend play with you over Wi-Fi? Their work counts too, once they have opened this page on their own computer and followed the steps there.</p><div class="command"><code>'+esc(forFriend(state))+'</code><div><button data-do="copycommand:friend">Copy</button></div></div></div>')
   const to=target(state,location.origin),{done,text,more}=arrival(me,tool,Date.now()),mine=to.key!=null,visitor=mode==='visitor'
   const line=(which,gold='')=>'<div class="command"><code>'+commandHtml(pasteOf(which),to,shown)+'</code><div>'+(mine?'<button data-do="showkey">'+(shown?'Hide key':'Show key')+'</button>':'')+'<button class="'+gold+'" data-do="copycommand:'+which+'"'+(visitor?' disabled':'')+'>Copy</button></div></div>'
-  write(root,title+'<p class="lead"><b>Paste one line, for the tool you use most.</b> It counts your work in Claude Code, Codex and Antigravity. That work unlocks agents and pays coins.</p>'
+  write(root,title+'<div class="note on-phone"><p>Open <b>'+esc(location.host)+'</b> on the computer where you code, and paste the line there.</p></div><p class="lead"><b>Paste one line, for the tool you use most.</b> It counts your work in Claude Code, Codex and Antigravity. That work unlocks agents and pays coins.</p>'
    +(visitor?'<div class="note first"><p><b>Log in first.</b> The line has a key in it that belongs to your account.</p>'+btn('login','Log in with GitHub','gold')+'</div>':'')
    +'<div class="tabs" role="group" aria-label="Coding tool">'+TOOLS.map(t=>'<a class="tab" href="#connect/'+t+'"'+(t===tool?' aria-current="true"':'')+' style="--tint:'+(FAMILIES[HARNESSES[t].family]?.tint??'#fffef4')+'">'+HARNESSES[t].name+'</a>').join('')+'</div>'
    +'<section class="setup"><ol>'+SETUP[tool].steps.map(s=>'<li><p>'+s.text+'</p>'+(s.paste?line(tool,mine&&!done?'gold':''):'')+'</li>').join('')+'</ol>'

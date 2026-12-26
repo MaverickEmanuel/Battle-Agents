@@ -13,7 +13,9 @@ export const tag=id=>{const f=agent(id).family;return '<span class="family '+f+'
 export const bar=(part,label,cls='')=>'<span class="bar '+cls+'" role="img" aria-label="'+label+'"><i style="width:'+Math.floor(Math.min(1,part)*100)+'%"></i></span>'
 export const count=n=>n.toLocaleString('en')
 export const plural=(n,one,many=one+'s')=>count(n)+' '+(n===1?one:many)
-export const amount=(n,unit='tokens')=>unit!=='tokens'?count(n):n>=1e9?+(n/1e9).toFixed(2)+'B':n>=1e6?+(n/1e6).toFixed(1)+'M':n>=1e3?Math.round(n/1e3)+'K':String(n)
+export const amount=(n,unit='tokens')=>unit!=='tokens'?count(n):n>=1e9?+(n/1e9).toFixed(2)+'B':n>=999500?+(n/1e6).toFixed(1)+'M':n>=1e3?Math.round(n/1e3)+'K':String(n)
+// For the header, where only so much fits.
+export const short=n=>n<1e5?count(n):amount(n)
 export const write=(el,html)=>{if(el.shown!==html){el.innerHTML=html;el.shown=html}}
 export const names=ids=>ids.map(id=>agent(id).name).join(', ').replace(/, ([^,]*)$/,' and $1')
 export const titleOf=t=>{const a=achievements.find(x=>x.id===t);return a?' <i class="earned-title">'+a.name+'</i>':''}
@@ -32,4 +34,13 @@ export const dateOf=at=>new Date(at).toLocaleDateString('en',{day:'numeric',mont
 export function localDay(at){
  const d=new Date(at)
  return [d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-')
+}
+export function nextLocalDay(at){
+ const d=new Date(at)
+ return new Date(d.getFullYear(),d.getMonth(),d.getDate()+1).getTime()
+}
+// The two kinds of day end at different times, so a page says how long is left. Rounded up: it is never too early.
+export function timeTo(at,now){
+ const minutes=Math.ceil((at-now)/6e4)
+ return minutes<60?plural(minutes,'minute'):plural(Math.ceil(minutes/60),'hour')
 }

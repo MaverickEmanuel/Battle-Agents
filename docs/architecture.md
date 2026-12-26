@@ -52,7 +52,7 @@ Every page that plays on a server keeps one event stream open, `GET /events`. Th
 
 - `server/live.js` holds the open streams. Whatever changes a player's screen calls `nudge()`. The page that made the change is left out, because it already has its answer.
 - `client/live.js` decides when to ask. It sends one request at a time, and finishes showing one answer before it asks for the next. When nothing happens, the page sends nothing.
-- **Without a stream** the page asks every 2 seconds in a fight or a waiting room, and every 10 seconds otherwise.
+- **Without a stream** the page asks every 2 seconds in a fight or a waiting room, and every 10 seconds otherwise. After a lost answer it asks every 2 seconds, 15 times, and then every 10.
 - **After a restart** the browser opens the stream again by itself, and the fight goes on. If the server answers with an error, the browser gives up, and `client/live.js` tries again after 2, 4, 8, 16 and then every 30 seconds.
 - **A dead connection** can look open to the browser. So the game sends a `beat` on every stream each 10 seconds, and a page that hears nothing for 25 seconds opens a new one.
 - **Leaving the page** closes the stream, so nobody is matched with a player who is gone.
@@ -163,7 +163,7 @@ The log formats are undocumented and can change without notice. Tests should cop
 | :--- | :--- |
 | `players` | One row per player. What the database searches or sorts by has a column: name, country, trophies, wins, connection key (`tracker`) and GitHub login. `data` holds the rest as JSON |
 | `fights` | Every unfinished fight and waiting room as JSON, so they survive a restart |
-| `results` | One row per finished fight, for 90 days. Of practice, rooms and ranked fights against the computer, only each player's newest 20 are kept. Recent fights and the daily limits on opponents come from here |
+| `results` | One row per finished fight, for 90 days. Of practice, rooms and ranked fights against the computer, only the newest 20 are kept, for each player or, in rooms, for each two players. Recent fights and the daily limits on opponents come from here |
 | `logs` | Which computer counts a log of a coding tool, so that a synced folder doesn't count twice |
 | `sessions` | The logins of an online game |
 | `logins` | Which GitHub account used a GitHub name here first. Rows are never changed, because a name on GitHub can go to someone else |

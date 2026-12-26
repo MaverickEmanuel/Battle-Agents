@@ -69,7 +69,8 @@ export function upgradeProblem(user,id,to){
  const {name}=agent(id),level=levelOf(user,id),cost=upgradeCost(level)
  if(cost==null)return name+' is already at the highest level'
  if(to!==level+1)return name+' is at level '+level+' now'
- return user.coins<cost?'You need '+(cost-user.coins)+' more coins':''
+ const short=cost-user.coins
+ return short>0?'You need '+short+(short===1?' more coin':' more coins'):''
 }
 // to is the level the player saw on the button, so pressing it twice can't pay twice.
 export function upgrade(user,id,to,now=Date.now()){

@@ -32,9 +32,11 @@ code span{display:inline-block;max-width:100%}
 code .key{display:inline}
 .note li code{white-space:nowrap}
 button,.button,input,select{font:inherit;color:var(--ink);border:3px solid var(--deep)}
-button,.button{background:var(--white);cursor:pointer;justify-content:center;box-shadow:var(--edge);padding:12px 18px;text-decoration:none;transition:transform .09s,filter .12s,box-shadow .09s}
+button,.button{background:var(--white);cursor:pointer;justify-content:center;box-shadow:var(--edge);padding:12px 18px;text-decoration:none;transition:transform .09s,filter .12s,box-shadow .09s,opacity .12s}
 button:hover,.button:hover{filter:brightness(1.05);transform:translateY(-2px);box-shadow:inset 0 -4px #20263f28,0 6px var(--deep)}
 button:active,.button:active{transform:translateY(4px);box-shadow:inset 0 -2px #20263f28,0 0 var(--deep);transition-duration:0s}
+/* Later, so that a quick answer doesn't make the button blink. */
+button[aria-busy=true]{cursor:progress;opacity:.55;transition-delay:.12s}
 button:disabled{cursor:default;opacity:.6;transform:none;filter:none;box-shadow:var(--edge)}
 button svg{width:21px;height:21px;flex-shrink:0}
 input{padding:12px 14px;background:#fff}
@@ -68,6 +70,7 @@ a.link:hover{color:var(--gold)}
 .none{font-weight:normal;color:var(--soft)}
 .log-box .none,.tool .none{color:var(--quiet)}
 .error{color:#a31f35}
+dialog .error{margin:14px 0 0}
 .error:empty{display:none}
 .bar{display:block;position:relative;width:100%;height:14px;border:2px solid var(--ink);background:#cfccbd;overflow:hidden}
 .bar i{display:block;height:100%;background:#3fb768;box-shadow:inset 0 3px #ffffff59,inset 0 -2px #0000001f;transition:width .5s cubic-bezier(.2,.8,.3,1)}
@@ -91,6 +94,10 @@ canvas.mini{position:static;inset:auto;width:80px;height:80px;flex:none;image-re
 @keyframes rise{from{opacity:0;transform:translate(-50%,24px)}}
 @keyframes fade{from{opacity:0}}
 
+.skip{position:fixed;z-index:30;left:14px;top:14px}
+.skip:not(:focus){transform:translateY(-90px)}
+main:focus,#home:focus{outline:none}
+
 /* Header. On phones, the pages are a bar at the bottom of the screen. */
 header{position:relative;z-index:20;background:var(--ink);color:#fff;border-bottom:4px solid var(--deep)}
 header .row{height:76px;gap:10px}
@@ -98,7 +105,7 @@ header strong{gap:10px;white-space:nowrap}
 .brand{text-decoration:none;margin-right:auto}
 .bee{height:52px;vertical-align:0;overflow:visible}
 header a,header button{-webkit-user-select:none;user-select:none}
-nav{display:flex;align-self:stretch}
+nav{flex:none;display:flex;align-self:stretch}
 nav a{position:relative;display:grid;align-content:center;justify-items:center;gap:6px;min-width:76px;padding:4px 8px 0;text-decoration:none;font-size:13px;color:var(--soft)}
 nav a:after{content:'';position:absolute;inset:auto 10px 0;height:5px;background:var(--gold);transform:scaleX(0);transition:transform .18s var(--snap)}
 nav a:hover{color:#fff}
@@ -108,14 +115,16 @@ nav a[aria-current]:after{transform:none}
 nav .glyph{transition:transform .18s var(--snap)}
 nav a:hover .glyph,nav a[aria-current] .glyph{transform:translateY(-2px) scale(1.12)}
 .dot{position:absolute;top:12px;left:calc(50% + 10px);width:11px;height:11px;background:var(--gold);border:2px solid var(--ink)}
-.purse{display:flex;align-items:center;gap:8px}
+.purse{display:flex;align-items:center;gap:8px;min-width:0}
 .purse a,header button,#login,#help{display:flex;align-items:center;gap:7px;height:42px;padding:0 11px;background:var(--deep);border:2px solid #3b4675;color:#fff;box-shadow:none;text-decoration:none;white-space:nowrap;font-variant-numeric:tabular-nums}
 .purse a:hover,header button:hover,#login:hover,#help:hover{border-color:var(--gold);transform:none;box-shadow:none;filter:none}
 .purse b{display:inline-block}
 .purse i{display:contents}
+.purse a{flex:none}
 .purse .px{height:26px;vertical-align:0}
 .purse .coin{height:22px}
-#user{padding:0 12px 0 4px;overflow:hidden}
+#user{padding:0 12px 0 4px;overflow:hidden;min-width:0}
+#user span{overflow:hidden;text-overflow:ellipsis}
 #user canvas.mini{width:40px;height:40px;margin-bottom:-4px}
 #login{background:var(--gold);color:var(--ink);border-color:var(--deep);font:15px bits}
 #help{flex:none;padding:0;width:42px;justify-content:center}
@@ -125,7 +134,7 @@ nav a:hover .glyph,nav a[aria-current] .glyph{transform:translateY(-2px) scale(1
  .brand:hover .cross{animation:jab .5s .25s steps(4) infinite}
 }
 @keyframes jab{50%{transform:translate(0,-6px)}}
-@media(max-width:1200px){.brand strong>span{display:none}#user span{max-width:8ch;overflow:hidden;text-overflow:ellipsis}}
+@media(max-width:1200px){.brand strong>span{display:none}}
 @media(max-width:960px){#user{padding:0 4px}#user span{display:none}}
 @media(max-width:900px){
  body{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
@@ -151,6 +160,22 @@ nav a:hover .glyph,nav a[aria-current] .glyph{transform:translateY(-2px) scale(1
  #user{padding:0 2px}
  #user canvas.mini{width:32px;height:32px}
  #help{width:34px}
+}
+
+/* Before the scripts are here, and when they don't come */
+nav:empty,#help:empty{visibility:hidden}
+#loading{display:grid;justify-items:center;gap:18px;padding-top:min(24vh,220px);font:20px bits}
+#loading p{margin:0}
+#loading .bee{height:92px}
+.broken{max-width:520px;margin:min(16vh,140px) auto 0;padding:24px 26px 28px;background:var(--white)}
+.broken h1{font-size:22px}
+.box.broken p{margin:12px 0 20px}
+.broken button{font:16px bits;min-height:48px}
+@media(prefers-reduced-motion:no-preference){
+ /* A quick answer comes before this shows. */
+ #loading:not([hidden]){animation:fade .3s .25s both}
+ #loading .jab{animation:jab .8s steps(4) infinite}
+ #loading .cross{animation:jab .8s .4s steps(4) infinite}
 }
 
 /* Dialogs and messages */
@@ -335,7 +360,7 @@ canvas,#stage{position:absolute;inset:0;width:100%;height:100%;image-rendering:p
 .dex-modes{display:flex;flex-wrap:wrap;gap:8px;padding:4px 18px 18px}
 .dex-modes button{background:#29304d;color:#d6dbf0;border:2px solid #4d567c;box-shadow:none;padding:7px 12px;font-size:13px}
 .dex-modes button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
-.dex-info{background:var(--white);padding:18px 20px;display:flex;flex-direction:column;justify-content:space-between;gap:12px}
+.dex-info{background:var(--white);padding:18px 20px;display:flex;flex-direction:column;gap:14px}
 .dex-info p{font-weight:normal;margin:0}
 .dex-name{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
 .dex-name h2{width:100%;margin:0 0 2px;font-size:26px}
@@ -343,10 +368,12 @@ canvas,#stage{position:absolute;inset:0;width:100%;height:100%;image-rendering:p
 .pips{display:flex;gap:3px}
 .pips i{width:12px;height:12px;border:2px solid var(--ink);background:#dad8cb}
 .pips .on{background:var(--gold)}
-.stats{margin:0;display:grid;gap:7px}
+.stats{margin:0;display:grid;gap:7px;flex:1;max-height:270px}
 .stats div{display:grid;grid-template-columns:minmax(0,7.6em) 1fr;align-items:center;gap:8px}
 .stats dt{font-weight:normal;font-size:13px}
 .stats dd{margin:0;display:grid;grid-template-columns:1fr 2.2em 2.2em;align-items:center;gap:7px;font-variant-numeric:tabular-nums}
+.stats:not(:has(small:not(:empty))) dd{grid-template-columns:1fr 2.2em}
+.stats small:empty{display:none}
 .stats dd b{text-align:right}
 .stats dd small{color:#1d7a40;font-size:13px}
 .stat{position:relative;height:16px;border:2px solid var(--ink);background:#dad8cb}
@@ -360,15 +387,26 @@ canvas,#stage{position:absolute;inset:0;width:100%;height:100%;image-rendering:p
 .stat-key i{height:13px}
 .stat-key .gain{width:13px;border:2px solid var(--ink)}
 .goal h3{font-size:16px;margin-bottom:10px}
+.goal.most{display:flex;align-items:center;gap:14px}
+.most .crown{height:36px;margin:0}
+.most h3{margin:0 0 4px}
+/* An agent the player has needs fewer lines, so its numbers can be larger. */
+@media(min-width:901px){
+ .own .stats div{grid-template-columns:minmax(0,8.8em) 1fr}
+ .own .stats dt{font-size:15px}
+ .own .stats dd b{font-size:18px}
+ .own .stat{height:22px}
+}
 .goal-row+.goal-row{margin-top:12px}
 .goal-row>span:first-child{display:flex;justify-content:space-between;align-items:baseline;gap:2px 10px;flex-wrap:wrap;font-size:14px;margin-bottom:5px}
 .goal-row>span>span:not(.sr){font-weight:normal;display:inline-flex;align-items:center;gap:5px}
 .goal-row svg{width:15px;height:15px;color:#1d7a40}
 .goal-row small{display:block;font-weight:normal;font-size:13px;margin-top:5px;color:#434c60}
-.dex-go{display:flex;flex-wrap:wrap;gap:10px;padding-top:4px}
+.dex-go{display:flex;flex-wrap:wrap;gap:10px;margin-top:auto;padding-top:4px}
 .dex-go p{flex-basis:100%}
 .dex-go button{flex:1 1 40%;padding:12px 10px}
-.dex-go .gold{flex-basis:100%;font:16px bits}
+.dex-go .gold{flex-basis:100%;font:16px bits;text-wrap:balance}
+@media(max-width:1100px){.dex-go .gold{font-size:14px}}
 .filters{display:flex;flex-wrap:wrap;gap:10px 18px;margin:28px 0 16px}
 .filters label{display:flex;align-items:center;gap:7px}
 #dex-grid .none{grid-column:1/-1}
@@ -420,6 +458,8 @@ canvas,#stage{position:absolute;inset:0;width:100%;height:100%;image-rendering:p
 .podium>canvas{object-fit:cover;object-position:50% 100%}
 .podium:after{content:'';position:absolute;inset:0;background:linear-gradient(#11162c00 30%,#11162c99)}
 .podium-places{position:relative;z-index:1}
+.waiting>*{filter:grayscale(1) brightness(.45)}
+.waiting:before{content:'Loading…';position:absolute;z-index:2;inset:0;display:grid;place-content:center;color:var(--gold);font:28px bits;paint-order:stroke fill;-webkit-text-stroke:7px var(--deep)}
 .podium-steps{list-style:none;margin:0;padding:34px 16px 0;display:grid;grid-template-columns:repeat(3,minmax(0,250px));justify-content:center;align-items:end}
 .podium-steps li{display:flex;flex-direction:column;align-items:center;min-width:0}
 .p1{order:2}.p2{order:1}.p3{order:3}
@@ -434,8 +474,8 @@ canvas,#stage{position:absolute;inset:0;width:100%;height:100%;image-rendering:p
 .p1 .step{--face:#ffcf45;--top:#fff3b0;--side:#d99a22;min-height:236px}
 .p2 .step{min-height:200px;margin-right:-4px}
 .p3 .step{--face:#d08a50;--top:#f2c39a;--side:#94552a;min-height:168px;margin-left:-4px}
-.step i{font:normal 46px bits;line-height:1;margin-top:8px;color:#fff;-webkit-text-stroke:9px var(--deep);paint-order:stroke fill}
-.p1 .step i{font-size:68px}
+.step>i[aria-hidden]{font:normal 46px bits;line-height:1;margin-top:8px;color:#fff;-webkit-text-stroke:9px var(--deep);paint-order:stroke fill}
+.p1 .step>i[aria-hidden]{font-size:68px}
 .step b{font:normal 19px bits;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .step .cup{background:var(--deep);color:#fff;padding:4px 10px 4px 6px;font-variant-numeric:tabular-nums}
 .step .cup .shield{height:22px}
@@ -452,7 +492,9 @@ canvas,#stage{position:absolute;inset:0;width:100%;height:100%;image-rendering:p
 .chase{display:flex;align-items:center;gap:8px 18px;margin:0;padding:14px 18px;background:var(--gold);color:var(--ink);border:4px solid var(--deep);border-top:0;box-shadow:var(--box)}
 .chase b{font:normal 30px bits}
 .chase span{flex:1;font-size:16px}
-.chase button{background:var(--white);box-shadow:var(--edge);font:16px bits}
+.chase button{font:16px bits}
+.chase:not(.open) button{background:var(--white);box-shadow:var(--edge)}
+.chase.open{background:var(--white)}
 .ranks{border-collapse:separate;border-spacing:0 8px;margin:18px 0 6px;color:var(--ink)}
 .ranks th{padding:0 12px;border:0;color:var(--soft)}
 .ranks tbody td{background:var(--white);border:solid var(--deep);border-width:3px 0 4px;padding:3px 12px}
@@ -486,7 +528,7 @@ th.num,td.num{text-align:right;font-variant-numeric:tabular-nums}
 th.num+th,td.num+td{padding-left:34px}
 .log-box{overflow-x:auto;background:var(--white);border:3px solid var(--ink);margin-bottom:14px}
 .log-box>p{margin:0;padding:12px}
-.when{display:none}
+.when,.narrow,.on-phone{display:none}
 .cup{display:inline-flex;align-items:center;gap:7px;min-height:26px}
 .num .cup span{min-width:5ch}
 td .shield{height:20px;vertical-align:-4px}
@@ -540,6 +582,9 @@ a.tile canvas.mini{filter:grayscale(1);opacity:.6}
 .badge>div{display:flex;flex-direction:column}
 .badge p:last-of-type{flex:1}
 .tile .left{color:var(--quiet);font-size:12px}
+.badges .more{display:none}
+.finished{align-items:center;font:normal 18px bits}
+.finished .crown{height:36px;margin:0}
 
 /* Connect page */
 .first{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}
@@ -648,7 +693,9 @@ details[open] summary{margin-bottom:10px}
 header:has(+#home:not([hidden])){position:absolute;left:0;right:0;background:linear-gradient(#11162ce6,#11162ca0 60%,#11162c00);border:0}
 header:has(+#home:not([hidden])) nav a{color:#fff;text-shadow:0 2px var(--deep),0 0 6px var(--deep)}
 header:has(+#home:not([hidden])) #login{background:var(--deep);color:var(--gold);border-color:#3b4675}
-.hero{position:relative;height:clamp(560px,100svh,1000px);overflow:clip;isolation:isolate;background:#262e5a}
+/* --t: a pixel of the title, as home-hero.js works it out, so nothing moves when the drawn title replaces the flat one. */
+.hero{--tall:clamp(560px,100svh,1000px);--dot:1px;--t:round(down,min((100vw - 20px)/300,var(--tall)/250,4px),var(--dot));position:relative;height:var(--tall);overflow:clip;isolation:isolate;
+ background:linear-gradient(#1b5a5300 72%,#1b5a53 72% 76%,#143f4d 0),radial-gradient(circle at 50% 40%,#ffd384 9%,#ffb36b 0 17%,#f58f72 0 26%,#df7285 0 36%,#b45c90 0 47%,#824f94 0 59%,#574488 0 72%,#3a3a75 0 86%,#262e5a 0)}
 .hero canvas{inset:auto;width:auto;height:auto;max-width:none}
 .hero>*{position:absolute}
 .layer,.crowd,.duel,.air{inset:0;pointer-events:none}
@@ -668,8 +715,18 @@ header:has(+#home:not([hidden])) #login{background:var(--deep);color:var(--gold)
  @keyframes sink{to{translate:0 calc(var(--lag)*1000px)}}
 }}
 .hero-text{--lag:.3;inset:0 0 auto;display:flex;flex-direction:column;align-items:center;text-align:center;padding:clamp(88px,12vh,130px) 12px 0}
-.hero h1{line-height:0;font-size:0}
+.hero h1{position:relative;min-height:calc(38*var(--t));line-height:0;font-size:0}
 .hero .title-art{position:static;display:block}
+.title-art:not([style]){display:none!important}
+.flat{position:absolute;inset:0 -50vw;font:calc(38*var(--t))/calc(37*var(--t)) bits;color:#fffef4;text-shadow:0 calc(3*var(--t)) var(--deep);-webkit-text-stroke:calc(4*var(--t)) var(--deep);paint-order:stroke fill;transition:opacity .2s}
+.drawn .flat{opacity:0}
+#home:not(.drawn){min-height:calc(100vh + 1px)}
+#home:not(.drawn) .earth{display:none}
+@media(max-width:699px){
+ .hero{--t:round(down,min((100vw - 20px)/156,var(--tall)/190,4px),var(--dot))}
+ .hero h1{min-height:calc(75*var(--t))}
+ .flat em{display:block}
+}
 .tagline,.hero-note{margin:clamp(4px,1vh,12px) 0 clamp(12px,2vh,22px);background:var(--deep);padding:7px 14px;text-wrap:balance;font-size:clamp(14px,1.35vw,19px)}
 .hero-note{margin:14px 0 0;font-size:13px}
 .hero-note:empty{display:none}
@@ -714,6 +771,7 @@ header:has(+#home:not([hidden])) #login{background:var(--deep);color:var(--gold)
 .team-of-three{margin-left:4px}
 .bout canvas.mini:last-child{transform:scaleX(-1)}
 .bout{gap:6px;margin-right:10px}
+@media(min-width:901px) and (max-width:1200px){.bout{display:none}}
 .demo-needs{flex:1;max-width:240px;display:grid;gap:7px;margin-left:8px}
 .demo-needs small{font-weight:normal}
 .stairs{list-style:none;margin:0;padding:52px 26px 30px;display:grid;grid-template-columns:repeat(6,1fr);gap:0}
@@ -760,7 +818,7 @@ header:has(+#home:not([hidden])) #login{background:var(--deep);color:var(--gold)
  .stairs li:nth-child(n+4){margin-top:calc((6 - var(--n))*24px)}
 }
 @media(max-width:660px){
- .hero{height:clamp(690px,100svh - 62px,1000px)}
+ .hero{--tall:clamp(690px,100svh - 62px,1000px)}
  .hero-text{padding-top:78px}
  .tagline{max-width:19.5em}
  .play{font-size:18px;padding:13px 20px 17px}
@@ -951,10 +1009,9 @@ kbd,.kbd{font:bold 11px monospace;border:1px solid #20263f88;padding:0 4px}
  .story{grid-template-columns:repeat(2,minmax(0,1fr))}
  .unlocks td,.unlocks th{padding-inline:8px}
  .unlocks td{white-space:nowrap}
- .unlocks canvas.mini{width:40px;height:40px;margin-right:-6px}
+ .unlocks canvas.mini{width:40px;height:40px}
  .pays div{flex-direction:column;gap:2px}
  .pays dd{text-align:left}
- .ladder small{font-size:9px}
  .keys{display:none}
  .ready-to button{flex-basis:100%}
  h1{font-size:22px}
@@ -987,6 +1044,7 @@ kbd,.kbd{font:bold 11px monospace;border:1px solid #20263f88;padding:0 4px}
  #controls button{font-size:13px;padding:10px 6px;gap:6px;line-height:1.3}
  #controls .fight-button .line{font-size:15px}
  #controls .fight-button:not(.wide):not(:first-of-type) .line{font-size:13px;flex-direction:column}
+ #controls .fight-button:nth-of-type(2):last-of-type .line{font-size:15px;flex-direction:row}
  #controls .fight-button small{font-size:12px}
  #controls .exit{flex-basis:100%;min-height:34px}
  .invite{flex-basis:100%;text-align:center}
@@ -1001,21 +1059,20 @@ kbd,.kbd{font:bold 11px monospace;border:1px solid #20263f88;padding:0 4px}
  #cards,#dex-grid{grid-template-columns:repeat(3,1fr);gap:10px 8px}
  .card{--stage:104px;padding:22px 3px 11px}
  .card canvas.mini{width:80px;height:80px}
- .card b{font-size:9.5px}
+ .card b{font-size:11px}
  .card small{font-size:11px}
  .card .nums{font-size:12px;margin-top:0}
- .nums i{font-size:10px}
  .needs{padding:0 3px}
- .family,.lock{font-size:10px;padding:2px 5px}
+ .family,.lock{padding:2px 5px}
  .dex-moves{padding:8px 10px;gap:6px}
  .dex-moves button{font-size:12px;padding:8px 3px 11px}
  .dex-moves small{font-size:11px}
  .kbd{display:none}
  .dex-modes,.dex-line{padding-inline:12px}
- .dex-modes button{flex:1;padding:8px 4px;font-size:12px}
+ .dex-modes button{flex:1;padding-inline:4px;font-size:12px}
  .dex-info{padding:14px}
  .dex-go .gold{font-size:14px;gap:8px}
- .filters{grid-template-columns:1fr 1fr}
+ .filters{grid-template-columns:repeat(2,minmax(0,1fr))}
  .land canvas,.podium>canvas{height:100%;top:0}
  .road{grid-template-columns:minmax(0,1fr);gap:26px}
  .road li{display:grid;grid-template-columns:52px 1fr;text-align:left;align-items:center;gap:2px 12px;padding:0 12px 12px}
@@ -1037,7 +1094,7 @@ kbd,.kbd{font:bold 11px monospace;border:1px solid #20263f88;padding:0 4px}
  .step{padding:14px 6px 12px;min-height:160px;box-shadow:inset 0 8px var(--top)}
  .p1 .step{min-height:204px}.p2 .step{min-height:182px}.p3 .step{min-height:160px}
  .step .pill{right:3px;top:12px;font-size:11px;padding:1px 4px}
- .step i{font-size:36px}.p1 .step i{font-size:50px}
+ .step>i[aria-hidden]{font-size:36px}.p1 .step>i[aria-hidden]{font-size:50px}
  .step b{font-size:11px;white-space:normal;overflow-wrap:anywhere;line-height:1.3}
  .step .cup{padding:3px 6px 3px 4px;gap:4px;font-size:13px}
  .step .cup .shield{height:18px}
@@ -1057,9 +1114,20 @@ kbd,.kbd{font:bold 11px monospace;border:1px solid #20263f88;padding:0 4px}
  .tabs select{flex:1}
  th,td{padding:8px 6px}
  .where{display:none}
- .when{display:block}
+ .when,.on-phone{display:block}
+ .on-phone{margin-bottom:16px}
  .rank{width:3em}
- .tiles{grid-template-columns:minmax(0,1fr)}
+ .tiles{grid-template-columns:minmax(0,1fr);gap:14px}
+ .badges .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 8px}
+ .badges:not(.all) .later{display:none}
+ .badges .more{display:flex;margin:22px auto 0}
+ .badges .tile{display:grid;grid-template:auto 1fr/36px minmax(0,1fr);gap:0 8px;padding:9px 9px 10px}
+ .badges .tile>div{display:contents}
+ .badges .medal{height:39px}
+ .badges .tile b{align-self:center;font-size:12px;line-height:1.25}
+ .badges .tile :is(p,.bar,small){grid-column:1/-1}
+ .badges .tile p{font-size:12px;line-height:1.4}
+ .badges .bar{height:12px}
  .first{flex-direction:column;align-items:stretch}
  #connect-view .tabs{padding-left:0;gap:4px;flex-wrap:nowrap}
  .tab{flex:1 1 auto;text-align:center;padding:9px 4px;font-size:13px}
@@ -1079,4 +1147,28 @@ kbd,.kbd{font:bold 11px monospace;border:1px solid #20263f88;padding:0 4px}
  .coached .scene{aspect-ratio:auto;height:360px}
  .coached .scene>canvas:first-child,.coached .scene canvas.vfx{height:62%!important;top:38%!important}
  .coached #reveal{display:none}
+}
+/* Room for a thumb */
+@media(max-width:900px){
+ .plain,.source a,.arena-opts button,.link,.bare a,.tab,.dex-modes button,.foes select,.filters select{min-height:40px}
+ .link,.bare a,.source a{display:flex;align-items:center}
+ .vault .source{padding-block:0}
+ .start .plain{margin-block:-6px}
+ #volume{height:40px}
+ #close{width:40px;height:40px;right:8px;top:10px;padding:0}
+ summary{padding-block:12px}
+}
+@media(max-width:360px){
+ .brand,#help{min-width:40px;min-height:40px}
+ #cards,#dex-grid{grid-template-columns:repeat(2,1fr)}
+ .unlocks td,.unlocks th{padding-inline:4px}
+ #fights-list .num{display:none}
+ #fights-list .cup b{min-width:0;overflow-wrap:anywhere}
+ .narrow{display:block}
+ .narrow .px{height:14px;margin-left:3px}
+ .thing{gap:5px}
+ .thing .shield{height:34px}
+ .badges .tile{grid-template-columns:30px minmax(0,1fr);gap:0 6px;padding-inline:7px}
+ .badges .medal{height:33px}
+ .badges .tile b{font-size:11px}
 }
