@@ -34,11 +34,13 @@ export const loginClosedDialog=()=>['Not open to everyone yet','<p>SwarmBrawl is
 export const loginEndedDialog=()=>['You are logged out','<p>Your login has ended. Log in again to go on with your account.</p>'+btn('login','Log in with GitHub','gold')+btn('ok','Not now')]
 export const shareDialog=(title,link)=>[title,'<p>Send this link to your opponent.</p><input readonly aria-label="Invite link" value="'+esc(link)+'">']
 
-export function friendDialog(team,rooms){
+export function friendDialog(team){
  return ['Play a friend','<p>Everyone fights at level 1, so only skill counts. No trophies and no coins. You bring '+names(team)+'.</p>'
-  +(rooms.length?'<div class="open-rooms"><p><b>Open rooms</b></p>'+rooms.map((r,i)=>btn('quickjoin:'+esc(r.code),'Fight '+esc(r.host)+titleOf(r.title),i?'':'gold')).join('')+'</div>':'')
-  +btn('create','Create a room',rooms.length?'':'gold')+'<p class="or"><span>or join one</span></p><div class="row join"><input id="code" maxlength=6 autocomplete="off" placeholder="Room code" aria-label="Room code">'+btn('connect','Join')+'</div>'+ERROR]
+  +'<div class="rooms"></div><p class="or"><span>or join one</span></p><div class="row join"><input id="code" maxlength=6 autocomplete="off" placeholder="Room code" aria-label="Room code">'+btn('connect','Join')+'</div>'+ERROR]
 }
+// The part of it that changes while it is open.
+export const roomList=rooms=>(rooms.length?'<div class="open-rooms"><p><b>Open rooms</b></p>'+rooms.map((r,i)=>btn('quickjoin:'+esc(r.code),'Fight '+esc(r.host)+titleOf(r.title),i?'':'gold')).join('')+'</div>':'')
+ +btn('create','Create a room',rooms.length?'':'gold')
 // Badges use the names, so the words that say how hard it is stand before them.
 const CPU_LEVELS={
  spar:{hard:'Easy',name:'Spar',text:'It picks at random half of the time.'},

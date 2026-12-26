@@ -15,7 +15,7 @@ import {createLanding} from './landing.js'
 import {createLeaderboardPage} from './leaderboard-page.js'
 import {createLeaguesPage} from './leagues-page.js'
 import {createProgressPage} from './progress-page.js'
-import {accountDialog,badgeNews,disconnectDialog,friendDialog,giveUpDialog,inviteDialog,loginClosedDialog,loginEndedDialog,loginFailedDialog,newAgentsDialog,practiceDialog,roomGoneDialog,rulesDialog,shareDialog} from './dialogs.js'
+import {accountDialog,badgeNews,disconnectDialog,friendDialog,giveUpDialog,inviteDialog,loginClosedDialog,loginEndedDialog,loginFailedDialog,newAgentsDialog,practiceDialog,roomGoneDialog,roomList,rulesDialog,shareDialog} from './dialogs.js'
 import {copy,dialog,modal,onClose,placeOf,refocus,toast} from './overlay.js'
 import {countDown,markPage,renderHeader} from './header.js'
 import {icon} from './icons.js'
@@ -28,6 +28,7 @@ import {createVfx} from './fx/vfx.js'
 import {clockOf,createFight} from './fight.js'
 import {gaveUp} from './result.js'
 import {store} from './store.js'
+import {write} from './ui.js'
 import {post,stream} from './api.js'
 import {createLive} from './live.js'
 import {createTutorial} from './tutorial.js'
@@ -86,7 +87,16 @@ function render(){
  pages.arena.render(state)
  if(shown&&shown!=='arena')pages[shown].render(state)
  tellTime()
+ drawRooms()
  refocus(place)
+}
+// Rooms open and close while the dialog is open. What is typed next to them stays, and so does the keyboard's place.
+function drawRooms(){
+ const box=$('#content .rooms'),at=document.activeElement
+ if(!box)return
+ const {do:act}=box.contains(at)?at.dataset:{}
+ write(box,roomList(state.openRooms??[]))
+ if(act&&!box.contains(at))(box.querySelector('[data-do="'+act+'"]')??box.querySelector('[data-do=create]')).focus()
 }
 const due=[]
 // The second press of a double-click lands on whatever has just appeared in the same place.
@@ -349,7 +359,7 @@ const actions={
  solo(level){call('solo',{...lobby.payload(),difficulty:level})},
  rematch(){call('rematch',lobby.payload())},
  ranked(){call('ranked',{team:lobby.team})},
- friend(){modal(...friendDialog(lobby.team,state.openRooms??[]))},
+ friend(){modal(...friendDialog(lobby.team));drawRooms()},
  create(){call('create',{team:lobby.team})},
  connect(){
   const input=$('#code'),code=input.value.trim().toUpperCase()

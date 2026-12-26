@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {accountDialog,badgeNews,disconnectDialog,friendDialog,giveUpDialog,inviteDialog,loginClosedDialog,newAgentsDialog,practiceDialog} from './dialogs.js'
+import {accountDialog,badgeNews,disconnectDialog,friendDialog,giveUpDialog,inviteDialog,loginClosedDialog,newAgentsDialog,practiceDialog,roomList} from './dialogs.js'
 import {tabTitle,WORDS} from './words.js'
 import {achievements} from '../shared/achievements.js'
 import {newPlayer} from '../shared/player.js'
@@ -49,10 +49,11 @@ test('an invite says who waits, the rules in one line, and offers practice to so
  assert.equal(show({},{code:'0FFCD0',host:'<b>'})[0],'&#60;b&#62; wants to fight you')
 })
 test('open rooms come first, and there is one gold button',()=>{
- const team=['barista','tracer','astronomer'],[,html]=friendDialog(team,[{code:'0FFCD0',host:'<b>',title:''}])
- assert.deepEqual(buttons(html),['quickjoin:0FFCD0','create','connect'])
- for(const rooms of [[],[{code:'0FFCD0',host:'Ada',title:''},{code:'1FFCD0',host:'Bo',title:''}]])assert.equal(friendDialog(team,rooms)[1].match(/class="gold"/g).length,1)
- assert.match(html,/Fight &#60;b&#62;/)
+ const rooms=roomList([{code:'0FFCD0',host:'<b>',title:''}])
+ assert.deepEqual(buttons(rooms),['quickjoin:0FFCD0','create'])
+ assert.match(rooms,/Fight &#60;b&#62;/)
+ const [,rest]=friendDialog(['barista','tracer','astronomer'])
+ for(const list of [[],[{code:'0FFCD0',host:'Ada',title:''},{code:'1FFCD0',host:'Bo',title:''}]])assert.equal((roomList(list)+rest).match(/class="gold"/g).length,1)
 })
 test('practice starts with one press on a level, and shows coins only where they count',()=>{
  const show=(pays,chosen=false)=>practiceDialog(newPlayer(),{foes:['probe','pilot','matcha'],chosen,pays})[1]
