@@ -3,6 +3,7 @@ import {createHash} from 'node:crypto'
 import fs from 'node:fs'
 import {hostname} from 'node:os'
 import {extname,join,resolve} from 'node:path'
+import {gzipSync} from 'node:zlib'
 import {COUNTRIES} from '../shared/countries.js'
 import {dayOf} from '../shared/days.js'
 import {validReport} from '../shared/harnesses.js'
@@ -40,6 +41,8 @@ function load(file){
  if(files.get(file)?.tag!==tag)files.set(file,{tag,body:fs.readFileSync(file)})
  return files.get(file)
 }
+const TEXT=/javascript|css|html|json/ // what gets much smaller when it is packed
+const takesGzip=req=>/(?:^|,)\s*gzip\s*(?:;\s*q=(?!0(?:\.0*)?\s*(?:,|$))|,|$)/i.test(req.headers['accept-encoding']??'')
 // The page has one script of its own. Every other one has to be a file of the game, so text that slips into a page can't run.
 const boot=createHash('sha256').update(fs.readFileSync(join(root,'client/index.html'),'utf8').replaceAll('\r\n','\n').match(/<script id="boot">([^]*?)<\/script>/)[1]).digest('base64')
 // The names of this computer itself.
@@ -230,13 +233,17 @@ export function createApp({save,url,github,allows,ipHeader,log=console}){
    }
    const hit=get?asset(path):null
    if(hit){
-    const {tag,body}=load(hit.file),same=req.headers['if-none-match']?.replace(/^W\//,'')===tag
+    const file=load(hit.file),{tag}=file,text=TEXT.test(hit.type),packed=text&&takesGzip(req),same=req.headers['if-none-match']?.replace(/^W\//,'')===tag
+    const body=same?'':packed?file.packed??=gzipSync(file.body):file.body
     if(!same)limit(loading,addressOf(req),body.length)
     res.setHeader('Content-Type',hit.type)
-    // The browser asks each time, but only gets a file again when it has changed. A proxy that packs files marks tags with W/.
+    // The browser asks each time, but only gets a file again when it has changed. W/ marks the tag of a packed file,
+    // whether the game packed it or a proxy did.
     res.setHeader('Cache-Control',hit.cache??'no-cache')
-    res.setHeader('ETag',tag)
+    res.setHeader('ETag',packed?'W/'+tag:tag)
+    if(text)res.setHeader('Vary','Accept-Encoding')
     if(same){res.statusCode=304;return res.end()}
+    if(packed)res.setHeader('Content-Encoding','gzip')
     return res.end(body)
    }
    if(get&&path==='/events')return events(req,res)
