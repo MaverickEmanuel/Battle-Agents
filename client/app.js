@@ -445,7 +445,7 @@ document.addEventListener('keydown',e=>{
   else if(e.key==='Escape'&&fight.keep()){play('back');redraw()}
  }else if(main&&!fighting(g)){
   e.preventDefault()
-  if(!e.repeat)$('#arena-view .gold:not(:disabled)')?.click()
+  if(!e.repeat)[...document.querySelectorAll('#arena-view .gold:not(:disabled)')].find(b=>b.offsetParent)?.click()
  }
 })
 $('#close').onclick=()=>{play('back');dialog.close()}
