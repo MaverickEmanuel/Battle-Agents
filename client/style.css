@@ -522,7 +522,7 @@ th.num,td.num{text-align:right;font-variant-numeric:tabular-nums}
 th.num+th,td.num+td{padding-left:34px}
 .log-box{overflow-x:auto;background:var(--white);border:3px solid var(--ink);margin-bottom:14px}
 .log-box>p{margin:0;padding:12px}
-.when{display:none}
+.when,.narrow{display:none}
 .cup{display:inline-flex;align-items:center;gap:7px;min-height:26px}
 .num .cup span{min-width:5ch}
 td .shield{height:20px;vertical-align:-4px}
@@ -1154,6 +1154,12 @@ kbd,.kbd{font:bold 11px monospace;border:1px solid #20263f88;padding:0 4px}
  .brand,#help{min-width:40px;min-height:40px}
  #cards,#dex-grid{grid-template-columns:repeat(2,1fr)}
  .unlocks td,.unlocks th{padding-inline:4px}
+ #fights-list .num{display:none}
+ #fights-list .cup b{min-width:0;overflow-wrap:anywhere}
+ .narrow{display:block}
+ .narrow .px{height:14px;margin-left:3px}
+ .thing{gap:5px}
+ .thing .shield{height:34px}
  .badges .tile{grid-template-columns:30px minmax(0,1fr);gap:0 6px;padding-inline:7px}
  .badges .medal{height:33px}
  .badges .tile b{font-size:11px}

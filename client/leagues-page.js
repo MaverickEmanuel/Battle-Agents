@@ -17,7 +17,7 @@ export function roadHtml(trophies){
   +'<div class="opens">'+(l.opens.length?'<small>Can be unlocked</small><span>'+l.opens.map(id=>'<a href="#agents/'+id+'" title="'+agent(id).name+'" aria-label="'+agent(id).name+'">'+mini(id)+'</a>').join('')+'</span>':'<small>The top of the swarm</small>')+'</div></li>').join('')+'</ol>'
 }
 export const historyHtml=(list,now)=>!list.length?'<p class="none">No fights yet.</p>':'<div class="log-box"><table><thead><tr><th>Opponent</th><th>Result</th><th class="num">Trophies</th><th class="where">When</th></tr></thead><tbody>'
- +list.map(h=>{const f=pastFight(h,now);return '<tr><td><span class="cup">'+(f.league?shield(f.league):'')+'<b>'+esc(f.foe)+'</b></span><small class="when">'+f.when+'</small></td><td class="'+f.outcome.toLowerCase()+'">'+f.outcome+(f.why?'<small>'+f.why+'</small>':'')+'</td><td class="num">'+f.trophies+'</td><td class="where">'+f.when+'</td></tr>'}).join('')+'</tbody></table></div>'
+ +list.map(h=>{const f=pastFight(h,now);return '<tr><td><span class="cup">'+(f.league?shield(f.league):'')+'<b>'+esc(f.foe)+'</b></span><small class="when">'+f.when+'</small></td><td class="'+f.outcome.toLowerCase()+'">'+f.outcome+(f.why?'<small>'+f.why+'</small>':'')+'<small class="narrow">'+f.trophies+(/\d/.test(f.trophies)?trophy():'')+'</small></td><td class="num">'+f.trophies+'</td><td class="where">'+f.when+'</td></tr>'}).join('')+'</tbody></table></div>'
 
 export function createLeaguesPage(root,{ask}){
  const $=s=>root.querySelector(s)
