@@ -5,7 +5,7 @@ What changed in the game, newest day first. Add a line here when players or the 
 ## 26 December 2026
 
 - Every fight takes place in one of 13 places, picked at random.
-- A merge to `main` puts the new version online by itself, once all checks pass.
+- A merge to `main` puts the new version online by itself, once the checks on Linux pass. The one on Windows doesn't stop it.
 - In a fight between two players, whoever joined second read the damage the wrong way round. Now both read it right.
 - The three moves are called Quick, Power and Shield on every agent. The agent's own name for a move stands under it.
 - After a defeat, the first line says what went wrong most often and what to pick instead. **Try again** is the gold button for everyone.
@@ -14,7 +14,11 @@ What changed in the game, newest day first. Add a line here when players or the 
 - In a fight, no agent of the other side is marked before the reveal, because another one may come. What they have picked so far stands beside their name.
 - The tutorial says that the other side can change its agent too, and explains sitting out in fewer words.
 - While only invited testers can log in, an invite says so, and the waiting room tells the one who sends it. The invite also says that you have 20 seconds each round.
-- The game keeps the team you choose at once. Before, it only did when a fight started. With a full team, the lowest level makes room for someone new, not the agent in front.
+- The game keeps the team you choose at once. Before, it only did when a fight started. With a full team, the lowest level makes room for someone new, not the agent in front. Whoever you have added since the last fight stays, so three presses still give a new team.
+- A new player is asked to win a ranked fight before they connect a coding tool. It used to be the other way round. Only work after connecting counts, and the step says so.
+- In a round, only your first pick counts. A second one, for example from another tab, is ignored without an error.
+- Of your friendly fights against the same person, the game keeps the newest 20.
+- The plugin's hooks for Codex changed. If Codex stops counting after the update, type `/hooks` there and allow SwarmBrawl again.
 - Badges for days or wins in a row show where you stand now, with your best beside it.
 - After **Disconnect all**, the Arena and Progress say that your coding doesn't count until you connect again.
 - Connect says how many computers are connected, what the plugin does on yours and how to remove it. After two days without work, it says what to try.
