@@ -44,7 +44,7 @@ A fight comes down to three moves. **Quick beats Shield, Shield beats Power, and
 
 | You want to | Do this |
 |---|---|
-| Try a fight | Open [swarmbrawl.fly.dev](https://swarmbrawl.fly.dev) and press **Try a fight first**. You need no account, and nothing is saved. |
+| Try a fight | Open [swarmbrawl.fly.dev](https://swarmbrawl.fly.dev) and press **Play now**. You need no account, and nothing is saved. |
 | Fight other players and keep your progress | Log in there with GitHub. For now, only invited people can. |
 | Play on your own computer, alone or over Wi-Fi | Start your own game, as shown below. Your coding counts by itself. |
 | Practice without internet | Build the offline page, as shown below. |

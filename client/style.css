@@ -730,6 +730,7 @@ header:has(+#home:not([hidden])) #login{background:var(--deep);color:var(--gold)
  .flat em{display:block}
 }
 .tagline,.hero-note{margin:clamp(4px,1vh,12px) 0 clamp(12px,2vh,22px);background:var(--deep);padding:7px 14px;text-wrap:balance;font-size:clamp(14px,1.35vw,19px)}
+.tagline small{display:block;margin-top:3px;font-weight:normal;font-size:.8em;color:#c9cee6}
 .hero-note{margin:14px 0 0;font-size:13px}
 .hero-note:empty{display:none}
 .hero-go{display:flex;flex-direction:column;align-items:center;gap:14px}
@@ -746,7 +747,9 @@ header:has(+#home:not([hidden])) #login{background:var(--deep);color:var(--gold)
 .depths canvas{inset:auto;left:0;width:auto;height:auto;max-width:none}
 .earth h2{font-size:clamp(20px,2.6vw,34px);text-shadow:0 4px var(--deep)}
 .how-part{padding-top:clamp(74px,9vw,112px)}
-.how-part h2{margin-bottom:24px}
+.how-part .heading{margin-bottom:14px}
+.how-part .lead{width:fit-content;background:var(--deep);color:var(--cream);padding:7px 14px;font-weight:bold}
+.how-part .beats{margin-bottom:48px}
 .heading{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 20px;margin:clamp(84px,10vw,128px) 0 22px}
 .heading a:hover{color:var(--gold)}
 .steps{list-style:none;counter-reset:step;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 44px;padding:0;margin:0}

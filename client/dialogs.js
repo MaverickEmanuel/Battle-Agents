@@ -9,6 +9,7 @@ import {COINS,COUNTRY} from '../shared/settings.js'
 import {unlockFor} from '../shared/unlocks.js'
 import {coin} from './icons.js'
 import {amount,btn,countries,dateOf,esc,mini,names,plural,tag,titleOf} from './ui.js'
+import {WORDS} from './words.js'
 
 const ERROR='<p class=error role=alert></p>'
 const options=(list,now)=>list.map(([value,name])=>'<option value="'+value+'"'+(value===now?' selected':'')+'>'+name+'</option>').join('')
@@ -20,10 +21,16 @@ export function accountDialog(me,{first=false,online=false,now=Date.now()}={}){
   +(titles.length?'<label class="field">Title <select id="title-sel"><option value="">None</option>'+options(titles.map(a=>[a.id,a.name]),me.title)+'</select></label>':'')
   +ERROR+btn('save','Save','gold')+(online&&!first?btn('logout','Log out'):'')]
 }
-export const joinDialog=(room,team)=>['Join room '+room,'<p>You bring '+team+'. In a room, everyone fights at level 1.</p>'+ERROR+btn('joinroom','Join fight','gold')+btn('ok','Change my team first')]
-export const inviteDialog=room=>['Join room '+room,'<p>You are invited to a fight. Log in with GitHub first, and you come straight back to it.</p>'+btn('login','Log in to join','gold')+btn('ok','Not now')]
+// host: who waits in the room. fresh: this player hasn't learned the rules yet. closed: only invited testers can log in.
+export function inviteDialog({host},{visitor,fresh,closed,team}){
+ const them=host?esc(host):'Your friend'
+ return [them+' wants to fight you','<p><b>Pick a move in secret.</b> Quick beats Shield, Shield beats Power, Power beats Quick.</p>'
+  +'<p>'+(visitor?closed?WORDS.visitor.closed:'Log in with GitHub first. You come straight back here.':'You bring '+team+'. Everyone fights at level 1.')+'</p>'+ERROR
+  +btn('joinroom',(visitor?'Log in to fight ':'Fight ')+them,'gold')+(fresh?btn('warmup','Practice first (2 minutes)'):'')+btn('ok',visitor?'Not now':'Change my team first')]
+}
+export const roomGoneDialog=visitor=>['This room is closed','<p>Your friend has left, or the fight has already started. Ask for a new link.</p>'+btn(...visitor?['try','Play the computer']:['friend','Open your own room'],'gold')+btn('ok','Close')]
 export const loginFailedDialog=()=>['Login didn’t work','<p>GitHub didn’t confirm who you are, so you are not logged in. You can still practice.</p>'+btn('login','Try again','gold')+btn('ok','Not now')]
-export const loginClosedDialog=()=>['Not open to everyone yet','<p>SwarmBrawl isn’t open to everyone yet, and your GitHub account isn’t on the list. No account was made.</p><p>You can still practice against the computer without an account.</p>'+btn('try','Try a fight','gold')+btn('ok','Close')]
+export const loginClosedDialog=()=>['Not open to everyone yet','<p>SwarmBrawl isn’t open to everyone yet, and your GitHub account isn’t on the list. No account was made.</p><p>You can still practice against the computer without an account.</p>'+btn('try','Play now','gold')+btn('ok','Close')]
 export const loginEndedDialog=()=>['You are logged out','<p>Your login has ended. Log in again to go on with your account.</p>'+btn('login','Log in with GitHub','gold')+btn('ok','Not now')]
 export const shareDialog=(title,link)=>[title,'<p>Send this link to your opponent.</p><input readonly aria-label="Invite link" value="'+esc(link)+'">']
 

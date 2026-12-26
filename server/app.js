@@ -132,6 +132,7 @@ export function createApp({save,url,github,allows,ipHeader,log=console}){
   if(b.act==='join')limit(joining,key)
   if(b.act==='board')return leaderboard(b,key)
   if(b.act==='history')return {history:store.history(key)}
+  if(b.act==='invite')return {host:fights.hostOf(b.code)}
   if(b.act==='name')rename(key,b,by)
   if(b.act==='upgrade')improve(key,b,by)
   if(b.act==='newkey')newKey(key,by,session)
@@ -143,10 +144,12 @@ export function createApp({save,url,github,allows,ipHeader,log=console}){
   fights.act(key,b)
   return {...(online&&{online}),url,me:store.player(key),local:key===store.host,...fights.view(key)}
  }
+ // closed: only players on a list can log in. The page may know that there is a list, but not who is on it.
  function visit(b){
   if(b.act==='board')return leaderboard(b)
+  if(b.act==='invite')return {host:fights.hostOf(b.code)}
   check(b.act==='state','Log in to do that',401)
-  return {online,signedOut:true,url}
+  return {online,signedOut:true,url,closed:!allows('*')}
  }
  function logout(key,req,res){
   const mine=accounts.sessionOf(req)

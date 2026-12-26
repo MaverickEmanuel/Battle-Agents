@@ -14,7 +14,7 @@ import {createLanding} from './landing.js'
 import {createLeaderboardPage} from './leaderboard-page.js'
 import {createLeaguesPage} from './leagues-page.js'
 import {createProgressPage} from './progress-page.js'
-import {accountDialog,badgeNews,disconnectDialog,friendDialog,giveUpDialog,inviteDialog,joinDialog,loginClosedDialog,loginEndedDialog,loginFailedDialog,newAgentsDialog,practiceDialog,rulesDialog,shareDialog} from './dialogs.js'
+import {accountDialog,badgeNews,disconnectDialog,friendDialog,giveUpDialog,inviteDialog,loginClosedDialog,loginEndedDialog,loginFailedDialog,newAgentsDialog,practiceDialog,roomGoneDialog,rulesDialog,shareDialog} from './dialogs.js'
 import {copy,dialog,modal,onClose,placeOf,refocus,toast} from './overlay.js'
 import {markPage,renderHeader} from './header.js'
 import {icon} from './icons.js'
@@ -60,7 +60,7 @@ const duelling=g=>fighting(g)&&!g.solo
 // On phones, the bar with the pages makes room for a fight.
 const markFight=()=>document.body.classList.toggle('fighting',shown==='arena'&&fighting(state?.game))
 const nameTab=()=>{document.title=tabTitle(shown,duelling(state.game)&&!state.game.mine)}
-const loginUrl=()=>'/login'+(lobby.room?'?room='+lobby.room:'')
+const loginUrl=()=>'/login'+(lobby.room?'?room='+lobby.room.code:'')
 
 // kept: the keyboard's place when a round began, as its buttons are off while it plays.
 let kept=null,shown=null
@@ -128,16 +128,16 @@ function turnSounds(g,old){
  if(!g.solo&&g.round!==old.round)play('turn')
 }
 
-let inPage=practiceMode?createPractice({everyone:true}):null
+let inPage=practiceMode?createPractice({everyone:true}):null,closed=false
 async function reply(body){
  if(!inPage){
   const v=await post(body)
   if(lost){lost=false;toast('Connected')}
   if(!v.signedOut)return {...v,mode:v.online?'online':'local',streamed:true}
-  inPage=createPractice()
+  inPage=createPractice();closed=v.closed
   body={act:'state'}
  }
- return {...inPage(body),mode:practiceMode?'practice':'visitor'}
+ return {...inPage(body),...(practiceMode?{mode:'practice'}:{mode:'visitor',closed})}
 }
 // The tutorial fight never leaves this page. It ends when it is won, lost, skipped or left for another fight.
 let hadTutorial=store.get('tutored')==='1'
@@ -168,6 +168,17 @@ async function sawTutorial(){
 }
 const live=createLive({ask,show,failed,free,stream}),{call}=live
 const REFUSED={failed:loginFailedDialog,closed:loginClosedDialog}
+const invitation=()=>lobby.room&&modal(...inviteDialog(lobby.room,{visitor:state.mode==='visitor',fresh:needsTutorial(state.me),closed,team:lobby.names()}))
+// Someone came with a link to a room. Whoever waits there may be gone, and that is better heard before logging in.
+async function invited(code,refused){
+ lobby.room={code}
+ const {host}=await post({act:'invite',code}).catch(()=>({}))
+ if(lobby.room?.code!==code)return
+ lobby.room=host===null?null:{code,host}
+ if(!refused)due.push(host===null?()=>modal(...roomGoneDialog(state.mode==='visitor')):invitation)
+ if(state&&!fighting(state.game))render()
+ showNext()
+}
 function enter(v,act){
  say=WORDS[v.mode]
  store.set('mode',v.mode)
@@ -183,8 +194,7 @@ function enter(v,act){
  if(refused)modal(...refused())
  if(v.me.named===false)due.push(()=>modal(...accountDialog(state.me,{first:true})))
  if(!fighting(v.game)&&v.game?.code!==code&&/^[0-9A-F]{6}$/.test(code)){
-  lobby.room=code
-  if(!refused)due.push(()=>lobby.room&&modal(...visitor?inviteDialog(code):joinDialog(code,lobby.names())))
+  invited(code,refused)
  }
  const to=lobby.room||asked.has('login')||duelling(v.game)?'/#arena':v.game&&!location.hash?'#arena':''
  if(to)history.replaceState(null,'',to)
@@ -300,6 +310,8 @@ const actions={
  },
  practice:openPractice,
  tutorial(){dialog.close();go('arena');if(state.game)leave();call('tutorial')},
+ // The invitation comes back once the tutorial is over.
+ warmup(){actions.tutorial();due.push(invitation)},
  solo(level){call('solo',{...lobby.payload(),difficulty:level})},
  rematch(){call('rematch',lobby.payload())},
  ranked(){call('ranked',{team:lobby.team})},
@@ -315,7 +327,7 @@ const actions={
   if(state.mode==='visitor')return actions.login()
   if(!isTeam(lobby.team))return toast('Pick three agents first')
   if(state.game)leave()
-  call('join',{code:lobby.room,team:lobby.team})
+  call('join',{code:lobby.room.code,team:lobby.team})
  },
  leave,
  giveup(){dialog.close();if(fighting(state.game))leave()},
@@ -357,7 +369,7 @@ const actions={
  disconnect(){modal(...disconnectDialog(Object.keys(state.me.computers).length,state.online))},
  newkey(){call('newkey')}
 }
-const CONFIRMS=/^(solo|giveup|try|tutorial|rematch|ranked|create|connect|save|joinroom|login|quickjoin|move|agentin|upgrade)$/
+const CONFIRMS=/^(solo|giveup|try|tutorial|warmup|rematch|ranked|create|connect|save|joinroom|login|quickjoin|move|agentin|upgrade)$/
 document.addEventListener('click',e=>{
  const el=e.target.closest('button,a[href^="#"]'),[act,...rest]=(el?.dataset.do??'').split(':'),place=placeOf(el),idle=!live.sending&&!fighting(state?.game)
  if(!state||!el||occupied()&&/^(move|agentin|change|keep)$/.test(act))return

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {accountDialog,badgeNews,disconnectDialog,friendDialog,giveUpDialog,inviteDialog,joinDialog,loginClosedDialog,newAgentsDialog,practiceDialog} from './dialogs.js'
+import {accountDialog,badgeNews,disconnectDialog,friendDialog,giveUpDialog,inviteDialog,loginClosedDialog,newAgentsDialog,practiceDialog} from './dialogs.js'
 import {tabTitle,WORDS} from './words.js'
 import {achievements} from '../shared/achievements.js'
 import {newPlayer} from '../shared/player.js'
@@ -37,9 +37,16 @@ test('someone who isn’t on the list is told so, and can still practice',()=>{
  assert.deepEqual([title,buttons(html)],['Not open to everyone yet',['try','ok']])
  assert.match(text(html),/your GitHub account isn’t on the list\. No account was made\./)
 })
-test('an invite leads to the room, or to logging in first',()=>{
- const actions=([title,html])=>[title,buttons(html)[0]]
- assert.deepEqual([actions(joinDialog('0FFCD0','Barista')),actions(inviteDialog('0FFCD0'))],[['Join room 0FFCD0','joinroom'],['Join room 0FFCD0','login']])
+test('an invite says who waits, the rules in one line, and offers practice to someone new',()=>{
+ const show=(who,room={code:'0FFCD0',host:'Ada'})=>inviteDialog(room,{visitor:false,fresh:false,closed:false,team:'Barista',...who})
+ const [title,html]=show({visitor:true,fresh:true})
+ assert.equal(title,'Ada wants to fight you')
+ assert.match(text(html),/^Pick a move in secret\. Quick beats Shield, Shield beats Power, Power beats Quick\. Log in with GitHub first\. You come straight back here\. Log in to fight Ada Practice first \(2 minutes\) Not now$/)
+ assert.deepEqual(buttons(html),['joinroom','warmup','ok'])
+ assert.deepEqual(buttons(show({})[1]),['joinroom','ok'])
+ assert.match(text(show({visitor:true,closed:true})[1]),/only for invited testers for now/)
+ assert.equal(show({},{code:'0FFCD0'})[0],'Your friend wants to fight you')
+ assert.equal(show({},{code:'0FFCD0',host:'<b>'})[0],'&#60;b&#62; wants to fight you')
 })
 test('open rooms come first, and there is one gold button',()=>{
  const team=['barista','tracer','astronomer'],[,html]=friendDialog(team,[{code:'0FFCD0',host:'<b>',title:''}])

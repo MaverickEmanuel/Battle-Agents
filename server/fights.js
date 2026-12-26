@@ -261,5 +261,10 @@ export function createFights({store,listed,here,tell}){
   const openRooms=!listed?[]:[...fights.values()].filter(r=>listedRoom(r)&&waiting(r)&&r.keys[0]!==id).map(r=>{const {name,title}=store.player(r.keys[0]);return {code:r.code,host:name,title}})
   return {openRooms,computerLeft:computerLeft(id),game:g&&gameFor(g,g.keys.indexOf(id)),...(running(g)&&!g.solo&&{left:Math.max(0,g.deadline-Date.now())})}
  }
- return {act,view,audience,tick,sweep}
+ // The name of whoever waits in this room, for someone with the link to it. null: nobody waits there any more.
+ function hostOf(code){
+  const g=fights.get(code)
+  return g?.kind==='room'&&waiting(g)?store.player(g.keys[0]).name:null
+ }
+ return {act,view,hostOf,audience,tick,sweep}
 }

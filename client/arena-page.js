@@ -19,7 +19,7 @@ import {again,endOf,lessonOf,resultLines,worthText} from './result.js'
 import {whereIs} from './road.js'
 import {nextStep,steps} from './steps.js'
 import {keyFor,store} from './store.js'
-import {bar,btn,count,esc,mini,names,plural,timeTo,write} from './ui.js'
+import {bar,btn,esc,mini,names,plural,timeTo,write} from './ui.js'
 import {isPlayer,WORDS} from './words.js'
 
 const HIDDEN='stepsHidden'
@@ -28,6 +28,7 @@ const MAIN='ranked'
 export function createArenaPage(root,{arena,vfx,fight,goTo}){
  const $=s=>root.querySelector(s)
  // rivals: the computer's team in practice, or null for the next one in line. ends: when the search ends.
+ // room: {code, host} of an invitation that is still open. host is missing until the game has said who it is.
  let state=null,team=[...STARTERS],rivals=null,room=null,ends=0
 
  function strip(){
@@ -54,7 +55,7 @@ export function createArenaPage(root,{arena,vfx,fight,goTo}){
  const big=(act,label,lines,{gold=false,off=''}={})=>'<button class="fight-button'+(gold?' gold':'')+'" data-do="'+act+'"'+(off?' disabled':'')+'><span class="line">'+icon(act)+(off||label)+'</span>'+lines.map(l=>'<small>'+l+'</small>').join('')+'</button>'
  function lobbyButtons(gold){
   const {me,mode,computerLeft}=state,off=team.length===TEAM?'':'Pick '+(TEAM-team.length)+' more'
-  const invited=room?btn('joinroom',(mode==='visitor'?'Log in to join room ':'Join room ')+room,'gold wide'):''
+  const invited=room?btn('joinroom',(mode==='visitor'?'Log in to fight ':'Fight ')+(room.host?esc(room.host):'your friend'),'gold wide'):''
   const practice=(lines,gold=false)=>big('practice','Practice',lines,{gold,off})
   if(mode==='practice')return practice(['Against the computer.','Pick how hard it plays.'],true)
   if(mode==='visitor')return invited+practice([me.tutored?'Against the computer.':'A first fight that shows you the rules.','No account needed.'],!room)+big('login','Log in with GitHub',['Fight other players for trophies.','Your coding unlocks more agents.'])
@@ -152,7 +153,7 @@ export function createArenaPage(root,{arena,vfx,fight,goTo}){
   redate(){if(!state.game)write($('#strip'),strip())},
   get team(){return team},
   get room(){return room},
-  set room(code){room=code},
+  set room(next){room=next},
   get rivals(){return rivals},
   enter(me,mode){
    let last=me.team

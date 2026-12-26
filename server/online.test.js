@@ -79,11 +79,43 @@ test('online, a request from this computer is nobody special', async t => {
   const github = { clientId:'id', clientSecret:'secret', url:'http://github.test', apiUrl:'http://github.test' }
   const {host,client,saved} = start(t, { url:'https://play.test', github })
   for (const who of [host,client('10.0.0.7')]) {
-    assert.deepEqual(await who('state'), {online:true,signedOut:true,url:'https://play.test'})
+    assert.deepEqual(await who('state'), {online:true,signedOut:true,url:'https://play.test',closed:false})
     await who('create', {team:TEAM}, 401)
   }
   assert.equal((await host.listen('one')).status, 401)
   assert.deepEqual([saved().users,saved().host], [[],undefined])
+})
+
+test('an invite link says who waits there, before logging in, and nothing else', async t => {
+  const game = await online(t), ada = await game.player('ada'), visitor = game.browser()
+  const {code} = (await ada('create', {team:TEAM})).game, seen = []
+  const ask = async (who, code) => { seen.push(await who('invite', {code})); return seen.at(-1) }
+  assert.deepEqual(await ask(visitor, code), {host:'ada'})
+  const bob = await game.player('bob')
+  assert.deepEqual(await ask(bob, code), {host:'ada'})
+  for (const other of ['FFFFFF','',null,{},'__proto__']) assert.deepEqual(await ask(visitor, other), {host:null})
+  const {code:search} = (await bob('ranked', {team:TEAM})).game
+  assert.deepEqual(await ask(visitor, search), {host:null}, 'a search is not a room')
+  await bob('leave')
+  await bob('join', {code,team:TEAM})
+  assert.deepEqual(await ask(visitor, code), {host:null}, 'the fight has started')
+  const {users} = game.saved()
+  for (const u of users) for (const secret of [u.id,u.tracker]) assert(!JSON.stringify(seen).includes(secret))
+})
+
+test('asking about rooms counts towards what a visitor may ask', async t => {
+  const visitor = (await online(t)).browser()
+  const ask = async () => (await visitor.visit('/api', { method:'POST', headers:{'content-type':'application/json'}, body:'{"act":"invite","code":"FFFFFF"}' })).status
+  let status = await ask()
+  assert.equal(status, 200)
+  for (let i = 0; status === 200 && i < 500; i++) status = await ask()
+  assert.equal(status, 429)
+})
+
+test('visitors hear that only invited players can log in, never who', async t => {
+  const said = await (await online(t, { players:'ada,bob' })).browser()('state')
+  assert.equal(said.closed, true)
+  assert.doesNotMatch(JSON.stringify(said), /ada|bob/)
 })
 
 test('only the game\'s own pages may ask, and its cookies stay on https', async t => {

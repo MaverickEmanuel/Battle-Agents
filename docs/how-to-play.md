@@ -18,7 +18,7 @@ The game has the same guide with pictures, and a small stage where you can try e
 3. Play the practice fight. It takes a few minutes and teaches the three moves.
 4. Open **Connect** and paste the line for the coding tool you use most. The plugin it installs also counts the other two. The page says "Connected" when it first hears from your computer.
 
-For now, only invited people can log in. Everyone else can practice without an account: press **Try a fight first**.
+For now, only invited people can log in. Everyone else can practice without an account: press **Play now**.
 
 **On your own computer** there is no login and nothing to connect. Press **Play** and choose a name. Your coding counts while the game runs.
 
