@@ -18,7 +18,7 @@ import {again,endOf,resultLines,worthText} from './result.js'
 import {whereIs} from './road.js'
 import {nextStep,steps} from './steps.js'
 import {keyFor,store} from './store.js'
-import {bar,btn,count,esc,mini,names,write} from './ui.js'
+import {bar,btn,esc,mini,names,plural,write} from './ui.js'
 import {isPlayer,WORDS} from './words.js'
 
 const HIDDEN='stepsHidden'
@@ -34,7 +34,7 @@ export function createArenaPage(root,{arena,vfx,fight,goTo}){
   const {me,mode}=state
   if(!isPlayer(mode))return '<p>'+WORDS[mode].strip+'</p>'
   const {league,part,text}=whereIs(me.trophies),day=today(me,Date.now())
-  return '<a class="place" href="#leagues">'+shield(league.id)+'<span><b>'+league.name+'</b><small>'+count(me.trophies)+' trophies</small></span></a>'
+  return '<a class="place" href="#leagues">'+shield(league.id)+'<span><b>'+league.name+'</b><small>'+plural(me.trophies,'trophy','trophies')+'</small></span></a>'
    +'<div class="to-next">'+bar(part,text)+'<small>'+text+'</small></div>'
    +'<div class="day-coins">'+coin()+'<span><b>'+day.coins+' of '+COINS.fightsADay+' coins today</b><small>'+(day.won?'From fights. It starts again at midnight UTC.':'+'+COINS.firstWin+' more for your first ranked win today')+'</small></span></div>'
    +(me.streak>1?'<div class="on-a-run"><b>'+me.streak+'</b><small>wins in a row</small></div>':'')
@@ -63,7 +63,7 @@ export function createArenaPage(root,{arena,vfx,fight,goTo}){
    +big('friend','Play a friend',['Everyone fights at level 1.','No trophies.'],{off})+practice(['Against the computer.','No trophies, a few coins.'])
  }
  const waiting=g=>g.kind==='ranked'
-  ?'<span class="invite"><b>Looking for someone near '+count(state.me.trophies)+' trophies…</b><br><small id="looking"></small></span>'+btn('leave','Cancel','exit')
+  ?'<span class="invite"><b>Looking for someone near '+plural(state.me.trophies,'trophy','trophies')+'…</b><br><small id="looking"></small></span>'+btn('leave','Cancel','exit')
   :'<span class="invite">'+WORDS[state.mode].room+' <b>'+g.code+'</b><br><code>'+esc(link(g))+'</code></span>'+btn('copy','Copy invite','gold')+btn('leave','Cancel','exit')
  function doneButtons(g){
   const {act,label}=again(g,{mode:state.mode,rivals})

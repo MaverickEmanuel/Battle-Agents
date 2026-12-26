@@ -12,6 +12,9 @@ const HOME=[
  {title:'Choose your name',text:'There is no account. Everything is kept on the computer that runs the game.'},
  {title:'Use your coding tools',text:'Your work in Claude Code, Codex and Antigravity counts by itself while the game runs. A friend who joins over Wi-Fi pastes one line.'}
 ]
+export const PAGES={arena:'Arena',agents:'Agents',leagues:'Leagues',leaderboard:'Leaderboard',progress:'Progress'}
+export const pageName=page=>({...PAGES,connect:'Connect',guide:'How to play'})[page]??''
+export const tabTitle=(page,turn)=>[turn&&'Your turn',pageName(page),'SwarmBrawl'].filter(Boolean).join(' · ')
 export const isPlayer=mode=>mode==='online'||mode==='local' // someone whose progress is kept
 export const WORDS={
  practice:{

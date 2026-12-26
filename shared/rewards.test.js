@@ -146,6 +146,8 @@ test('an upgrade is paid once, however often the button is pressed',()=>{
  upgrade(u,'barista',3,NOW)
  assert.deepEqual([u.levels,u.coins],[{barista:3},7])
  assert.equal(upgradeProblem(u,'barista',4),'You need '+(LEVELS.costs[2]-7)+' more coins')
+ u.coins=LEVELS.costs[2]-1
+ assert.equal(upgradeProblem(u,'barista',4),'You need 1 more coin')
 })
 test('an upgrade needs an unlocked agent, the next level and enough coins',()=>{
  const u=player({coins:1e6,levels:{tracer:LEVELS.max}})

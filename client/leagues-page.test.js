@@ -7,7 +7,7 @@ test('the road shows where a player is, what they have passed and what each leag
  const cards=roadHtml(412).split('<li ').slice(1)
  assert.equal(cards.length,6)
  assert.deepEqual(cards.map(c=>c.includes('You are here')),[false,true,false,false,false,false])
- assert.deepEqual(cards.map(c=>c.includes('reached</span>')),[true,false,false,false,false,false])
+ assert.deepEqual(cards.map(c=>c.includes(', reached</span>')),[true,false,false,false,false,false])
  assert.deepEqual(cards.map(c=>c.match(/data-land="(\w+)"/)[1]),['bronze','silver','gold','platinum','diamond','champion'])
  assert.match(text(cards[2]),/Gold From 700 trophies A win \+30 trophies \+14 coins A loss −23 trophies For reaching it 400 coins, once Can be unlocked/)
  assert.doesNotMatch(roadHtml(null),/You are here|reached</)

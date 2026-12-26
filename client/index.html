@@ -16,6 +16,7 @@
 <section class=vault><h2>Your first team is waiting</h2><p class=first-team></p><div class=vault-go></div><div class=starters aria-hidden=true></div><p class=source><a href="https://github.com/MaverickEmanuel/Battle-Agents">Source on GitHub</a></p></section>
 </div>
 </div>
+<p id=page-name class=sr role=status></p>
 <main class=wrap>
 <div id=loading role=status hidden><p>Loading…</p></div>
 <div id=broken class="box broken" role=alert hidden><h1>The game doesn’t answer</h1><p>Check your connection.</p><button class=gold>Reload</button></div>
@@ -60,7 +61,7 @@
 <div id=connect-view hidden></div>
 <div id=guide-view hidden></div>
 </main>
-<dialog><button id=close aria-label=Close>×</button><div id=content></div></dialog><output popover=manual></output>
+<dialog aria-labelledby=dialog-title><button id=close aria-label=Close>×</button><div id=content></div></dialog><output popover=manual></output>
 <script type=module src="/app.js"></script>
 <script id="boot">
 // Until the scripts are here and the game has answered, this shows the top of the landing page, "Loading" or what is wrong.

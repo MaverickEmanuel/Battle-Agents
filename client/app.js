@@ -19,7 +19,7 @@ import {copy,dialog,modal,onClose,placeOf,refocus,toast} from './overlay.js'
 import {markPage,renderHeader} from './header.js'
 import {icon} from './icons.js'
 import {createNews} from './news.js'
-import {isPlayer,WORDS} from './words.js'
+import {isPlayer,tabTitle,WORDS} from './words.js'
 import {createArena} from './art/arena.js'
 import {drawArena} from './art/arenas.js'
 import {createStage} from './art/stage.js'
@@ -59,6 +59,7 @@ const fighting=g=>!!g&&g.p.length===2&&g.winner==null
 const duelling=g=>fighting(g)&&!g.solo
 // On phones, the bar with the pages makes room for a fight.
 const markFight=()=>document.body.classList.toggle('fighting',shown==='arena'&&fighting(state?.game))
+const nameTab=()=>{document.title=tabTitle(shown,duelling(state.game)&&!state.game.mine)}
 const loginUrl=()=>'/login'+(lobby.room?'?room='+lobby.room:'')
 
 // kept: the keyboard's place when a round began, as its buttons are off while it plays.
@@ -68,7 +69,7 @@ function render(){
  kept=null
  renderHeader(state,loginUrl())
  markFight()
- document.title=(duelling(g)&&!g.mine?'Your turn · ':'')+'SwarmBrawl'
+ nameTab()
  $('#music').textContent='♫ Music '+(music.on?'on':'off')
  music.setBattle(fighting(g))
  $('#sound').innerHTML=icon('sound')+'Sound '+(sound?'on':'off')
@@ -101,6 +102,7 @@ function route(){
   document.body.classList.toggle('at-home',view==='home')
   markPage(view)
   markFight()
+  nameTab()
  }
  pages[view].render(state)
  if(!same)scrollTo(0,0)
@@ -271,6 +273,12 @@ const actions={
  sound(){sound=!sound;store.set('mute',sound?'0':'1');quiet();render()},
  view:(...at)=>go(at.join('/')),
  ok(){dialog.close()},
+ // Past the header. The place is only there while the keyboard is on it, so a click elsewhere behaves as before.
+ skip(){
+  const to=$(shown==='home'?'#home':'main')
+  to.tabIndex=-1;to.focus()
+  to.addEventListener('blur',()=>to.removeAttribute('tabindex'),{once:true})
+ },
  agent(id){dialog.close();go('agents/'+id)},
  profile(){modal(...accountDialog(state.me,{online:state.mode==='online'}))},
  logout(){call('logout')},

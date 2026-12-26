@@ -10,7 +10,7 @@ export function toast(msg,{stay=false,ms=3200}={}){
 }
 export function modal(title,html){
  if(!dialog.open)opener=placeOf(document.activeElement)
- $('#content').innerHTML='<h3>'+title+'</h3>'+html
+ $('#content').innerHTML='<h3 id="dialog-title">'+title+'</h3>'+html
  if(!dialog.open)dialog.showModal()
  dialog.scrollTop=0
  $('#content input:not([readonly]),#content .gold')?.focus({preventScroll:true})

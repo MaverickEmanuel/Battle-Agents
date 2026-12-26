@@ -94,6 +94,10 @@ canvas.mini{position:static;inset:auto;width:80px;height:80px;flex:none;image-re
 @keyframes rise{from{opacity:0;transform:translate(-50%,24px)}}
 @keyframes fade{from{opacity:0}}
 
+.skip{position:fixed;z-index:30;left:14px;top:14px}
+.skip:not(:focus){transform:translateY(-90px)}
+main:focus,#home:focus{outline:none}
+
 /* Header. On phones, the pages are a bar at the bottom of the screen. */
 header{position:relative;z-index:20;background:var(--ink);color:#fff;border-bottom:4px solid var(--deep)}
 header .row{height:76px;gap:10px}
@@ -101,7 +105,7 @@ header strong{gap:10px;white-space:nowrap}
 .brand{text-decoration:none;margin-right:auto}
 .bee{height:52px;vertical-align:0;overflow:visible}
 header a,header button{-webkit-user-select:none;user-select:none}
-nav{display:flex;align-self:stretch}
+nav{flex:none;display:flex;align-self:stretch}
 nav a{position:relative;display:grid;align-content:center;justify-items:center;gap:6px;min-width:76px;padding:4px 8px 0;text-decoration:none;font-size:13px;color:var(--soft)}
 nav a:after{content:'';position:absolute;inset:auto 10px 0;height:5px;background:var(--gold);transform:scaleX(0);transition:transform .18s var(--snap)}
 nav a:hover{color:#fff}
@@ -111,14 +115,16 @@ nav a[aria-current]:after{transform:none}
 nav .glyph{transition:transform .18s var(--snap)}
 nav a:hover .glyph,nav a[aria-current] .glyph{transform:translateY(-2px) scale(1.12)}
 .dot{position:absolute;top:12px;left:calc(50% + 10px);width:11px;height:11px;background:var(--gold);border:2px solid var(--ink)}
-.purse{display:flex;align-items:center;gap:8px}
+.purse{display:flex;align-items:center;gap:8px;min-width:0}
 .purse a,header button,#login,#help{display:flex;align-items:center;gap:7px;height:42px;padding:0 11px;background:var(--deep);border:2px solid #3b4675;color:#fff;box-shadow:none;text-decoration:none;white-space:nowrap;font-variant-numeric:tabular-nums}
 .purse a:hover,header button:hover,#login:hover,#help:hover{border-color:var(--gold);transform:none;box-shadow:none;filter:none}
 .purse b{display:inline-block}
 .purse i{display:contents}
+.purse a{flex:none}
 .purse .px{height:26px;vertical-align:0}
 .purse .coin{height:22px}
-#user{padding:0 12px 0 4px;overflow:hidden}
+#user{padding:0 12px 0 4px;overflow:hidden;min-width:0}
+#user span{overflow:hidden;text-overflow:ellipsis}
 #user canvas.mini{width:40px;height:40px;margin-bottom:-4px}
 #login{background:var(--gold);color:var(--ink);border-color:var(--deep);font:15px bits}
 #help{flex:none;padding:0;width:42px;justify-content:center}
@@ -128,7 +134,7 @@ nav a:hover .glyph,nav a[aria-current] .glyph{transform:translateY(-2px) scale(1
  .brand:hover .cross{animation:jab .5s .25s steps(4) infinite}
 }
 @keyframes jab{50%{transform:translate(0,-6px)}}
-@media(max-width:1200px){.brand strong>span{display:none}#user span{max-width:8ch;overflow:hidden;text-overflow:ellipsis}}
+@media(max-width:1200px){.brand strong>span{display:none}}
 @media(max-width:960px){#user{padding:0 4px}#user span{display:none}}
 @media(max-width:900px){
  body{padding-bottom:calc(66px + env(safe-area-inset-bottom))}

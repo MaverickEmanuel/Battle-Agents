@@ -13,7 +13,9 @@ export const tag=id=>{const f=agent(id).family;return '<span class="family '+f+'
 export const bar=(part,label,cls='')=>'<span class="bar '+cls+'" role="img" aria-label="'+label+'"><i style="width:'+Math.floor(Math.min(1,part)*100)+'%"></i></span>'
 export const count=n=>n.toLocaleString('en')
 export const plural=(n,one,many=one+'s')=>count(n)+' '+(n===1?one:many)
-export const amount=(n,unit='tokens')=>unit!=='tokens'?count(n):n>=1e9?+(n/1e9).toFixed(2)+'B':n>=1e6?+(n/1e6).toFixed(1)+'M':n>=1e3?Math.round(n/1e3)+'K':String(n)
+export const amount=(n,unit='tokens')=>unit!=='tokens'?count(n):n>=1e9?+(n/1e9).toFixed(2)+'B':n>=999500?+(n/1e6).toFixed(1)+'M':n>=1e3?Math.round(n/1e3)+'K':String(n)
+// For the header, where only so much fits.
+export const short=n=>n<1e5?count(n):amount(n)
 export const write=(el,html)=>{if(el.shown!==html){el.innerHTML=html;el.shown=html}}
 export const names=ids=>ids.map(id=>agent(id).name).join(', ').replace(/, ([^,]*)$/,' and $1')
 export const titleOf=t=>{const a=achievements.find(x=>x.id===t);return a?' <i class="earned-title">'+a.name+'</i>':''}
