@@ -12,7 +12,7 @@ import {hasAgent} from '../shared/unlocks.js'
 import {drawArena} from './art/arenas.js'
 import {stageOf,STAGES} from './art/stages/index.js'
 import {agentCard,movesLine} from './cards.js'
-import {cutOff,makesRoom,teamOrder,upgradable} from './goals.js'
+import {cutOff,teamOrder,toggled,upgradable} from './goals.js'
 import {levelName} from './dialogs.js'
 import {coin,icon,shield,trophy} from './icons.js'
 import {again,endOf,lessonOf,resultLines,whyOf,worthText} from './result.js'
@@ -149,11 +149,10 @@ export function createArenaPage(root,{arena,vfx,fight,goTo}){
  }
  // Adds an agent to the team or takes it out. Returns who had to make room, if anyone did.
  function toggle(id){
-  const had=team.includes(id),out=had||team.length<TEAM?undefined:makesRoom(state.me,team,chosen,id)
-  team=had?team.filter(x=>x!==id):[...team.filter(x=>x!==out),id]
-  if(!had)chosen.set(id,out)
+  const next=toggled(state.me,team,chosen,id)
+  team=next.team
   if(!isPlayer(state.mode))store.set('team',JSON.stringify(team))
-  return out
+  return next.out
  }
  const link=g=>state.url+'/?room='+g.code
  const foes=()=>cpuTeam(rivals,state.me.progress.cpuWins,team)

@@ -1,6 +1,7 @@
 // What an agent needs and what to do about it, in words. No DOM in here, so tests can read it.
 import {agents} from '../shared/agents.js'
 import {DAY} from '../shared/days.js'
+import {TEAM} from '../shared/fight.js'
 import {HARNESSES,TOOLS} from '../shared/harnesses.js'
 import {leagueAt,worth} from '../shared/league.js'
 import {levelOf} from '../shared/player.js'
@@ -47,12 +48,18 @@ export function winsLeft(me,id){
  const wins=how=>Math.ceil((trophies.goal-trophies.have)/worth(me.trophies,me.trophies,how).win),players=wins(),computer=wins({cpu:true})
  return trophies.done?'':'That is about '+plural(players,'win')+(computer>players?' against players, or '+computer+' against the computer.':'.')
 }
-// Who leaves a full team for `id`: the lowest level, and of equals the one further back. chosen: who has been added since
-// the last fight, and who left for them. Those stay, so that three presses give a new team of three. Someone who comes back
-// takes the place of whoever they had left for.
-export function makesRoom(me,team,chosen,id){
- const back=team.find(x=>chosen.get(x)===id)
- if(back)return back
+// Adds `id` to a team, or takes it out: {team, out}. out: who left a full team for it. That is the lowest level, and of equals
+// the one further back. chosen: who has been added since the last fight, and who left for them. Those stay, so that three
+// presses give a new team of three. Someone who comes back takes the place of whoever they had left for.
+export function toggled(me,team,chosen,id){
+ if(team.includes(id)){chosen.delete(id);return {team:team.filter(x=>x!==id)}}
+ if(team.length<TEAM){chosen.set(id);return {team:[...team,id]}}
+ const undone=team.find(x=>chosen.get(x)===id),out=undone??makesRoom(me,team,chosen)
+ chosen.delete(out)
+ if(!undone)chosen.set(id,out)
+ return {team:[...team.filter(x=>x!==out),id],out}
+}
+function makesRoom(me,team,chosen){
  const others=team.filter(id=>!chosen.has(id))
  return others.length?others.toReversed().reduce((a,b)=>levelOf(me,b)<levelOf(me,a)?b:a):team[0]
 }

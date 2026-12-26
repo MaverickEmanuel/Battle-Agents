@@ -198,9 +198,10 @@ async function sawTutorial(){
  return reply({act:'tutored'}).catch(()=>state)
 }
 const live=createLive({ask,show,failed,free,stream,missed}),{call}=live
-const keeper=createKeeper(async team=>{
- await post({act:'team',team})
- if(state.me.team.join()===team.join())return
+// created: whose team it is. Another tab may have logged in someone else, and this page may not know yet.
+const keeper=createKeeper(async({team,created})=>{
+ await post({act:'team',team,created})
+ if(state.me.created!==created||state.me.team.join()===team.join())return
  state.me.team=team;render()
 })
 const REFUSED={failed:loginFailedDialog,closed:loginClosedDialog}
@@ -339,7 +340,7 @@ const openPractice=()=>modal(...practiceDialog(state.me,{foes:lobby.foes(),chose
 function keepTeam(){
  if(!isPlayer(state.mode)||!isTeam(lobby.team))return
  state.me.team=lobby.team
- keeper.keep(lobby.team)
+ keeper.keep({team:lobby.team,created:state.me.created})
 }
 function joined(id,out){
  const {name}=agent(id)

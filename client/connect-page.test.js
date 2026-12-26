@@ -38,6 +38,7 @@ test('the line under the steps says what has arrived and what is left to do',()=
  assert.deepEqual(said(second,'claude'),[true,'2 computers connected.','One of them has counted nothing yet. The next reply counts.'])
  assert.equal(said(me({computers:{...second.computers,a:{...used.a,at:now+1}}}),'claude')[2],'One of them has counted nothing yet. The next reply counts.','also while another one works')
  assert.equal(said(me({computers:{...used,b:{os:'darwin',at:now-864e5}}}),'claude')[1],'2 computers connected.')
+ assert.deepEqual(said(me({computers:{b:{os:'darwin',at:now-30*36e5}}}),'codex'),[true,'Connected.','Now do step 3. Codex counts nothing before that.'],'the only one, however long ago')
  const quiet=me({computers:{a:{...used.a,at:now-3*864e5}}})
  assert.deepEqual(said(quiet,'codex'),[true,'1 computer connected.','Last seen 3 days ago. Coded since then? Do step 3 again.'])
  assert.deepEqual([counted,second,quiet].map(m=>arrival(m,'codex',now).todo),[false,true,true],'leaving is the main thing only when nothing is left to do')

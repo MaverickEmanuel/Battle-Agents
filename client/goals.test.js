@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {newPlayer} from '../shared/player.js'
-import {agentAction,closeness,cutOff,estimate,goalRows,makesRoom,sorted,teamOrder,upgradable,winsLeft} from './goals.js'
+import {agentAction,closeness,cutOff,estimate,goalRows,sorted,teamOrder,toggled,upgradable,winsLeft} from './goals.js'
 
 const M=1e6,TEAM=['barista','tracer','astronomer']
 const player=({claude={},...more}={})=>{
@@ -64,17 +64,18 @@ test('which agents can be upgraded',()=>{
  assert.deepEqual(upgradable(player({coins:10})),[])
 })
 test('the lowest level leaves a full team, and nobody who has just been added',()=>{
- const me=player({levels:{barista:9,tracer:10,astronomer:4,gamer:4,headphones:1,detective:1}}),chosen=new Map()
- const add=(team,id)=>{const out=makesRoom(me,team,chosen,id);chosen.set(id,out);return [...team.filter(x=>x!==out),id]}
- let team=add(['tracer','astronomer','barista'],'headphones')
- assert.deepEqual(team,['tracer','barista','headphones'])
- team=add(team,'detective')
- assert.deepEqual(team,['tracer','headphones','detective'])
- team=add(team,'gamer')
- assert.deepEqual(team,['headphones','detective','gamer'],'three presses give a new team')
- assert.deepEqual(add(team,'matcha'),['detective','gamer','matcha'],'then the first of them makes room')
- assert.equal(makesRoom(player(),TEAM,new Map(),'gamer'),'astronomer','of equals, the one furthest back')
- assert.equal(makesRoom(me,['tracer','headphones','detective'],new Map([['headphones','astronomer'],['detective','barista']]),'astronomer'),'headphones','someone who comes back')
+ const me=player({levels:{barista:5,tracer:10,astronomer:4,gamer:2,headphones:1,detective:1}})
+ const press=(team,...ids)=>{const chosen=new Map();for(const id of ids)({team}=toggled(me,team,chosen,id));return team}
+ const team=['tracer','astronomer','barista']
+ assert.deepEqual(press(team,'headphones'),['tracer','barista','headphones'])
+ assert.deepEqual(press(team,'headphones','detective'),['tracer','headphones','detective'])
+ assert.deepEqual(press(team,'headphones','detective','gamer'),['headphones','detective','gamer'],'three presses give a new team')
+ assert.deepEqual(press(team,'headphones','detective','gamer','matcha'),['detective','gamer','matcha'],'then the first of them makes room')
+ assert.deepEqual(press(team,'headphones','detective','astronomer'),['tracer','detective','astronomer'],'someone who comes back')
+ assert.deepEqual(press(team,'headphones','detective','astronomer','barista','gamer'),['tracer','barista','gamer'],'and then all is as before')
+ assert.deepEqual(press(team,'barista'),['tracer','astronomer'])
+ assert.deepEqual(press(team,'barista','headphones'),['tracer','astronomer','headphones'])
+ assert.equal(toggled(player(),TEAM,new Map(),'gamer').out,'astronomer','of equals, the one furthest back')
 })
 test('someone whose work has counted hears that no computer is connected any more',()=>{
  const me=player({claude:{tokens:5}}),at=(more,state={})=>cutOff({mode:'online',local:false,me:{...me,...more},...state})

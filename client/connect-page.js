@@ -38,8 +38,8 @@ export function commandHtml(paste,{game,key},shown){
 // todo: something is still to do, and then leaving isn't the main thing on the page. waited: how long nothing has come, in ms.
 export function arrival(me,tool,now,waited=0){
  const {name}=HARNESSES[tool],{atOnce,next}=SETUP[tool],all=Object.values(me.computers),last=Math.max(0,...all.map(c=>c.at))
- // batch: it has reported work, not only said hello. One that said no more for a day has been given up.
- const waiting=all.filter(c=>!c.batch&&now-c.at<DAY).length
+ // batch: it has reported work, not only said hello. Beside one that works, one that said no more for a day has been given up.
+ const idle=all.filter(c=>!c.batch),waiting=(idle.length<all.length?idle.filter(c=>now-c.at<DAY):all).length
  if(last&&!waiting){
   const quiet=silent(me,now)
   return {done:true,text:plural(all.length,'computer')+' connected.',more:'Last seen '+ago(last,now)+'. '+(quiet?'Coded since then? Do step 3 again.':'Paste the line on another one, and this becomes '+(all.length+1)+'.'),todo:quiet}
