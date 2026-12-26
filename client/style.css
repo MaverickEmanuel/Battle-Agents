@@ -314,7 +314,7 @@ canvas,#stage{position:absolute;inset:0;width:100%;height:100%;image-rendering:p
 .card canvas.mini{width:120px;height:120px}
 .card b{font-size:clamp(10px,1.17vw,15px)}
 .card small{font-size:12px}
-.card .nums{display:grid;grid-template-columns:repeat(3,1fr);width:100%;font:bold 13px var(--text);margin-top:4px}
+:is(.card,.fighter) .nums{display:grid;grid-template-columns:repeat(3,1fr);width:100%;font:bold 13px var(--text);margin-top:4px}
 .nums i{display:block;font:normal 11px var(--text)}
 .card .lv{position:absolute;left:0;top:0;background:var(--ink);color:#fff;font:bold 12px var(--text);padding:4px 7px}
 .card .lv svg{width:13px;height:13px;display:block}

@@ -19,6 +19,19 @@ test('both players read about the same round from their own side',()=>{
  assert.deepEqual(told([QUICK,QUICK]),['Clash! Both attacks land: you deal 19 and take 16.','Clash! Both attacks land: you deal 16 and take 19.'])
  assert.deepEqual(told([QUICK,SHIELD]),['Your Quick smashes their Shield for 24.','Their Quick smashes your Shield for 24.'])
  assert.deepEqual(told([SHIELD,QUICK]),['Their Quick smashes your Shield for 20.','Your Quick smashes their Shield for 20.'])
- assert.deepEqual(told([POWER,SHIELD]),['Barista’s shield stops your Power and hits back for 13.','Your shield stops Tracer’s Power and hits back for 13.'])
- assert.deepEqual(told([SHIELD,SHIELD]),['Two shields. Nothing happens.','Two shields. Nothing happens.'])
+ assert.deepEqual(told([POWER,SHIELD]),['Barista’s Shield stops your Power and hits back for 13.','Your Shield stops Tracer’s Power and hits back for 13.'])
+ assert.deepEqual(told([SHIELD,SHIELD]),['Two Shields. Nothing happens.','Two Shields. Nothing happens.'])
+})
+test('a hit that is harder than the button said tells why, to both players',()=>{
+ const g=newMatch([HOST,FRIEND])
+ g.p[0].team[0].compacted=2
+ g.p[1].team[0].compacted=1
+ const last=(mine,theirs)=>{
+  lockIn(g,0,{agent:0,move:mine})
+  lockIn(g,1,{agent:0,move:theirs})
+  return [0,1].map(side=>describe(viewFor(g,side).log.at(-1)))
+ }
+ assert.deepEqual(last(QUICK,QUICK),['Clash! Both attacks land: you deal 24 and take 24. Barista takes +25% because it sat out. Tracer takes +50% because it sat out.',
+  'Clash! Both attacks land: you deal 24 and take 24. Barista takes +25% because it sat out. Tracer takes +50% because it sat out.'])
+ assert.equal(last(POWER,SHIELD)[1],'Your Shield stops Tracer’s Power and hits back for 20. Tracer takes +50% because it sat out.')
 })

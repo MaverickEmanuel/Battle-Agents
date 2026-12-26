@@ -47,7 +47,8 @@ export function outcome(a,b){
  return a===QUICK||b===POWER?'win':'lose'
 }
 // Plays one round. Both picks are applied at the same moment. A side with nobody ready passes null.
-// Returns the next state, the events to animate, who fought, and who fell to whom.
+// Returns the next state, the events to animate, who fought, and who fell to whom. An event's wear is the share of its
+// damage that comes on top because the agent it hits has compacted.
 // Agent abilities (#17) belong here: every number a round uses passes through this function.
 export function resolve(g,picks,R=RULES){
  const n={round:g.round+1,winner:null,p:g.p.map(p=>({team:p.team.map(a=>({...a}))}))}
@@ -64,9 +65,11 @@ export function resolve(g,picks,R=RULES){
   const dmg=Math.round(damageOf(me.id,mine.move,me.level,R)*share*wearOf(target,R))
   const event={side:s,source:me.id,move:mine.move,dmg}
   if(smash)event.smash=true
+  if(dmg&&target.compacted)event.wear=wearOf(target,R)-1
   if(stopped){
    event.shield=target.id
    event.counter={dmg:Math.round(damageOf(target.id,SHIELD,target.level,R)*wearOf(me,R))}
+   if(me.compacted)event.counter.wear=wearOf(me,R)-1
    hurt[s]+=event.counter.dmg
   }
   hurt[1-s]+=dmg
