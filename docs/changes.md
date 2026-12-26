@@ -4,7 +4,7 @@ What changed in the game, newest day first. Add a line here when players or the 
 
 ## 26 December 2026
 
-- Every fight takes place somewhere else, picked at random.
+- Every fight takes place in one of 13 places, picked at random.
 - A merge to `main` puts the new version online by itself, once all checks pass.
 - In a fight between two players, whoever joined second read the damage the wrong way round. Now both read it right.
 - The three moves are called Quick, Power and Shield on every agent. The agent's own name for a move stands under it.
