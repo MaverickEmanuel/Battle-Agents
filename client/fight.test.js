@@ -31,7 +31,7 @@ test('a hit that is harder than the button said tells why, to both players',()=>
   lockIn(g,1,{agent:0,move:theirs})
   return [0,1].map(side=>describe(viewFor(g,side).log.at(-1)))
  }
- assert.deepEqual(last(QUICK,QUICK),['Clash! Both attacks land: you deal 24 and take 24. Barista takes +25% because it sat out. Tracer takes +50% because it sat out.',
-  'Clash! Both attacks land: you deal 24 and take 24. Barista takes +25% because it sat out. Tracer takes +50% because it sat out.'])
- assert.equal(last(POWER,SHIELD)[1],'Your Shield stops Tracer’s Power and hits back for 20. Tracer takes +50% because it sat out.')
+ assert.deepEqual(last(QUICK,QUICK),['Clash! Both attacks land: you deal 24 and take 24. Their Barista takes +25% because it sat out. Your Tracer takes +50% because it sat out.',
+  'Clash! Both attacks land: you deal 24 and take 24. Your Barista takes +25% because it sat out. Their Tracer takes +50% because it sat out.'])
+ assert.equal(last(POWER,SHIELD)[1],'Your Shield stops Tracer’s Power and hits back for 20. Their Tracer takes +50% because it sat out.')
 })

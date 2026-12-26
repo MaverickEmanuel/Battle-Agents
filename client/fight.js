@@ -35,11 +35,11 @@ function moveButton(a,m,{off,alone}){
  return '<button class="pick'+(m===POWER?' gold':'')+'" data-do="move:'+m+'"'+(off?' disabled':'')+'><span class="line"><kbd>'+'QWE'[m]+'</kbd> '+MOVES[m]+(a&&m!==SHIELD?' '+hit:'')+cost+'</span><small>'+(a?'<i>'+agent(a.id).moves[m].name+'.</i> ':'')+does+'.</small></button>'
 }
 // Why a hit was harder than the button said.
-const worn=(hit,id)=>hit?.wear?' '+name(id)+' takes +'+percent(hit.wear)+' because it sat out.':''
+const worn=(hit,id,side)=>hit?.wear?' '+(side?'Their ':'Your ')+name(id)+' takes +'+percent(hit.wear)+' because it sat out.':''
 export function describe({picks,events}){
  const [a,b]=picks.map(k=>k.move),late=picks[0].auto?'You ran out of time, so a random move was played. ':''
  if(!events.length)return late+'Two Shields. Nothing happens.'
- const why=events.map(e=>worn(e,picks[1-e.side].id)+worn(e.counter,e.source)).join('')
+ const why=events.map(e=>worn(e,picks[1-e.side].id,1-e.side)+worn(e.counter,e.source,e.side)).join('')
  const block=events.find(e=>e.shield)
  if(block)return late+(block.side?'Your Shield stops '+name(block.source)+'’s Power':name(block.shield)+'’s Shield stops your Power')+' and hits back for '+block.counter.dmg+'.'+why
  // Two attacks both land, so the only thing left is a quick into a shield.

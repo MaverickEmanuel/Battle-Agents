@@ -61,6 +61,6 @@ export function again(g,{mode,rivals}){
  if(g.tutorial&&g.winner)return {act:'tutorial',label:'Try again'}
  if(g.tutorial)return isPlayer(mode)?{act:'ranked',label:'Ranked fight'}:{act:'solo:spar',label:'Fight the computer'}
  if(g.kind==='ranked')return {act:'ranked',label:'Fight again'}
- if(g.kind==='room')return {act:'leave',label:'Back to the arena'}
+ if(g.kind==='room')return {act:'rematch',label:'Fight again'}
  return {act:'rematch',label:rivals||g.winner?'Try again':'Next opponents'}
 }

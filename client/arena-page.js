@@ -58,16 +58,17 @@ export function createArenaPage(root,{arena,vfx,fight,goTo}){
   const invited=room?btn('joinroom',(mode==='visitor'?'Log in to fight ':'Fight ')+(room.host?esc(room.host):'your friend'),'gold wide'):''
   const practice=(lines,gold=false)=>big('practice','Practice',lines,{gold,off})
   if(mode==='practice')return practice(['Against the computer.','Pick how hard it plays.'],true)
-  if(mode==='visitor')return invited+practice([me.tutored?'Against the computer.':'A first fight that shows you the rules.','No account needed.'],!room)+big('login','Log in with GitHub',['Fight other players for trophies.','Your coding unlocks more agents.'])
+  if(mode==='visitor')return invited+practice([me.tutored?'Against the computer.':'Learn the rules, or go straight in.','No account needed.'],!room)+big('login','Log in with GitHub',['Fight other players for trophies.','Your coding unlocks more agents.'])
   return invited+big('ranked','Ranked fight',worthText(me.trophies,computerLeft??0),{gold:gold&&!room,off})
    +big('friend','Play a friend',['Everyone fights at level 1.','No trophies.'],{off})+practice(['Against the computer.','No trophies, a few coins.'])
  }
  const waiting=g=>g.kind==='ranked'
   ?'<span class="invite"><b>Looking for someone near '+plural(state.me.trophies,'trophy','trophies')+'…</b><br><small id="looking"></small></span>'+btn('leave','Cancel','exit')
+  :g.meant?'<span class="invite"><b>Waiting for '+esc(g.meant)+'…</b><br><small>They can see that you want to fight again. If they have left, send them the invite.</small></span>'+btn('copy','Copy invite')+btn('leave','Cancel','exit')
   :'<span class="invite">'+WORDS[state.mode].room+' <b>'+g.code+'</b><br><code>'+esc(link(g))+'</code></span>'+btn('copy','Copy invite','gold')+btn('leave','Cancel','exit')
  function doneButtons(g){
   const {act,label}=again(g,{mode:state.mode,rivals})
-  return btn(act,label,'gold')+(state.mode==='visitor'?btn('login','Log in to keep what you win'):'')+(act==='leave'?'':btn('leave','Back to the arena'))
+  return btn(act,label,'gold')+(state.mode==='visitor'?btn('login','Log in to keep what you win'):'')+btn('leave','Back to the arena')
  }
  function controls(gold){
   const g=state.game
@@ -80,7 +81,7 @@ export function createArenaPage(root,{arena,vfx,fight,goTo}){
  function resultPanel(g){
   const {me,mode}=state
   if(g.tutorial)return ''
-  const lesson=g.winner===1&&lessonOf(g),first=lesson?'<p class="lesson">'+lesson+'</p>':''
+  const lesson=g.winner===1&&lessonOf(g),first=(g.again?'<p class="wants"><b>'+esc(g.p[1].name)+' wants to fight again.</b></p>':'')+(lesson?'<p class="lesson">'+lesson+'</p>':'')
   if(!isPlayer(mode))return first+'<p>'+WORDS[mode].after+'</p>'
   const mine=upgradable(me).find(id=>team.includes(id)),won=resultLines(g,me)
   const {league,part,text}=whereIs(me.trophies)

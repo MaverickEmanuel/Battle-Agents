@@ -86,6 +86,43 @@ test('online, a request from this computer is nobody special', async t => {
   assert.deepEqual([saved().users,saved().host], [[],undefined])
 })
 
+test('after a fight in a room, both can ask for another one, and nobody else hears of it', async t => {
+  const game = await online(t), [ada,bob,cy] = await Promise.all(['ada','bob','cy'].map(game.player)), seen = []
+  const ask = async (who, act, data) => { seen.push((await who(act, data)).game); return seen.at(-1) }
+  const {code} = await ask(ada, 'create', {team:TEAM})
+  await ask(bob, 'join', {code,team:TEAM})
+  assert.equal((await ask(ada, 'leave')) , undefined)
+  assert.equal((await ask(bob, 'state')).again, false)
+  const bobs = await bob.listen('b')
+
+  // Ada is back in the arena, so Bob waits. She can still come with the code.
+  const waiting = await ask(bob, 'rematch', {team:TEAM,tab:'b'})
+  assert.deepEqual([waiting.p.length,waiting.meant], [1,'ada'])
+  assert.equal(await ask(ada, 'state'), undefined)
+  await ask(ada, 'join', {code:waiting.code,team:TEAM})
+  await ask(bob, 'pick', pick(await ask(bob, 'state'), 1))
+  await bobs.told()
+
+  // This time Ada stays on the result, and sees that Bob wants to go again. Pressing the same button joins him.
+  let g = await ask(ada, 'state')
+  while (g.winner == null) {
+    if (!g.mine) await ask(ada, 'pick', pick(g, 0))
+    const theirs = await ask(bob, 'state')
+    if (theirs.winner == null && !theirs.mine) await ask(bob, 'pick', pick(theirs, 1))
+    g = await ask(ada, 'state')
+  }
+  const adas = await ada.listen('a'), next = await ask(bob, 'rematch', {team:TEAM})
+  await adas.told()
+  assert.equal((await ask(ada, 'state')).again, true)
+  assert.equal(await ask(cy, 'state'), undefined)
+  g = await ask(ada, 'rematch', {team:TEAM})
+  assert.deepEqual([g.code,g.p.map(p => p.name),g.again,g.meant], [next.code,['ada','bob'],undefined,undefined])
+  assert.equal((await ask(bob, 'state')).code, next.code)
+
+  for (const {id,tracker} of game.saved().users) for (const secret of [id,tracker]) assert(!JSON.stringify(seen).includes(secret))
+  for (const page of [adas,bobs]) await page.close()
+})
+
 test('an invite link says who waits there, before logging in, and nothing else', async t => {
   const game = await online(t), ada = await game.player('ada'), visitor = game.browser()
   const {code} = (await ada('create', {team:TEAM})).game, seen = []

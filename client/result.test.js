@@ -66,7 +66,7 @@ test('how a fight ended',()=>{
 test('the gold button after a fight',()=>{
  const label=(g,mode='online',rivals=null)=>again({winner:0,...g},{mode,rivals}).label
  assert.equal(label({kind:'ranked'}),'Fight again')
- assert.equal(label({kind:'room'}),'Back to the arena')
+ assert.equal(label({kind:'room'}),'Fight again')
  assert.equal(label({kind:'practice'}),'Next opponents')
  assert.equal(label({kind:'practice',winner:1}),'Try again')
  assert.equal(label({kind:'practice',tutorial:true}),'Ranked fight')
