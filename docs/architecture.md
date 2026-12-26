@@ -179,7 +179,7 @@ Before the database, players were kept in `save.json`. On the first start the st
 
 **Change a word on a page.** Search `client/` for a few words without an apostrophe, because the pages use ’ and not '. Text that differs between the ways to play is in the table in `client/words.js`, and `client/words.test.js` checks what every way needs. Dialogs are in `client/dialogs.js`, and the tutorial is in `client/tutorial-script.js`.
 
-**Change a stat or move name.** Edit the row in `shared/agents.js`, then run `npm run docs`, which fills the tables in the README and `docs/`. Check with `node tools/simulate-team-fights.js` that one change doesn't make an agent dominate.
+**Change a stat or move name.** Edit the row in `shared/agents.js`, then run `npm run docs`, which fills the tables in `docs/`. Check with `node tools/simulate-team-fights.js` that one change doesn't make an agent dominate.
 
 **Change a rule.** Its number is probably in `RULES` in `shared/fight.js`. Try it in the tuning lab first. Anything that depends on which agent is fighting belongs in `resolve()`.
 

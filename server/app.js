@@ -129,7 +129,7 @@ export function createApp({save,url,github,allows,ipHeader,log=console}){
  }
  function play(key,b,session){
   const by={id:key,tab:b.tab}
-  if(b.act==='join')limit(joining,key)
+  if(b.act==='join'||b.act==='invite')limit(joining,key)
   if(b.act==='board')return leaderboard(b,key)
   if(b.act==='history')return {history:store.history(key)}
   if(b.act==='invite')return {host:fights.hostOf(b.code)}
@@ -145,9 +145,12 @@ export function createApp({save,url,github,allows,ipHeader,log=console}){
   return {...(online&&{online}),url,me:store.player(key),local:key===store.host,...fights.view(key)}
  }
  // closed: only players on a list can log in. The page may know that there is a list, but not who is on it.
- function visit(b){
+ function visit(b,from){
   if(b.act==='board')return leaderboard(b)
-  if(b.act==='invite')return {host:fights.hostOf(b.code)}
+  if(b.act==='invite'){
+   limit(joining,from)
+   return {host:fights.hostOf(b.code)}
+  }
   check(b.act==='state','Log in to do that',401)
   return {online,signedOut:true,url,closed:!allows('*')}
  }
@@ -205,7 +208,7 @@ export function createApp({save,url,github,allows,ipHeader,log=console}){
   if(b.act==='track')return track(b)
   // Asked again: the rest of a request can take its time, and the session may have ended meanwhile.
   const key=whoIs(req)??(online?null:newGuest(req))
-  if(!key)return visit(b)
+  if(!key)return visit(b,addressOf(req))
   if(online&&b.act==='logout')return logout(key,req,res)
   if(!online&&key!==store.host)res.setHeader('Set-Cookie','league='+key+'; HttpOnly; SameSite=Strict; Max-Age=31536000')
   return play(key,b,online&&accounts.sessionOf(req))

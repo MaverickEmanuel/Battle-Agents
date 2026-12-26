@@ -91,7 +91,7 @@ function showNext(){
   return modal(...newAgentsDialog(agents))
  }
  const badges=news.take('badge')
- if(badges.length){play('badge');toast(badgeNews(badges),{ms:5000})}
+ if(badges.length){play('badge');toast(badgeNews(badges),{ms:5000,wait:true})}
 }
 function route(){
  const [name,id]=location.hash.slice(1).split('/'),view=Object.hasOwn(pages,name)?name:'home',same=view===shown,place=same&&placeOf(document.activeElement)
@@ -236,7 +236,11 @@ async function show(v,act){
 }
 function failed(e,act){
  if(!lost)play('error')
- if(act==='join'&&e.refused&&lobby.room){lobby.room=null;render()}
+ if(act==='join'&&e.refused&&lobby.room){
+  lobby.room=null
+  dialog.querySelector('[data-do=joinroom]')?.remove()
+  render()
+ }
  if(act==='state'){
   if(lost&&!state)dispatchEvent(new Event('stuck'))
   lost=true

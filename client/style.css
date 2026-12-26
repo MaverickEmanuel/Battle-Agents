@@ -708,7 +708,7 @@ header:has(+#home:not([hidden])) #login{background:var(--deep);color:var(--gold)
 .layer,.crowd,.duel,.air{inset:0;pointer-events:none}
 .layer canvas{top:0}
 /* The layers up to the lake lie in the order of the page, behind the text. */
-.hero-text{z-index:1}
+.hero-text{z-index:5}
 .hero>.ground{z-index:2}
 .crowd{z-index:3}
 .hero>.duel{z-index:4}
@@ -984,6 +984,8 @@ kbd,.kbd{font:bold 11px monospace;border:1px solid #20263f88;padding:0 4px}
  #picker{gap:6px}
  #picker>b{font-size:14px}
  #picker .fighter canvas.mini{width:40px;height:40px}
+ #picker .nums{grid-template-columns:1fr;margin-top:0}
+ #picker .nums>span{display:flex;justify-content:space-between}
 .team>div.fighter canvas.mini{margin:0 -4px}
  #picker [data-do=keep]{padding:3px 10px;font-size:13px}
  #stand{font-size:18px;left:6%}#stand.right{right:6%}

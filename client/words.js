@@ -34,7 +34,7 @@ export const WORDS={
  },
  visitor:{
   title:'Arena',note:'',main:{act:'try',label:'Play now'},how:'How to play',join:ONLINE,second:{href:'/login',label:'Log in with GitHub'},
-  closed:'Logging in is only for invited testers for now. Anyone can play against the computer.',
+  closed:'For now, only invited testers can log in.',
   strip:'<b>You are playing without an account.</b> Nothing is saved.',
   after:'With an account, a ranked win brings trophies and coins.',
   leagues:'Log in to climb this road. You can’t fall out of a league you have reached.',

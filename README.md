@@ -67,7 +67,7 @@ open dist/swarmbrawl.html
 ```
 
 > [!NOTE]
-> **Your prompts never leave your computer.** The plugin sends only counts. [Here is everything it sends](docs/tracking.md#what-is-sent). A game on your own computer sends nothing.
+> **Your prompts never leave your computer.** The plugin sends counts, never what you or the AI wrote. [Here is everything it sends](docs/tracking.md#what-is-sent). A game on your own computer sends nothing.
 
 ## Meet the agents
 

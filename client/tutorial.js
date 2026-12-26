@@ -38,9 +38,11 @@ export function createTutorial({storage=tabStore}={}){
   const b=button.getBoundingClientRect(),p=shown.getBoundingClientRect()
   Object.assign(hole.style,{left:b.left-p.left+'px',top:b.top-p.top+'px',width:b.width+'px',height:b.height+'px'})
  }
- // On a phone the next step can be off screen.
+ // On a phone the next step can be off screen. Someone at the keyboard starts from it, unless they are somewhere on this page.
  function reveal(){
-  if(game&&shown?.offsetParent)(button||shown.querySelector('#controls')).scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})
+  if(!game||!shown?.offsetParent)return
+  if(!shown.contains(document.activeElement))button?.focus({preventScroll:true})
+  ;(button||shown.querySelector('#controls')).scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})
  }
  return {
   reveal,

@@ -64,7 +64,7 @@ export function createArenaPage(root,{arena,vfx,fight,goTo}){
  }
  const waiting=g=>g.kind==='ranked'
   ?'<span class="invite"><b>Looking for someone near '+plural(state.me.trophies,'trophy','trophies')+'…</b><br><small id="looking"></small></span>'+btn('leave','Cancel','exit')
-  :g.meant?'<span class="invite"><b>Waiting for '+esc(g.meant)+'…</b><br><small>They can see that you want to fight again. If they have left, send them the invite.</small></span>'+btn('copy','Copy invite')+btn('leave','Cancel','exit')
+  :g.meant?'<span class="invite"><b>Waiting for '+esc(g.meant)+'…</b><br><small>They see it if they are still on the result. If not, send them the invite.</small></span>'+btn('copy','Copy invite')+btn('leave','Cancel','exit')
   :'<span class="invite">'+WORDS[state.mode].room+' <b>'+g.code+'</b><br><code>'+esc(link(g))+'</code></span>'+btn('copy','Copy invite','gold')+btn('leave','Cancel','exit')
  function doneButtons(g){
   const {act,label}=again(g,{mode:state.mode,rivals})

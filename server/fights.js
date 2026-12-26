@@ -274,7 +274,7 @@ export function createFights({store,listed,here,tell}){
  }
  function view(id){
   const g=active.get(id)
-  const openRooms=!listed?[]:[...fights.values()].filter(r=>listedRoom(r)&&waiting(r)&&r.keys[0]!==id).map(r=>{const {name,title}=store.player(r.keys[0]);return {code:r.code,host:name,title}})
+  const openRooms=!listed?[]:[...fights.values()].filter(r=>listedRoom(r)&&waiting(r)&&r.keys[0]!==id&&(!r.meant||r.meant===id)).map(r=>{const {name,title}=store.player(r.keys[0]);return {code:r.code,host:name,title}})
   return {openRooms,computerLeft:computerLeft(id),game:g&&gameFor(g,g.keys.indexOf(id)),...(running(g)&&!g.solo&&{left:Math.max(0,g.deadline-Date.now())})}
  }
  // The name of whoever waits in this room, for someone with the link to it. null: nobody waits there any more.
