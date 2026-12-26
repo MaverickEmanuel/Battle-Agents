@@ -228,7 +228,9 @@ export function createFights({store,listed,here,tell}){
   },
   pick(id,b,by){
    const g=active.get(id),i=g?.keys.indexOf(id),pick={agent:b.agent,move:b.move}
-   check(running(g)&&g.code===b.code&&g.round===b.round&&!g.picks[i]&&isLegal(g.p[i],pick),'Move unavailable')
+   // Picked in another tab, or sent again because the answer got lost. The first pick stays.
+   if(g?.code===b.code&&(g.picks[i]||b.round<g.round))return
+   check(running(g)&&g.code===b.code&&g.round===b.round&&isLegal(g.p[i],pick),'Move unavailable')
    const revealed=lockIn(g,i,pick)
    if(!g.solo)g.missed[i]=false
    afterPick(g,revealed)

@@ -24,9 +24,19 @@ test('a fight survives a restart, with its picks still secret and the round\'s f
   assert.deepEqual(after.game, before.game)
   assert.deepEqual([after.game.locked,after.game.mine], [[false,true],null])
   assert.deepEqual((await host('state')).game.mine, {agent:0,move:1,id:'barista'})
-  await host('pick', pick(theirs,2), 400)
+  assert.deepEqual((await host('pick', pick(theirs,2))).game.mine, {agent:0,move:1,id:'barista'})
   const next = (await guest('pick', {...pick(theirs,0),code})).game
   assert.deepEqual(next.log[0].picks.map(p => p.move), [0,1])
+})
+
+test('a second pick for a round changes nothing, whether the round is open or played', async t => {
+  const {host,guest,theirs} = await duel(t), first = pick(theirs,1)
+  await host('pick', first)
+  await guest('pick', pick(theirs,0))
+  const {game} = await host('pick', {...first,move:2})
+  assert.deepEqual([game.round,game.mine,game.log.map(r => r.picks[0].move)], [1,null,[1]])
+  await host('pick', {...first,round:2}, 400)
+  await host('pick', {...first,code:'FFFFFF'}, 400)
 })
 
 test('waiting rooms and solo fights survive a restart too', async t => {
