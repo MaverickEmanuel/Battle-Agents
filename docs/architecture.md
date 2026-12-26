@@ -30,7 +30,7 @@ flowchart LR
 | `tools/` | Builds, simulations, and a test game with a stand-in for GitHub |
 
 - `shared/` holds the rules, and both sides import it. The server uses it to decide what happens; the browser uses it to preview damage and show progress.
-- The offline build has no server. `client/practice.js` answers the same calls inside the browser. An online game uses it too, for solo fights by people who are not logged in.
+- The offline build has no server. `client/practice.js` answers the same calls inside the browser. An online game uses it too, for solo fights by people who are not logged in. Their fight is kept in the tab's `sessionStorage`, so it survives a reload.
 
 The page has four ways to play: `practice` (the offline build), `local`, `visitor` (online, not logged in) and `online`. `reply()` in `client/app.js` reads which one it is from the server's answer, never from the address, and puts it on every state as `mode`. Text that differs between them is in the table in `client/words.js`.
 
@@ -44,7 +44,7 @@ The page has four ways to play: `practice` (the offline build), `local`, `visito
 
 The player who picked second gets the round as the answer to their own pick. The other player's page has to be told.
 
-**The clock.** In a fight between two players, a pick has 20 seconds. The clock starts once both pages have shown the last round (`seen` in each request), or 15 seconds after it at the latest. The server checks it on every request and once a second, so a fight ends even when both pages are gone. `left` in the reply is the time remaining.
+**The clock.** In a fight between two players, a pick has 20 seconds. The clock starts once both pages have shown the last round (`seen` in each request), or 15 seconds after it at the latest. The server checks it on every request and once a second, so a fight ends even when both pages are gone. `left` in the reply is the time remaining. The page shows it for this player's pick, and after that for the other one's. It never shows more than a pick has.
 
 ## How a page hears about changes
 
@@ -53,10 +53,10 @@ Every page that plays on a server keeps one event stream open, `GET /events`. Th
 - `server/live.js` holds the open streams. Whatever changes a player's screen calls `nudge()`. The page that made the change is left out, because it already has its answer.
 - `client/live.js` decides when to ask. It sends one request at a time, and finishes showing one answer before it asks for the next. When nothing happens, the page sends nothing.
 - **Without a stream** the page asks every 2 seconds in a fight or a waiting room, and every 10 seconds otherwise. After a lost answer it asks every 2 seconds, 15 times, and then every 10.
-- **After a restart** the browser opens the stream again by itself, and the fight goes on. If the server answers with an error, the browser gives up, and `client/live.js` tries again after 2, 4, 8, 16 and then every 30 seconds.
+- **After a restart** the browser opens the stream again by itself, and the fight goes on. A search ends, and the page says so. The server has forgotten the fights that are over, so `ask()` in `client/app.js` keeps a result on the screen until the player leaves it. If the server answers with an error, the browser gives up, and `client/live.js` tries again after 2, 4, 8, 16 and then every 30 seconds.
 - **A dead connection** can look open to the browser. So the game sends a `beat` on every stream each 10 seconds, and a page that hears nothing for 25 seconds opens a new one.
 - **Leaving the page** closes the stream, so nobody is matched with a player who is gone.
-- **After an error** the page always asks for the state, because the answer to its last action may have been lost.
+- **After an error** the page always asks for the state, because the answer to its last action may have been lost. A pick is then sent once more, if its round still waits for it and the player hasn't started to choose again. The game takes one pick a round and ignores another, so nothing counts twice. No other action is ever sent again by itself.
 - A player can have four streams open. A fifth tab does without, and tries again now and then.
 
 ## Accounts
@@ -89,6 +89,8 @@ A fight has a `kind`. `server/fights.js` runs all three, and `settle()` in `shar
 **What is at stake** is worked out when the fight begins and stored with it as `worth`. The player sees it, and gets exactly that. After `computerADay` ranked fights against the computer in one day (UTC), the rest are worth no trophies.
 
 **The end of a fight.** `finish()` saves both players, a row in `results` and the end of the fight in one transaction. If that fails, nothing has changed, and `tick()` tries again a second later.
+
+**Leaving.** Three buttons send `leave`: give up, cancel and back to the arena. `from` says what the page showed when one was pressed: a `fight`, a `wait` or a `result`. The game may be further by then, so `LEAVES` in `server/fights.js` decides whether the press still means the same. Giving up a fight that has just ended does nothing, and neither does a cancel that comes after someone has joined.
 
 **Where values change.** Coins, trophies, levels, unlocks and badges change only in `shared/rewards.js` and the two modules it calls, `unlocks.js` and `achievements.js`. After every fight and every report, `claim()` looks for leagues, agents and badges the player has now reached. Each is marked on the player with its time, so it pays once.
 

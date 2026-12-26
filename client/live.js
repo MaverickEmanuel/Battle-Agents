@@ -13,8 +13,11 @@ const roundOf=g=>g?.p.length===2&&g.winner==null&&!g.solo?g.code+':'+g.round:und
 // ask(body): resolves to the new state. show(state,act): resolves once that is on the screen, which takes seconds
 // when a round is played. failed(error,act): there was no answer, or a refusal. free(): nothing is going on any more.
 // stream(): opens an EventSource. Only states with `streamed` set get one.
-export function createLive({ask,show,failed,free,stream}){
+// missed(open): a pick never got there, although it was sent twice or its round is over. open: there is still time to pick.
+export function createLive({ask,show,failed,free,stream,missed}){
  let state=null,busy=null,again=false,misses=0,heard=0,deadline=null,next
+ // A pick without an answer: {pick, twice}. Nothing else is ever sent again.
+ let lost=null
  let source=null,reopen,tries=0,silent,spoke=0
  const queue=[]
  async function call(act='state',data={}){
@@ -32,7 +35,12 @@ export function createLive({ask,show,failed,free,stream}){
    deadline=left==null?null:Date.now()+left
    await show(answer,act)
    state=answer
-  }catch(e){error=e}
+   if(act==='pick')lost=null
+   if(lost)resend()
+  }catch(e){
+   error=e
+   if(act==='pick')lost=e.refused?null:{pick:data,twice:lost?.pick===data}
+  }
   busy=null;misses=error?misses+1:0;heard=Date.now()
   // The answer may have been lost, this page may be behind, or its login may be over. The state tells.
   if(error&&act!=='state')again=true
@@ -42,6 +50,14 @@ export function createLive({ask,show,failed,free,stream}){
   const round=roundOf(state?.game)
   if(queue.length)call(...queue.shift())
   else if(again||!misses&&round&&round!==seen)call()
+ }
+ // The game takes one pick a round, so one that did get there can't count twice.
+ function resend(){
+  const {pick,twice}=lost,g=state.game?.code===pick.code?state.game:null,open=g?.winner==null&&g?.round===pick.round,arrived=g?.round===pick.round&&!!g.mine
+  if(open&&!arrived&&!twice)return queue.some(q=>q[0]==='pick')||queue.unshift(['pick',pick])
+  lost=null
+  const played=g?.log[pick.round]?.picks[0]
+  if(!arrived&&(open||!played||played.auto))missed(open)
  }
  function follow(){
   if(state?.streamed&&!source)connect()
@@ -92,6 +108,8 @@ export function createLive({ask,show,failed,free,stream}){
   // The page is being left. The browser may keep it to come back to, and an open stream would tell the game that its
   // player is still here.
   rest,
+  // The player has started to choose again.
+  forget(){lost=null},
   get busy(){return busy},
   // Something the player did is on its way, or waits for its turn.
   get sending(){return queue.length>0||!!busy&&busy!=='state'},

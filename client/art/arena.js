@@ -163,10 +163,15 @@ export function createArena(scene,field,{rows=76}={}){
  }
  // Plays a fighter's knockout and holds its last frame until set() brings in someone else.
  // A fighter without knockout art sinks out of sight instead.
- async function knockOut(side){
-  const mine=serial,p=sides[side],id=p.id,art=await stateArt(id,'ko').catch(()=>null)
+ // lying: it fell before this page was opened, so only the last frame shows, as soon as it is here.
+ async function knockOut(side,{lying=false}={}){
+  const mine=serial,p=sides[side],id=p.id
+  if(lying)Object.assign(p,{ko:'sink',koAt:-Infinity})
+  const art=await stateArt(id,'ko').catch(()=>null)
   if(mine!==serial||p.id!==id)return
-  p.guard=false;p.ko=art||'sink';p.koAt=performance.now()
+  p.guard=false;p.ko=art||'sink'
+  if(lying)return
+  p.koAt=performance.now()
   await new Promise(done=>setTimeout(done,calm.matches?300:art?lengthOf(art):SINK))
  }
  // A fighter at 0 HP staggers before its last attack.

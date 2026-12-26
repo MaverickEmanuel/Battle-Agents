@@ -22,7 +22,7 @@ test('solo: the CPU commits first and in secret, and a win counts once', async t
   while (game.winner == null) {
     const next = (await host('pick',pick(game,1))).game
     assert.equal(next.round,game.round+1)
-    await host('pick',pick(game,1),400)
+    assert.deepEqual((await host('pick',pick(game,1))).game,next,'the same pick again changes nothing')
     game = next
   }
   // Which side wins depends on the CPU's picks, so check both ways of counting.
@@ -64,7 +64,7 @@ test('Wi-Fi: guest tracking, secret picks and a leaderboard that is saved', asyn
   const opening = pick(ours,1)
   // The guest learns that the host has picked, and nothing about what.
   assert.deepEqual((await host('pick',opening)).game.mine,{agent:0,move:1,id:'barista'})
-  await host('pick',{...opening,move:2},400)
+  assert.deepEqual((await host('pick',{...opening,move:2})).game.mine,{agent:0,move:1,id:'barista'})
   const peek = await guest('state')
   assert.deepEqual(peek.game.locked,[false,true])
   assert.equal(peek.game.mine,null)

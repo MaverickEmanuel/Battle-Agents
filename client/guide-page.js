@@ -75,7 +75,7 @@ const HTML='<div class="row title"><h1>How to play</h1></div>'
  +'<p class="jump">'+PARTS.map(([id,name])=>btn('view:guide:'+id,name)).join('')+'</p>'
  +section('fight','A fight in one minute',
   BEATS+'<div class="ring tryout"><div class="scene"><canvas></canvas></div><p class="outcome" role="status"></p><div class="choose"><div role="group" aria-label="You pick"><b>You pick</b><span data-side="0"></span></div><div role="group" aria-label="They pick"><b>They pick</b><span data-side="1"></span></div></div></div>'
-  +'<p class="lead time">Against another player you have <b>'+MATCH.pick+' seconds</b> to pick. Miss one round, and the game picks for you. Miss two in a row, and you lose the fight.</p>',
+  +'<p class="lead time">Against another player you have <b>'+MATCH.pick+' seconds</b> to pick. Miss one round, and the game picks for you. Miss two in a row, and you lose the fight.</p><p class="lead">If the last two agents fall in the same round, the one that had more HP before that round wins.</p>',
   'Both sides pick one of three moves in secret. Then both happen at once. Knock out all three agents of the other side to win. Try every pair here.')
  +section('context','Watch the blocks',
   '<ol class="story">'+STORY.map(([m,n],i)=>'<li><small>Round '+(i+1)+'</small>'+(m==null?'<b class="m">Rest</b>':move(m))+blocks(n)+'</li>').join('')+'<li class="full"><small>Round '+(STORY.length+1)+'</small><b class="m">Sits out</b>'+blocks(RULES.blocks)+'</li></ol>',

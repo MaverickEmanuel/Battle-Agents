@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {describe} from './fight.js'
+import {clockOf,describe} from './fight.js'
 import {POWER,QUICK,SHIELD} from '../shared/fight.js'
 import {lockIn,newMatch,viewFor} from '../shared/match.js'
 
@@ -34,4 +34,12 @@ test('a hit that is harder than the button said tells why, to both players',()=>
  assert.deepEqual(last(QUICK,QUICK),['Clash! Both attacks land: you deal 24 and take 24. Their Barista takes +25% because it sat out. Your Tracer takes +50% because it sat out.',
   'Clash! Both attacks land: you deal 24 and take 24. Your Barista takes +25% because it sat out. Their Tracer takes +50% because it sat out.'])
  assert.equal(last(POWER,SHIELD)[1],'Your Shield stops Tracer’s Power and hits back for 20. Their Tracer takes +50% because it sat out.')
+})
+test('the clock counts for whoever still has to pick, and never says more',()=>{
+ const g=newMatch([HOST,FRIEND]),clock=(side,seconds,foe='bob')=>{const v=viewFor(g,side);return clockOf({...v,p:[{name:'Me'},{name:foe}]},seconds)}
+ assert.deepEqual([clock(0,12),clock(0,1)],['12 seconds to pick','1 second to pick'])
+ lockIn(g,0,{agent:0,move:POWER})
+ assert.deepEqual([clock(0,12),clock(0,1)],['<b>bob</b> has 12 seconds to pick','<b>bob</b> has 1 second to pick'])
+ assert.equal(clock(1,12),'12 seconds to pick','the other player reads the same as before')
+ assert.equal(clock(0,12,'<i>'),'<b>&#60;i&#62;</b> has 12 seconds to pick')
 })

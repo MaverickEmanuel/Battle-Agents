@@ -28,6 +28,23 @@ What changed in the game, newest day first. Add a line here when players or the 
 - The Connect page copies the real line when you select it with the mouse, and helps when nothing arrives for a minute.
 - The guide starts with a fight in one minute, has links to its parts, and explains the 20 seconds.
 - The README is shorter and starts with how to play. The rules of a fight are now all in [How to play](how-to-play.md).
+- Giving up while the last round still plays no longer hides the result. **Back to the arena** right after **Fight again** really goes back.
+- After giving up, one line says whether it counted and what it cost.
+- A double-click that starts a fight no longer picks an agent or gives up at once.
+- When all six agents are out, the result says why one side wins. The rules and the guide say it too.
+- A reload on the result shows both agents that were in last, and the knocked out ones lie down.
+- A pick that gets lost with the connection is sent again. If its round is over by then, the game says so.
+- The page no longer moves sideways when the scrollbar comes and goes.
+- On a small laptop, the page no longer scrolls down by itself when a fight begins.
+- After your pick, the clock shows how long the other player has. The buttons no longer jump when the clock comes and goes.
+- While it is your turn, the Arena entry of the menu shows the seconds on every other page. The front page says Back to your fight.
+- Enter presses the gold button that is on the screen, never a hidden one.
+- Last stand! no longer covers the damage.
+- Play a friend keeps its list of open rooms up to date while it is open.
+- When the room of an invite is gone, its button goes too, and the game says so.
+- A friend's invite that you open during a fight waits. The game says so, and offers it after the fight.
+- When a search ends without an opponent, for example because the game was updated, the page says so. A result stays on the screen until you leave it.
+- Without a login, and on the offline page, a practice fight goes on after a reload.
 
 ## 24 December 2026
 

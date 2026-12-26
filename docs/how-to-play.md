@@ -51,8 +51,8 @@ Every move also fills the agent's context, the purple blocks under its HP. When 
 Good to know:
 
 - **Changing agents is free.** It isn't a move, and the other side only finds out at the reveal.
-- **You have <!-- number:pick -->20<!-- /number --> seconds to pick** against another player. If you miss one, the game plays a random move for you. If you miss two in a row, you lose.
-- **A knocked out agent still gets its attack in** if both sides attacked. If the last two agents fall together, the one that had more HP left wins.
+- **You have <!-- number:pick -->20<!-- /number --> seconds to pick** against another player. After your pick, the clock shows how long the other one has. If you miss one, the game plays a random move for you. If you miss two in a row, you lose.
+- **A knocked out agent still gets its attack in** if both sides attacked. If the last two agents fall in the same round, the one that had more HP before that round wins.
 - **Nobody can see your pick early.** It isn't sent to the other side before the reveal.
 - **The keyboard works too:** **Q**, **W** and **E** for the three moves, **C** to change agents, and **1**, **2** and **3** to choose one.
 
@@ -68,7 +68,7 @@ There are three kinds of fight:
 
 The computer plays at three strengths. **Easy** is Spar, who picks at random half of the time. **Medium** is Rival, who does so a quarter of the time and learns your habits. **Hard** is Boss, who learns your habits too and always plays its best.
 
-**Invite a friend.** Press **Play a friend**, create a room and send the link. Your friend sees your name and the rules in one line, and can practice first. After the fight, press **Fight again**. Your friend sees that you want another one, and joins with the same button.
+**Invite a friend.** Press **Play a friend**, create a room and send the link. Your friend sees your name and the rules in one line, and can practice first. If they are in a fight, your invite waits until it is over. After the fight, press **Fight again**. Your friend sees that you want another one, and joins with the same button.
 
 **After a defeat** the first line says what cost you the fight most often, and what to pick instead.
 

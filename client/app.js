@@ -1,4 +1,4 @@
-import {createPractice} from './practice.js'
+import {createPractice,SAVED} from './practice.js'
 import {bindVolume,createMusic,cue,effect,quiet} from './audio/cues.js'
 import {attackSounds} from './audio/attack-sounds.js'
 import './art/minis.js'
@@ -15,9 +15,9 @@ import {createLanding} from './landing.js'
 import {createLeaderboardPage} from './leaderboard-page.js'
 import {createLeaguesPage} from './leagues-page.js'
 import {createProgressPage} from './progress-page.js'
-import {accountDialog,badgeNews,disconnectDialog,friendDialog,giveUpDialog,inviteDialog,loginClosedDialog,loginEndedDialog,loginFailedDialog,newAgentsDialog,practiceDialog,roomGoneDialog,rulesDialog,shareDialog} from './dialogs.js'
+import {accountDialog,badgeNews,disconnectDialog,friendDialog,giveUpDialog,inviteDialog,loginClosedDialog,loginEndedDialog,loginFailedDialog,newAgentsDialog,practiceDialog,roomGoneDialog,roomList,rulesDialog,shareDialog} from './dialogs.js'
 import {copy,dialog,modal,onClose,placeOf,refocus,toast} from './overlay.js'
-import {markPage,renderHeader} from './header.js'
+import {countDown,markPage,renderHeader} from './header.js'
 import {icon} from './icons.js'
 import {createNews} from './news.js'
 import {isPlayer,tabTitle,WORDS} from './words.js'
@@ -25,12 +25,13 @@ import {createArena} from './art/arena.js'
 import {drawArena} from './art/arenas.js'
 import {createStage} from './art/stage.js'
 import {createVfx} from './fx/vfx.js'
-import {createFight} from './fight.js'
-import {store} from './store.js'
+import {clockOf,createFight} from './fight.js'
+import {gaveUp} from './result.js'
+import {store,tabStore} from './store.js'
+import {write} from './ui.js'
 import {post,stream} from './api.js'
 import {createLive} from './live.js'
 import {createTutorial} from './tutorial.js'
-import {plural} from './ui.js'
 
 const practiceMode=typeof OFFLINE_BUILD!=='undefined'&&OFFLINE_BUILD
 const $=s=>document.querySelector(s),scene=$('#arena-view .scene'),field=$('#arena-view canvas')
@@ -64,6 +65,14 @@ const markFight=()=>document.body.classList.toggle('fighting',shown==='arena'&&f
 const nameTab=()=>{document.title=tabTitle(shown,duelling(state.game)&&!state.game.mine)}
 const loginUrl=()=>'/login'+(lobby.room?'?room='+lobby.room.code:'')
 
+// The clock keeps its room for the whole fight, so nothing moves when it has something to say.
+// There is more time left than a pick has while the other page still plays the last round.
+function tellTime(){
+ const g=state.game,left=live.left==null||fight.playing||!duelling(g)?null:Math.max(0,Math.min(Math.ceil(live.left/1000),MATCH.pick)),el=$('#clock')
+ write(el,left==null?'':clockOf(g,left))
+ el.className=left!=null&&left<=5&&!g.mine?'short':''
+ countDown(shown==='arena'||left==null||g.mine?null:left)
+}
 // kept: the keyboard's place when a round began, as its buttons are off while it plays.
 let kept=null,shown=null
 function render(){
@@ -77,10 +86,22 @@ function render(){
  $('#sound').innerHTML=icon('sound')+'Sound '+(sound?'on':'off')
  pages.arena.render(state)
  if(shown&&shown!=='arena')pages[shown].render(state)
+ tellTime()
+ drawRooms()
  refocus(place)
 }
+// Rooms open and close while the dialog is open. What is typed next to them stays, and so does the keyboard's place.
+function drawRooms(){
+ const box=$('#content .rooms'),at=document.activeElement
+ if(!box)return
+ const {do:act}=box.contains(at)?at.dataset:{}
+ write(box,roomList(state.openRooms??[]))
+ if(act&&!box.contains(at))(box.querySelector('[data-do="'+act+'"]')??box.querySelector('[data-do=create]')).focus()
+}
 const due=[]
-let upgradedAt=0
+// The second press of a double-click lands on whatever has just appeared in the same place.
+let upgradedAt=0,startedAt=0
+const settled=since=>Date.now()-since>700
 function showNext(){
  if(live.busy||!shown||shown==='home'||fighting(state?.game))return
  while(due.length&&!dialog.open)due.shift()()
@@ -129,13 +150,13 @@ function turnSounds(g,old){
  if(!g.solo&&g.round!==old.round)play('turn')
 }
 
-let inPage=practiceMode?createPractice({everyone:true}):null,closed=false
+let inPage=practiceMode?createPractice({everyone:true,storage:tabStore}):null,closed=false
 async function reply(body){
  if(!inPage){
   const v=await post(body)
   if(lost){lost=false;toast('Connected')}
   if(!v.signedOut)return {...v,mode:v.online?'online':'local',streamed:true}
-  inPage=createPractice();closed=v.closed
+  inPage=createPractice({storage:tabStore});closed=v.closed
   body={act:'state'}
  }
  return {...inPage(body),...(practiceMode?{mode:'practice'}:{mode:'visitor',closed})}
@@ -152,7 +173,11 @@ async function ask(body){
   const game=tutorial.pick(body)
   return game.winner==null?{...state,game}:{...await sawTutorial(),game}
  }
- if(tutorial.game&&act==='leave'){tutorial.stop();return {...await sawTutorial(),game:undefined}}
+ if(tutorial.game&&act==='leave'){
+  if(body.from==='fight'&&tutorial.game.winner!=null)return {...state,game:tutorial.game}
+  tutorial.stop()
+  return {...await sawTutorial(),game:undefined}
+ }
  // An invite link comes before a tutorial left half done.
  if(!state)new URLSearchParams(location.search).has('room')?tutorial.stop():tutorial.resume()
  let v=marked(await reply(body))
@@ -160,14 +185,18 @@ async function ask(body){
  if(hadTutorial&&!inPage&&!v.me.tutored)v=await reply({act:'tutored'})
  // Any other fight, here or in another tab, ends the tutorial.
  if(v.game)tutorial.stop()
- return tutorial.game?{...v,game:tutorial.game}:v
+ if(tutorial.game)return {...v,game:tutorial.game}
+ // A game that restarts forgets the fights that are over. Whoever reads a result keeps it until they leave, or someone else
+ // has logged in.
+ const over=!v.game&&act!=='leave'&&v.mode===state?.mode&&v.me.created===state.me.created&&state.game?.winner!=null
+ return over?{...v,game:{...state.game,again:false,forgotten:true}}:v
 }
 async function sawTutorial(){
  hadTutorial=true
  if(inPage){store.set('tutored','1');return marked(state)}
  return reply({act:'tutored'}).catch(()=>state)
 }
-const live=createLive({ask,show,failed,free,stream}),{call}=live
+const live=createLive({ask,show,failed,free,stream,missed}),{call}=live
 const REFUSED={failed:loginFailedDialog,closed:loginClosedDialog}
 const invitation=()=>lobby.room&&modal(...inviteDialog(lobby.room,{visitor:state.mode==='visitor',fresh:needsTutorial(state.me),closed,team:lobby.names()}))
 // Someone came with a link to a room. Whoever waits there may be gone, and that is better heard before logging in.
@@ -176,15 +205,25 @@ async function invited(code,refused){
  const {host}=await post({act:'invite',code}).catch(()=>({}))
  if(lobby.room?.code!==code)return
  lobby.room=host===null?null:{code,host}
+ // The result and the lobby then have a button for it.
+ if(fighting(state?.game))return toast(host===null?'The room of your invite is closed.':(host??'Your friend')+' wants to fight you. You can join after this fight.',{ms:6000})
  if(!refused)due.push(host===null?()=>modal(...roomGoneDialog(state.mode==='visitor')):invitation)
- if(state&&!fighting(state.game))render()
+ if(state)render()
  showNext()
+}
+// The game refused to let this player into the room. If nobody waits there any more, the button could only fail again.
+async function askRoom(){
+ const {room}=lobby,{host}=await post({act:'invite',code:room.code}).catch(()=>({}))
+ if(host!==null||lobby.room!==room)return
+ lobby.room=null;render()
+ if(dialog.open&&$('#content [data-do=joinroom]'))modal(...roomGoneDialog(false))
 }
 function enter(v,act){
  say=WORDS[v.mode]
  store.set('mode',v.mode)
  for(const el of document.querySelectorAll('[data-say]'))el.textContent=say[el.dataset.say]
  lobby.enter(v.me,v.mode)
+ if(isPlayer(v.mode))tabStore.remove(SAVED)
  if(state){
   if(state.me.tutored){hadTutorial=true;store.set('tutored','1')}
   due.length=0
@@ -194,9 +233,7 @@ function enter(v,act){
  const why=asked.get('login'),refused=visitor&&Object.hasOwn(REFUSED,why)&&REFUSED[why]
  if(refused)modal(...refused())
  if(v.me.named===false)due.push(()=>modal(...accountDialog(state.me,{first:true})))
- if(!fighting(v.game)&&v.game?.code!==code&&/^[0-9A-F]{6}$/.test(code)){
-  invited(code,refused)
- }
+ if(v.game?.code!==code&&/^[0-9A-F]{6}$/.test(code))invited(code,refused)
  const to=lobby.room||asked.has('login')||duelling(v.game)?'/#arena':v.game&&!location.hash?'#arena':''
  if(to)history.replaceState(null,'',to)
  if(shown)route()
@@ -207,7 +244,6 @@ async function show(v,act){
   const g=v.game,old=state?.game
   if(g&&old?.code===g.code&&g.log.length>old.log.length){
    // Rounds missed while the page slept are skipped, apart from the last.
-   $('#clock').hidden=true
    kept=placeOf(document.activeElement)
    tutorial.hush()
    await fight.round(g.log.at(-1))
@@ -217,7 +253,7 @@ async function show(v,act){
    setTimeout(()=>vfx.playVictory(g.winner),80)
   }
   if(state&&g?.winner==null)turnSounds(g,old)
-  if(fighting(g)&&!fighting(old)&&g.kind!=='practice'&&!g.tutorial){
+  if(state&&fighting(g)&&!fighting(old)&&g.kind!=='practice'&&!g.tutorial){
    lobby.room=null
    dialog.close()
    if(shown&&shown!=='arena')go('arena')
@@ -227,20 +263,27 @@ async function show(v,act){
    news.notice(v.me)
   }
   state=v;render()
-  if(fighting(g)&&!fighting(old)&&!dialog.open)$('#picker button:not(:disabled)')?.focus({preventScroll:true})
+  if(fighting(g)&&!fighting(old)){
+   startedAt=Date.now()
+   if(!dialog.open)$('#picker button:not(:disabled)')?.focus({preventScroll:true})
+  }
+  if(act==='leave'&&!g&&parting)toast(parting,{ms:5000})
+  // A search lives in the game's memory, and ends when the game restarts or this page was away for too long.
+  if(act==='state'&&old?.looking!=null&&!g)toast('Your search has ended. Press Ranked fight to search again.',{ms:6000})
+  // The fight began before the game heard that this player wanted to go. Now leaving has a price, so it asks.
+  if(act==='leave'&&fighting(g))actions.askgiveup()
   if(act==='upgrade'){upgradedAt=Date.now();play('unlock');dex.celebrate()}
   if(act==='newkey'){go('connect');toast('Disconnected. These lines have your new key.',{ms:5000})}
  }
  // Only what is done in a dialog closes one. The player may have opened another since.
  if(/^(join|create|solo|name|logout|newkey)$/.test(act))dialog.close()
 }
+function missed(open){toast(open?'Your pick didn’t arrive, so pick again.':'Your pick didn’t arrive in time.',{ms:5000})}
 function failed(e,act){
+ // It is sent again, and what comes of that is said then.
+ if(act==='pick'&&!e.refused)return
  if(!lost)play('error')
- if(act==='join'&&e.refused&&lobby.room){
-  lobby.room=null
-  dialog.querySelector('[data-do=joinroom]')?.remove()
-  render()
- }
+ if(act==='join'&&e.refused&&lobby.room)askRoom()
  if(act==='state'){
   if(lost&&!state)dispatchEvent(new Event('stuck'))
   lost=true
@@ -276,6 +319,7 @@ function send(move){
 }
 // After choosing an agent or opening the Change screen: new buttons, and the keyboard goes where it is needed.
 function redraw(){
+ live.forget()
  render()
  $(fight.picking?'#picker button:not(:disabled)':'#controls .pick:not(:disabled)')?.focus({preventScroll:true})
 }
@@ -285,8 +329,13 @@ function joined(id,out){
  const {name}=agent(id)
  toast(out?name+' is in. '+agent(out).name+' steps out.':name+' is on your team')
 }
-// waiting: what this page shows. Someone may have joined since.
-const leave=()=>call('leave',{code:state.game.code,waiting:state.game.p.length===1})
+// from: what this page shows. The game may be further by the time it hears of the press.
+let parting=''
+function leave(){
+ const g=state.game,from=g.p.length===1?'wait':g.winner==null?'fight':'result'
+ parting=from==='fight'?gaveUp(g):''
+ call('leave',{code:g.code,from})
+}
 const actions={
  login(){location.assign(loginUrl())},
  music(){music.toggle();render()},
@@ -318,7 +367,12 @@ const actions={
  // The invitation comes back once the tutorial is over.
  warmup(){actions.tutorial();due.push(invitation)},
  solo(level){call('solo',{...lobby.payload(),difficulty:level})},
- rematch(){call('rematch',lobby.payload())},
+ // forgotten: the game no longer knows who the friend was, so this opens a room with an invite to send.
+ rematch(){
+  const {kind,difficulty,forgotten}=state.game
+  if(kind==='practice')call('solo',{...lobby.payload(),difficulty})
+  else call(forgotten?'create':'rematch',lobby.payload())
+ },
  ranked(){call('ranked',{team:lobby.team})},
  friend(){modal(...friendDialog(lobby.team,state.openRooms??[]))},
  create(){call('create',{team:lobby.team})},
@@ -359,8 +413,7 @@ const actions={
  },
  versus(id){lobby.against(id);due.push(openPractice);go('arena')},
  ladder(){lobby.ladder();openPractice()},
- // The next level's button appears in the same place, so the second press of a double-click would buy that too.
- upgrade(id,to){if(Date.now()-upgradedAt>700)call('upgrade',{agent:id,to:+to})},
+ upgrade(id,to){if(settled(upgradedAt))call('upgrade',{agent:id,to:+to})},
  dexmove(i){dex.play(+i)},
  dexmode(mode){dex.setMode(mode)},
  tryout(side,m){guide.choose(+side,+m)},
@@ -377,7 +430,7 @@ const actions={
 const CONFIRMS=/^(solo|giveup|try|tutorial|warmup|rematch|ranked|create|connect|save|joinroom|login|quickjoin|move|agentin|upgrade)$/
 document.addEventListener('click',e=>{
  const el=e.target.closest('button,a[href^="#"]'),[act,...rest]=(el?.dataset.do??'').split(':'),place=placeOf(el),idle=!live.sending&&!fighting(state?.game)
- if(!state||!el||occupied()&&/^(move|agentin|change|keep)$/.test(act))return
+ if(!state||!el||occupied()&&/^(move|agentin|change|keep)$/.test(act)||!settled(startedAt)&&fighting(state.game)&&el.closest('#picker,#controls'))return
  if(music.on&&!musicStarted&&act!=='music')music.start()
  musicStarted=true
  play(act==='leave'?'back':CONFIRMS.test(act)?'confirm':'tap')
@@ -417,7 +470,7 @@ document.addEventListener('keydown',e=>{
   else if(e.key==='Escape'&&fight.keep()){play('back');redraw()}
  }else if(main&&!fighting(g)){
   e.preventDefault()
-  if(!e.repeat)$('#arena-view .gold:not(:disabled)')?.click()
+  if(!e.repeat)[...document.querySelectorAll('#arena-view .gold:not(:disabled)')].find(b=>b.offsetParent)?.click()
  }
 })
 $('#close').onclick=()=>{play('back');dialog.close()}
@@ -435,12 +488,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)live.wake(
 addEventListener('online',live.wake)
 addEventListener('pagehide',live.rest)
 addEventListener('pageshow',e=>{if(e.persisted)live.wake()})
-setInterval(()=>{
- const g=state?.game,el=$('#clock'),left=live.left==null?null:Math.ceil(live.left/1000)
- lobby.tick()
- el.hidden=live.busy&&!el.textContent||left==null||left>MATCH.pick||!fighting(g)||!!g.mine
- if(!el.hidden){el.textContent=plural(Math.max(0,left),'second')+' to pick';el.className=left<=5?'short':''}
-},200)
+setInterval(()=>{if(state){lobby.tick();tellTime()}},200)
 // "Last seen 2 minutes ago" and "again in 5 hours" go out of date while the page is open.
 const dated={arena:lobby.redate,progress:progress.render,connect:connect.render}
 setInterval(()=>{if(state&&dated[shown]&&!document.hidden){const place=placeOf(document.activeElement);dated[shown](state);refocus(place)}},30000)

@@ -35,6 +35,8 @@ export function renderHeader({me,mode},loginUrl){
  user.setAttribute('aria-label',me.name+', your account')
  write($('nav [href="#agents"] span'),'Agents'+(ready?'<i class="dot" title="You can upgrade an agent"><span class="sr"> (an upgrade is ready)</span></i>':''))
 }
+// It is this player's turn, and they are on another page. seconds: left to pick, or null.
+export const countDown=seconds=>write($('nav [href="#arena"] span'),'Arena'+(seconds==null?'':'<i class="turn'+(seconds<=5?' short':'')+'"><span class="sr">. Your turn, seconds left: </span>'+seconds+'</i>'))
 export function markPage(view){
  $('#page-name').textContent=pageName(view)
  for(const a of document.querySelectorAll('nav a,#help')){

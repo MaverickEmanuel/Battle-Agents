@@ -5,7 +5,7 @@ import {alive,damageOf,fillOf,hpOf,MOVES,options,POWER,QUICK,ready,RULES,SHIELD,
 import {leagueOf} from '../shared/league.js'
 import {movesLine} from './cards.js'
 import {shield} from './icons.js'
-import {count,esc,mini} from './ui.js'
+import {count,esc,mini,plural} from './ui.js'
 
 const BLOCKS=RULES.blocks,LOW=.25
 const name=id=>agent(id).name
@@ -47,6 +47,8 @@ export function describe({picks,events}){
  const [e]=events
  return late+(e.side?'Their ':'Your ')+MOVES[e.move]+' smashes '+(e.side?'your ':'their ')+MOVES[SHIELD]+' for '+e.dmg+'.'+why
 }
+// The clock of a fight between two players: how long this player has, or after their pick the other one.
+export const clockOf=({mine,p:[,{name}]},seconds)=>(mine?'<b>'+esc(name)+'</b> has ':'')+plural(seconds,'second')+' to pick'
 // Who guessed right. Nobody did if both attacks landed, or if both raised a shield.
 const wonBy=({events})=>events.length!==1?null:events[0].shield?1-events[0].side:events[0].side
 
@@ -71,6 +73,12 @@ export function createFight(root,{arena,vfx,play,sounds}){
    if(!up?.hp||up.compacting)shown[s]=(team(s).find(ready)||team(s).find(a=>a.hp)||up||team(s)[0]).id
   }
   place(guards,drop)
+ }
+ // A page that opens on a result: whoever was in last is there again.
+ function lie(){
+  for(const s of [0,1])shown[s]??=team(s)[0].id
+  place([false,false])
+  for(const s of [0,1])if(!team(s).find(a=>a.id===shown[s]).hp)arena.knockOut(s,{lying:true})
  }
  function place(guards,drop=-1){
   arena.set(shown,guards,{drop})
@@ -104,8 +112,8 @@ export function createFight(root,{arena,vfx,play,sounds}){
  }
  // Shows a state with nothing moving. A new round works out who can fight.
  function show(g){
-  const fresh=!view||code!==g.code||g.round!==view.round
-  if(code!==g.code){
+  const opened=code!==g.code,fresh=!view||opened||g.round!==view.round
+  if(opened){
    // A new fight, or one that was going when the page was refreshed: whoever was in stays in.
    code=g.code;chosen=g.up[0];arena.release()
    g.up.forEach((i,s)=>{shown[s]=g.p[s].team[i]?.id??null})
@@ -120,6 +128,7 @@ export function createFight(root,{arena,vfx,play,sounds}){
    picking=chosen!=null?null:!last?'Choose who starts':name(last.id)+(last.hp?' sits out this round. Who steps in?':' is knocked out. Who steps in?')
   }
   if(g.winner==null)stand()
+  else if(opened)lie()
   draw()
  }
  // stand() decides who is on the field, so it comes before the bars that highlight them.
@@ -214,6 +223,7 @@ export function createFight(root,{arena,vfx,play,sounds}){
   pick:move=>mayPick()&&!picking&&chosen!=null&&options(view.p[0]).some(o=>o.agent===chosen&&o.move===move)?{agent:chosen,move}:null,
   get picking(){return picking},
   get chosen(){return chosen},
+  get playing(){return playing},
   // Back in the lobby: forget the last fight.
   clear(){view=null;code=null;chosen=null;picking=null;$('#picker').hidden=$('#reveal').hidden=$('#stand').hidden=true}
  }
