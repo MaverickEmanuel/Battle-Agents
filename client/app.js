@@ -205,6 +205,13 @@ async function invited(code,refused){
  if(state&&!fighting(state.game))render()
  showNext()
 }
+// The game refused to let this player into the room. If nobody waits there any more, the button could only fail again.
+async function askRoom(){
+ const {room}=lobby,{host}=await post({act:'invite',code:room.code}).catch(()=>({}))
+ if(host!==null||lobby.room!==room)return
+ lobby.room=null;render()
+ if(dialog.open&&$('#content [data-do=joinroom]'))modal(...roomGoneDialog(false))
+}
 function enter(v,act){
  say=WORDS[v.mode]
  store.set('mode',v.mode)
@@ -269,11 +276,7 @@ function failed(e,act){
  // It is sent again, and what comes of that is said then.
  if(act==='pick'&&!e.refused)return
  if(!lost)play('error')
- if(act==='join'&&e.refused&&lobby.room){
-  lobby.room=null
-  dialog.querySelector('[data-do=joinroom]')?.remove()
-  render()
- }
+ if(act==='join'&&e.refused&&lobby.room)askRoom()
  if(act==='state'){
   if(lost&&!state)dispatchEvent(new Event('stuck'))
   lost=true

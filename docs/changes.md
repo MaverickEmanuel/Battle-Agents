@@ -41,6 +41,7 @@ What changed in the game, newest day first. Add a line here when players or the 
 - Enter presses the gold button that is on the screen, never a hidden one.
 - Last stand! no longer covers the damage.
 - Play a friend keeps its list of open rooms up to date while it is open.
+- When the room of an invite is gone, its button goes too, and the game offers a room of your own.
 
 ## 24 December 2026
 
