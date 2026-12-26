@@ -334,6 +334,7 @@ Pages have one look, so a new part should use what is already there. The colours
 - **Badges:** a cell of the honeycomb in bronze, silver, gold, platinum or diamond, by how many coins the badge pays. Grey until it is earned.
 - **Valleys:** `client/art/arenas.js` gives the valley new colours for each league. Change the valley in `field.js`, and all six change.
 - **Movement:** pages, dialogs and buttons move for less than a third of a second. Nothing moves for people who ask their system for less motion.
+- **Letters:** headings, buttons and the lines of a fight use the pixel font `client/bits.ttf`, which has only capital shapes. `tools/art/font.py` holds the punctuation as rows of `#` and writes it into the font. A sign the font doesn't have shows up thin, in another font. Add it there.
 
 ## Stages
 
