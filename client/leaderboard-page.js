@@ -41,7 +41,7 @@ export function boardHtml(last,{me,country,player,all=false}){
  return (own?'<p class="chase">'+(rank?'<b>#'+count(rank)+'</b>':'')+'<span>'+esc(chaseText(last))+'</span>'+btn('view:arena',rank?'Fight on':'Ranked fight','gold')+'</p>':'')
   +(rows.length||below?'<table class="ranks"><thead><tr><th>Rank</th><th>Player</th><th class="where">Country</th><th class="num wins">Wins</th><th class="num">Trophies</th></tr></thead><tbody>'+rows.map(x=>x?row(x,x.you):GAP).join('')
    +(below?(rank?GAP:'')+row({...mine,rank},true):'')+'</tbody></table>':'')
-  +(rows.length+PODIUM<board.length?'<button class="more" data-do="allranks">Show '+(total>board.length?'the first '+board.length:'all '+board.length)+'</button>':'')
+  +(boardRows(board).filter(Boolean).length<board.length?'<button class="more" data-do="allranks">Show '+(all?'fewer':(total>board.length?'the first ':'all ')+board.length)+'</button>':'')
   +(total>board.length?'<p class="total">'+count(total)+' players have won a ranked fight.</p>':'')
 }
 export function createLeaderboardPage(root,{ask}){
@@ -97,5 +97,5 @@ export function createLeaderboardPage(root,{ask}){
  }
  function show(code){country=code;all=false;render(state)}
  root.addEventListener('change',e=>{if(e.target.id==='board-country')show(e.target.value||'')})
- return {render,show,start(){open=true;asked='';render(state)},stop(){open=false},retry(){asked='';fetchBoard()},showAll(){all=true;showBoard()}}
+ return {render,show,start(){open=true;asked='';render(state)},stop(){open=false},retry(){asked='';fetchBoard()},toggleAll(){all=!all;showBoard()}}
 }

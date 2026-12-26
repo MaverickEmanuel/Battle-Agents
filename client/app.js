@@ -91,7 +91,7 @@ function showNext(){
  if(badges.length){play('badge');toast(badgeNews(badges),{ms:5000})}
 }
 function route(){
- const [name,id]=location.hash.slice(1).split('/'),view=Object.hasOwn(pages,name)?name:'home',same=view===shown
+ const [name,id]=location.hash.slice(1).split('/'),view=Object.hasOwn(pages,name)?name:'home',same=view===shown,place=same&&placeOf(document.activeElement)
  if(!same){
   if(shown){pages[shown].stop?.();dialog.close()}
   else for(const id of ['loading','broken'])$('#'+id).remove()
@@ -106,11 +106,13 @@ function route(){
  pages[view].start?.(id)
  if(view==='arena')arena.layout()
  if(same&&view==='agents')scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})
- if(!same)showNext()
+ if(same)refocus(place)
+ else showNext()
 }
+// Another agent on the same page is not one more press of Back.
 function go(view){
- if(location.hash.slice(1)===view)route()
- else location.hash=view
+ if(view.split('/')[0]!==shown)location.hash=view
+ else{history.replaceState(null,'','#'+view);route()}
 }
 // Fights starting and rounds coming round.
 function turnSounds(g,old){
@@ -308,7 +310,7 @@ const actions={
  board(code=''){leaderboard.show(code)},
  retry(){leaderboard.retry()},
  refights(){leagues.retry()},
- allranks(){leaderboard.showAll()},
+ allranks(){leaderboard.toggleAll()},
  allbadges(){progress.toggleAll()},
  showkey(){connect.toggleKey()},
  copycommand(which){connect.copyCommand(which)},
@@ -317,14 +319,15 @@ const actions={
 }
 const CONFIRMS=/^(solo|giveup|try|tutorial|rematch|ranked|create|connect|save|joinroom|login|quickjoin|move|agentin|upgrade)$/
 document.addEventListener('click',e=>{
- const el=e.target.closest('button,a[href^="#"]'),[act,...rest]=(el?.dataset.do??'').split(':')
+ const el=e.target.closest('button,a[href^="#"]'),[act,...rest]=(el?.dataset.do??'').split(':'),place=placeOf(el)
  if(!state||!el||occupied()&&/^(move|agentin|change|keep)$/.test(act))return
  if(music.on&&!musicStarted&&act!=='music')music.start()
  musicStarted=true
  play(act==='leave'?'back':CONFIRMS.test(act)?'confirm':'tap')
  if(Object.hasOwn(actions,act))actions[act](...rest)
- refocus(placeOf(el))
+ refocus(place)
 })
+document.addEventListener('change',e=>refocus(placeOf(e.target)))
 dialog.addEventListener('change',e=>{
  const place=e.target.dataset.rival
  if(place==null)return

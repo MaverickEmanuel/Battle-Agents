@@ -39,6 +39,10 @@ test('what the next place takes',()=>{
  assert.equal(chaseText({board:long(-1),rank:140,total:300}),'You are number 140 of 300. The first 30 are listed here.')
  assert.equal(chaseText({board:long(-1),rank:null,total:300}),'Win a ranked fight to get a place on this list.')
 })
+test('a long list is cut, and can be cut again',()=>{
+ const button=(n,all)=>boardHtml({board:long(-1).slice(0,n),rank:null,total:n},{me,country:'',player:false,all}).match(/allranks">(.*?)</)?.[1]
+ assert.deepEqual([button(30,false),button(30,true),button(12,false),button(12,true)],['Show all 30','Show fewer',undefined,undefined])
+})
 test('someone below the list, or without a ranked win, is shown under it',()=>{
  const show=(rank,opts={})=>text(boardHtml({board:[row(1)],rank,total:300},{me,country:'',player:true,...opts}))
  assert.match(show(140),/140 Ada You Italy 2 40 300 players have won a ranked fight\.$/)
