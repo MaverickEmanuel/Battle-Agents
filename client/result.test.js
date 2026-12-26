@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {newPlayer} from '../shared/player.js'
 import {POWER,QUICK,SHIELD} from '../shared/fight.js'
 import {lockIn,newMatch,viewFor} from '../shared/match.js'
-import {again,endOf,lessonOf,resultLines,worthText} from './result.js'
+import {again,endOf,gaveUp,lessonOf,resultLines,worthText} from './result.js'
 
 const won={won:true,trophies:30,coins:37,firstWin:25,league:null,leagueCoins:0,unlocked:[],badges:[],badgeCoins:0}
 const fight=(result,more={})=>({kind:'ranked',winner:0,round:8,p:[{name:'Me'},{name:'Ada'}],result,...more})
@@ -62,6 +62,15 @@ test('agents that sat out count too, but not one that filled up in the last roun
 test('how a fight ended',()=>{
  assert.deepEqual([fight(won),fight(won,{ended:'left'}),fight(won,{ended:'time',winner:1}),fight(won,{winner:2}),fight(won,{ended:'left',winner:1})].map(endOf),
   ['Victory!','Ada left. Victory!','You ran out of time. Defeat','Draw','Defeat'])
+})
+test('giving up says whether it counted, and what it cost',()=>{
+ const said=more=>gaveUp(fight(null,{winner:null,worth:{win:30,lose:12},...more}))
+ assert.equal(said(),'You gave up against Ada. It counts as a defeat and costs 12 trophies.')
+ assert.equal(said({worth:{win:30,lose:1}}),'You gave up against Ada. It counts as a defeat and costs 1 trophy.')
+ assert.equal(said({solo:true,worth:{win:15,lose:0}}),'You gave up against the computer. It counts as a defeat, but costs no trophies.')
+ assert.equal(said({kind:'room',worth:undefined}),'You gave up against Ada. A friendly fight costs no trophies.')
+ assert.equal(said({kind:'practice'}),'You gave up. Practice costs no trophies.')
+ assert.equal(said({kind:'practice',tutorial:true}),'','the tutorial is only skipped')
 })
 test('the gold button after a fight',()=>{
  const label=(g,mode='online',rivals=null)=>again({winner:0,...g},{mode,rivals}).label

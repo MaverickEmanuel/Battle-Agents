@@ -29,6 +29,7 @@ What changed in the game, newest day first. Add a line here when players or the 
 - The guide starts with a fight in one minute, has links to its parts, and explains the 20 seconds.
 - The README is shorter and starts with how to play. The rules of a fight are now all in [How to play](how-to-play.md).
 - Giving up while the last round still plays no longer hides the result. **Back to the arena** right after **Fight again** really goes back.
+- After giving up, one line says whether it counted and what it cost.
 
 ## 24 December 2026
 

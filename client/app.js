@@ -26,6 +26,7 @@ import {drawArena} from './art/arenas.js'
 import {createStage} from './art/stage.js'
 import {createVfx} from './fx/vfx.js'
 import {createFight} from './fight.js'
+import {gaveUp} from './result.js'
 import {store} from './store.js'
 import {post,stream} from './api.js'
 import {createLive} from './live.js'
@@ -232,6 +233,7 @@ async function show(v,act){
   }
   state=v;render()
   if(fighting(g)&&!fighting(old)&&!dialog.open)$('#picker button:not(:disabled)')?.focus({preventScroll:true})
+  if(act==='leave'&&!g&&parting)toast(parting,{ms:5000})
   // The fight began before the game heard that this player wanted to go. Now leaving has a price, so it asks.
   if(act==='leave'&&fighting(g))actions.askgiveup()
   if(act==='upgrade'){upgradedAt=Date.now();play('unlock');dex.celebrate()}
@@ -292,9 +294,11 @@ function joined(id,out){
  toast(out?name+' is in. '+agent(out).name+' steps out.':name+' is on your team')
 }
 // from: what this page shows. The game may be further by the time it hears of the press.
+let parting=''
 function leave(){
- const {code,p,winner}=state.game
- call('leave',{code,from:p.length===1?'wait':winner==null?'fight':'result'})
+ const g=state.game,from=g.p.length===1?'wait':g.winner==null?'fight':'result'
+ parting=from==='fight'?gaveUp(g):''
+ call('leave',{code:g.code,from})
 }
 const actions={
  login(){location.assign(loginUrl())},

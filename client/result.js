@@ -19,6 +19,14 @@ export function endOf(g){
  const why=g.ended==='left'&&!g.winner?foe+' left. ':g.ended==='time'?(g.winner===2?'Nobody picked. ':g.winner?'You ran out of time. ':foe+' ran out of time. '):''
  return why+(g.winner===2?'Draw':g.winner?'Defeat':'Victory!')
 }
+// Back in the lobby after giving up: did it count, and what did it cost? g is the fight as it was.
+export function gaveUp(g){
+ if(g.tutorial)return ''
+ if(g.kind==='practice')return 'You gave up. Practice costs no trophies.'
+ const against='You gave up against '+(g.solo?'the computer':g.p[1].name)+'. '
+ if(g.kind==='room')return against+'A friendly fight costs no trophies.'
+ return against+'It counts as a defeat'+(g.worth?.lose?' and costs '+plural(g.worth.lose,'trophy','trophies')+'.':', but costs no trophies.')
+}
 function trophyLine(g,{trophies},me){
  const {league,text}=whereIs(me.trophies)
  if(trophies)return {icon:trophies>0?'trophy':'lost',text:signed(trophies)+(Math.abs(trophies)===1?' trophy':' trophies'),more:'You have '+count(me.trophies)+'. '+text+'.'}
