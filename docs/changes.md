@@ -39,6 +39,7 @@ What changed in the game, newest day first. Add a line here when players or the 
 - After your pick, the clock shows how long the other player has. The buttons no longer jump when the clock comes and goes.
 - While it is your turn, the Arena entry of the menu shows the seconds on every other page. The front page says Back to your fight.
 - Enter presses the gold button that is on the screen, never a hidden one.
+- Last stand! no longer covers the damage.
 
 ## 24 December 2026
 
