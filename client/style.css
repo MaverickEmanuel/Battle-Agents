@@ -1151,8 +1151,10 @@ kbd,.kbd{font:bold 11px monospace;border:1px solid #20263f88;padding:0 4px}
 }
 /* Room for a thumb */
 @media(max-width:900px){
- .arena-opts button,.link,.bare a,.tab,.dex-modes button,.foes select,.filters select{min-height:40px}
- .link,.bare a{display:flex;align-items:center}
+ .plain,.source a,.arena-opts button,.link,.bare a,.tab,.dex-modes button,.foes select,.filters select{min-height:40px}
+ .link,.bare a,.source a{display:flex;align-items:center}
+ .vault .source{padding-block:0}
+ .start .plain{margin-block:-6px}
  #volume{height:40px}
  #close{width:40px;height:40px;right:8px;top:10px;padding:0}
  summary{padding-block:12px}
