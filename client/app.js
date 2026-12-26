@@ -198,9 +198,9 @@ async function sawTutorial(){
  return reply({act:'tutored'}).catch(()=>state)
 }
 const live=createLive({ask,show,failed,free,stream,missed}),{call}=live
-// created: whose team it is. Another tab may have logged in someone else, and this page may not know yet.
+// created: whose team it is. Another tab may have logged in someone else. The game then refuses, and its state says who.
 const keeper=createKeeper(async({team,created})=>{
- await post({act:'team',team,created})
+ await post({act:'team',team,created}).catch(e=>{if(e.refused)call();throw e})
  if(state.me.created!==created||state.me.team.join()===team.join())return
  state.me.team=team;render()
 })
