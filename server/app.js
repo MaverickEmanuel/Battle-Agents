@@ -44,6 +44,7 @@ function load(file){
 const TEXT=/javascript|css|html|json/ // what gets much smaller when it is packed
 const takesGzip=req=>/(?:^|,)\s*gzip\s*(?:;\s*q=(?!0(?:\.0*)?\s*(?:,|$))|,|$)/i.test(req.headers['accept-encoding']??'')
 // The page has one script of its own. Every other one has to be a file of the game, so text that slips into a page can't run.
+// Restart the game after changing it.
 const boot=createHash('sha256').update(fs.readFileSync(join(root,'client/index.html'),'utf8').replaceAll('\r\n','\n').match(/<script id="boot">([^]*?)<\/script>/)[1]).digest('base64')
 // The names of this computer itself.
 const own=hostname().toLowerCase(),ownNames=['localhost','127.0.0.1','0.0.0.0',own,own.split('.')[0]+'.local']

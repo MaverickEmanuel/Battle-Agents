@@ -163,7 +163,7 @@ The log formats are undocumented and can change without notice. Tests should cop
 | :--- | :--- |
 | `players` | One row per player. What the database searches or sorts by has a column: name, country, trophies, wins, connection key (`tracker`) and GitHub login. `data` holds the rest as JSON |
 | `fights` | Every unfinished fight and waiting room as JSON, so they survive a restart |
-| `results` | One row per finished fight, for 90 days. Of practice, rooms and ranked fights against the computer, only each player's newest 20 are kept. Recent fights and the daily limits on opponents come from here |
+| `results` | One row per finished fight, for 90 days. Of practice, rooms and ranked fights against the computer, only the newest 20 are kept, for each player or, in rooms, for each two players. Recent fights and the daily limits on opponents come from here |
 | `logs` | Which computer counts a log of a coding tool, so that a synced folder doesn't count twice |
 | `sessions` | The logins of an online game |
 | `logins` | Which GitHub account used a GitHub name here first. Rows are never changed, because a name on GitHub can go to someone else |

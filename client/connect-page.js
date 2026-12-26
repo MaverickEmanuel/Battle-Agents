@@ -17,7 +17,7 @@ export const SETUP={
  codex:{atOnce:true,next:'Now do step 3. Codex counts nothing before that.',steps:[
   open('Codex'),
   {text:'Paste this line and press Enter.',paste:(game,key)=>'codex plugin marketplace add '+FROM+'; codex plugin add '+PLUGIN+'@'+PLUGIN+'; node "$HOME/.codex/.tmp/marketplaces/'+PLUGIN+'/plugin/bin/connect.js" '+game+' '+key},
-  {text:'Restart Codex everywhere it is open. Then type <code>/hooks</code> and allow the two SwarmBrawl hooks.'}]},
+  {text:'Restart Codex everywhere it is open. Then type <code>/hooks</code> and allow the two SwarmBrawl hooks. If Codex stops counting after an update, do this again.'}]},
  antigravity:{atOnce:true,next:'The next reply counts.',steps:[
   open('Antigravity'),
   {text:'Paste this line and press Enter.',paste:(game,key)=>'agy plugin install https://github.com/'+FROM+'/tree/main/plugin; node "$HOME/.gemini/config/plugins/'+PLUGIN+'/bin/connect.js" '+game+' '+key},

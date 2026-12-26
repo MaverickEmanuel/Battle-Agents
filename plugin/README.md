@@ -22,7 +22,7 @@ claude plugin install swarmbrawl --marketplace MaverickEmanuel/Battle-Agents --c
 codex plugin marketplace add MaverickEmanuel/Battle-Agents; codex plugin add swarmbrawl@swarmbrawl; node "$HOME/.codex/.tmp/marketplaces/swarmbrawl/plugin/bin/connect.js" ADDRESS KEY
 ```
 
-Then start Codex, type `/hooks` and allow the two SwarmBrawl hooks. Codex doesn't run them before that.
+Then start Codex, type `/hooks` and allow the two SwarmBrawl hooks. Codex doesn't run them before that. Do it again if Codex stops counting after an update.
 
 **Antigravity**
 
