@@ -180,6 +180,61 @@ Change a player only inside `store.update(id, fn)`, which reads the row, lets `f
 
 Before the database, players were kept in `save.json`. On the first start the store copies one that sits beside the database, through `server/save.js`, which repairs damaged fields, upgrades version 1 files and refuses files it can't read. The old score becomes coins, and token counts start again at nothing, because they included rereading. The old file is never changed. If you change the format, raise `SCHEMA`, upgrade older databases and add a test.
 
+## Songs
+
+The game still plays the two loops in `client/audio/old-loops.js`. The songs that will replace them are in `client/audio/songs/`, one file each, and `index.js` lists them all with their names and places. A battle song has the id of its stage. A page loads a song's file only when it needs it.
+
+`score.js` turns the text of a song into notes, `instruments.js` has the band, and `music.js` draws the notes. `drawSong()` is a generator that yields after about a millisecond of work. `drawInPieces()` does the same for a page. Both can draw into audio buffers that the page hands out, so that a song is never in memory twice.
+
+**Layers.** A battle song has three layers of the same length, which start together and stay in time: `base` (bass, light drums, chords), `lead` (the tune and the full drums) and `heat` (more percussion and a second voice). `MIX` in `music.js` says how loud each one is while a player chooses, while attacks fly, and when someone's last agent is nearly out. The base is in stereo and the other two are not, so that 65 seconds of music stay under 25 MB. A song for a page has only a base.
+
+**The motif.** Six notes hold the soundtrack together: `D5:3 A5:3 B5:2 A5:2 E5:2 F#5:4`. Every song has them somewhere in some shape: in another key, in minor, slower, in the bass, upside down or backwards. `songs/motif.js` finds them, and a test fails if a song has none.
+
+A song looks like this:
+
+```js
+export default {
+ key:'A minor',bpm:150,             // key is for people. Also: swing, room (seconds), echo (steps)
+ form:'hook A A',                   // the parts in their order
+ lines:{
+  bass:{play:'bass',layer:'base',v:.36,low:'E1',duck:.25},
+  kick:{play:'kick',layer:'base',v:.54},
+  lead:{play:'lead',layer:'lead',v:.46,echo:.24,wet:.16}
+ },
+ parts:{
+  A:{
+   chords:'Fmaj7 | G Em7',
+   lead:'A4:3 E5:3 ~F5:2 .:8 | _:4 G5!:4 E5:8',
+   bass:'1:6 1:2 8:4 5:4',
+   kick:'x... x... x... x..x'
+  }, ...
+```
+
+A line has an instrument (`play`), a layer and a volume (`v`). It can also have `pan`, `echo`, `wet` (how much goes into the room), `duck` (how far the kick pushes it down), `gate` (how much of its length a note sounds) and `low` (the lowest note for its chords and numbers).
+
+A bar has 16 steps, four to a beat. Set `bar:12` for a waltz, or `beat:3,bar:12` for a shuffle. A new line or `|` starts a new bar. Chords share their bar evenly. A line with fewer bars than the part starts over.
+
+| Text | Meaning |
+| --- | --- |
+| `A4:3` | a note and its length in steps. `4/3` is a length too |
+| `.:4` | a rest |
+| `_:4` | the note before goes on, also into the next bar |
+| `~F5:2` | the note before slides to this one |
+| `A4!:3` `A4?:3` | louder, softer |
+| `1:2` | the bass note of the chord. 3, 5 and 7 are its other notes, and 8, 10, 12 and 14 the same an octave higher |
+| `c:16` | the whole chord |
+| `x...` | drums, one sign for each step: `x` a hit, `X` a hard one, `o` a soft one, `r` two quick ones |
+| `*3` | behind a bar: play it three times |
+| `rest`, `stop` | an empty bar, and nothing more in this part |
+
+A bar that doesn't add up, a chord or an instrument that doesn't exist: every mistake stops the song with an error that names the part, the line and the bar.
+
+An instrument that only one song needs goes into that song as `band`, the way `forge.js` brings its anvil. An instrument that several songs need goes into `instruments.js`.
+
+Every song comes out equally loud, because `music.js` measures it and sets the volume. So `v` only balances the lines.
+
+Check a song with `node tools/draw-songs.js <folder> [song]`. It prints the range of every tune, notes outside the chord on a beat, half tones that rub, where the motif is, how loud every layer is and how far the attacks stand out. It also draws the notes and the loudness as pictures. Then listen to it with `npm run build:sound`, which has buttons for the three states of a fight.
+
 ## Recipes
 
 **Change a word on a page.** Search `client/` for a few words without an apostrophe, because the pages use ’ and not '. Text that differs between the ways to play is in the table in `client/words.js`, and `client/words.test.js` checks what every way needs. Dialogs are in `client/dialogs.js`, and the tutorial is in `client/tutorial-script.js`.
@@ -194,7 +249,9 @@ Before the database, players were kept in `save.json`. On the first start the st
 
 **Add a coding tool.** Follow [Counting usage](tracking.md#add-a-coding-tool).
 
-**Change a sound.** Edit its `draw` in `client/audio/effects.js` (or `element-audio.js` for an element's attacks), or the melody in `client/audio/music.js`, then listen with `npm run build:sound`. `loud` sets how loud it is next to the others. Mark something `tune` if it should wait for the tune before it and turn the music down.
+**Change a sound.** Edit its `draw` in `client/audio/effects.js` (or `element-audio.js` for an element's attacks), then listen with `npm run build:sound`. `loud` sets how loud it is next to the others. Mark something `tune` if it should wait for the tune before it and turn the music down.
+
+**Write or change a song.** Follow [Songs](#songs).
 
 **Change an attack's art or timing.** Work in `tools/art/`, following [art-style.md](art-style.md). `client/fx/attacks.js` must keep drawing exactly what the review pages show.
 
