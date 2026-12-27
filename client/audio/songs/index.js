@@ -1,0 +1,24 @@
+// Every song of the game. A song's file is only loaded when a page or a fight needs it. One without load is still to be written.
+// The battle songs have the ids of the stages in client/art/stages/index.js.
+export const SONGS={
+ title:{name:'Hello, World',place:'The landing page',load:()=>import('./title.js')},
+ lobby:{name:'Daily Stand-Up',place:'Arena and Agents'},
+ calm:{name:'Reading the Docs',place:'Leagues, Leaderboard, Progress, Connect and How to play'},
+ search:{name:'Pending Promise',place:'Looking for an opponent, or waiting for a friend'},
+ victory:{name:'All Green',place:'After a win'},
+ defeat:{name:'Try, Catch, Try Again',place:'After a loss'},
+ neon:{name:'Night Build',place:'Fights on the Neon Rooftops',load:()=>import('./neon.js')},
+ desk:{name:'Rubber Duck Rumble',place:'Fights on The Desk'},
+ server:{name:'Root Access',place:'Fights in Core Zero'},
+ forge:{name:'Force Push',place:'Fights in the Dragon’s Forge',load:()=>import('./forge.js')},
+ graveyard:{name:'Zombie Process',place:'Fights at Midnight Manor'},
+ dunes:{name:'Legacy Code',place:'Fights around The Buried Giant'},
+ deep:{name:'Memory Leak',place:'Fights in the Sunken City'},
+ kraken:{name:'Eight Threads',place:'Fights in the Kraken Storm'},
+ orbit:{name:'Escape Sequence',place:'Fights on Orbit Nine'},
+ hive:{name:'Busy Loop',place:'Fights in The Great Hive'},
+ sakura:{name:'Branches in Bloom',place:'Fights at the Blossom Temple'},
+ train:{name:'Express Pipeline',place:'Fights on the Night Express'},
+ sunset:{name:'Graceful Shutdown',place:'Fights on Sunset Drive'},
+ boss:{name:'Kernel Panic',place:'Fights against the Boss computer'}
+}
