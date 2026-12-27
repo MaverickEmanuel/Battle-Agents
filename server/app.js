@@ -85,16 +85,12 @@ export function createApp({save,url,github,allows,ipHeader,log=console}){
  const joining=createLimiter({burst:20,rate:.1})
  // In bytes. A first visit loads about 0.4 MB, so a school or an office can share one address. Without an end, this rate is
  // 52 GB a month, and traffic costs money.
- const loading=createLimiter({burst:100e6,rate:20e3})
+ const loading=createLimiter({burst:100e6,rate:20e3,more:4})
  const meeting=createLimiter({burst:30,rate:.1})
  // Requests whose body is still on its way, each of which holds a connection. A real one is small and arrives at once.
  const arriving=createPlaces()
  const within=ok=>check(ok,'Too many requests. Wait a moment and try again.',429)
- // more: how many times the limit of one network a larger block has.
- function limit(take,key,cost=1,more=16){
-  const block=online&&largerBlock(key)
-  within(!online||take(key,cost)&&(!block||take(block,cost/more)))
- }
+ const limit=(take,key,cost)=>within(!online||take(key,cost))
  const addressOf=req=>networkOf(ipHeader&&req.headers[ipHeader.toLowerCase()]||req.socket.remoteAddress)
  // The request closes once its body is here, and also when it is refused, breaks off or takes too long.
  function awaitBody(req,res){
@@ -259,7 +255,7 @@ export function createApp({save,url,github,allows,ipHeader,log=console}){
    if(hit){
     const file=load(hit.file),{tag}=file,text=TEXT.test(hit.type),packed=text&&takesGzip(req),same=req.headers['if-none-match']?.replace(/^W\//,'')===tag
     const body=same?'':packed?file.packed??=gzipSync(file.body):file.body
-    if(!same)limit(loading,addressOf(req),body.length,4)
+    if(!same)limit(loading,addressOf(req),body.length)
     res.setHeader('Content-Type',hit.type)
     // The browser asks each time, but only gets a file again when it has changed. W/ marks the tag of a packed file,
     // whether the game packed it or a proxy did.

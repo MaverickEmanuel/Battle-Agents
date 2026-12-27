@@ -6,16 +6,25 @@ export function networkOf(address=''){
 }
 // Some customers get many of those blocks, all inside one larger one.
 export const largerBlock=network=>network.includes(':')&&!network.startsWith('::ffff:')?network.split(':').slice(0,3).join(':')+'::/48':null
-export function createLimiter({burst,rate,most=20000}){
- const buckets=new Map()
- return function take(key,cost=1){
-  const now=Date.now(),old=buckets.get(key)
-  const left=old?Math.min(burst,old.left+Math.max(0,now-old.at)*rate/1000):burst,ok=left>=cost
+// A larger block has `more` times the limit of one network. It has to have room first, and it is kept apart from its networks,
+// so that they can't push it out, nor anyone else.
+export function createLimiter({burst,rate,more=16,most=20000}){
+ const whole=new Map(),parts=new Map()
+ function left(buckets,key){
+  const old=buckets.get(key)
+  return old?Math.min(burst,old.left+Math.max(0,Date.now()-old.at)*rate/1000):burst
+ }
+ function take(buckets,key,cost){
+  const has=left(buckets,key),ok=has>=cost
   // Put back at the end, so the first one is always the one used longest ago.
   buckets.delete(key)
-  buckets.set(key,{left:ok?left-cost:left,at:now})
+  buckets.set(key,{left:ok?has-cost:has,at:Date.now()})
   if(buckets.size>most)buckets.delete(buckets.keys().next().value)
   return ok
+ }
+ return function(key,cost=1){
+  const block=largerBlock(key)
+  return block?left(whole,block)>=cost/more&&take(parts,key,cost)&&take(whole,block,cost/more):take(whole,key,cost)
  }
 }
 // Places that are held for a while. take([[key,most],...]) needs one for each key. It returns a function that gives them

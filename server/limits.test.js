@@ -160,6 +160,19 @@ test('files keep coming at a small rate once a network has used up its share, an
   near(await megabytes(n => `2001:db8:0:${n.toString(16)}::1`), 48)
 })
 
+test('a network that has used up its share stays limited, however many others come by', () => {
+  const take = createLimiter({ burst:2, rate:0, more:2, most:5 }), from = (block, n) => take(`2001:db8:${block}:${n}`)
+  while (take('203.0.113.5'));
+  assert.deepEqual([1,2,3].map(block => Array.from({length:20}, (_, n) => from(block, n)).filter(Boolean).length), [4,4,4])
+  assert.deepEqual([take('203.0.113.5'),from(1, 0),from(1, 99)], [false,false,false])
+})
+
+test('one network can not use up what its larger block has left', () => {
+  const take = createLimiter({ burst:2, rate:0, more:2 }), often = (key, n) => Array.from({length:n}, () => take(key))
+  assert.equal(often('2001:db8:1:1', 50).filter(Boolean).length, 2)
+  assert.deepEqual([...often('2001:db8:1:2', 3),...often('2001:db8:1:3', 1),...often('2001:db8:2:1', 1)], [true,true,false,false,true])
+})
+
 test('one larger block of IPv6 addresses has a limit of its own, and other visitors do not notice', async t => {
   t.mock.method(Date, 'now', () => 1e12)
   const game = await online(t, { app:{ ipHeader:'x-ip' } })
