@@ -111,3 +111,10 @@ test('days nobody can have worked are left out, and don\'t claim a log', async t
   const {tokens,days} = (await ada('state')).me.progress.tools.claude
   assert.deepEqual([tokens,days.length], [1000,1])
 })
+
+test('a guest of a local game can report from the day before they joined, for time zones, until tomorrow', async t => {
+  clock(t)
+  const {send,claude} = await connected(t), day = n => dayOf(1e12 + n * DAY)
+  await send(Array.from({length:17}, (_, i) => ({...report('claude',1000,1,LOG.slice(2) + (10 + i)),day:day(i - 14)})), {from:A})
+  assert.deepEqual((await claude()).days, [day(-1),day(0),day(1)])
+})

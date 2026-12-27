@@ -213,9 +213,9 @@ export function createApp({save,url,github,allows,ipHeader,log=console}){
   if(!hello&&before?.batch===batch)return {ok:true,name}
   check(hello||Array.isArray(reports)&&reports.length&&reports.length<=20,OUTDATED)
   store.transaction(()=>store.update(key,u=>{
-   const now=Date.now(),since=online?created:0
+   const now=Date.now()
    // One the game doesn't know, such as a tool from a newer plugin, is left out. Refusing it would hold up the rest for good.
-   if(!hello)for(const r of reports)if(validReport(r)&&r.log&&isOpen(r.day,now,since)&&store.claimLog(key,r.log,from))recordReport(u,r,now,since)
+   if(!hello)for(const r of reports)if(validReport(r)&&r.log&&isOpen(r.day,now,created)&&store.claimLog(key,r.log,from))recordReport(u,r,now,created)
    const others=Object.entries(u.computers).filter(([k])=>k!==from).sort(([,a],[,b])=>b.at-a.at)
    u.computers=Object.fromEntries([[from,{os:SYSTEMS.includes(os)?os:'',at:now,batch:hello?before?.batch:batch}],...others].slice(0,KEEP.computers))
   }))

@@ -47,7 +47,8 @@ export function settle(user,{kind,cpu,difficulty,won,worth={win:0,lose:0},rounds
  return {won,trophies,coins,firstWin,...claim(user,now)}
 }
 
-// Whether work on this day still counts. since: when the account was made, for a game that starts counting then.
+// Whether work on this day still counts. since: when the player joined. The day before is open too, because days follow the
+// player's own clock. The host's own work has no since: what they did earlier counts as well.
 export const isOpen=(day,now,since)=>day<=dayOf(now+DAY)&&day>=dayOf(now-USAGE.window*DAY)&&(!since||day>=dayOf(since-DAY))
 export const codeCoins=(user,day)=>Math.min(COINS.codeADay,Math.floor(sum(TOOLS.map(t=>user.progress.tools[t].recent[day]??0))/COINS.tokensPerCoin))
 // One report of work: {tool, day, night, prompts, tokens}. tokens is what was really used, and only counts up to the daily
