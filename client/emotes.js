@@ -137,20 +137,22 @@ export function createEmotes(root,{arena,play,send}){
   const inScene=r=>({left:r.left-at.left,right:r.right-at.left,top:r.top-at.top,bottom:r.bottom-at.top})
   const blocks=[...root.querySelectorAll(BLOCKS)].map(el=>el.getBoundingClientRect()).filter(r=>r.width).map(inScene),all=[...blocks,inScene(button.getBoundingClientRect())]
   // On a phone the scene can be full of agents to choose from, or half off the screen behind a tip. Then the bubble may
-  // hang out of it, down to the clock or else the first cards with HP, and lie on the button if it has to.
+  // hang out of it, down to the clock or else the first cards with HP. If it has to, it lies on the button, and then
+  // does without its tail.
   const next=[...root.querySelectorAll('#clock,#teams .team')].find(el=>el.offsetHeight),floor=next?inScene(next.getBoundingClientRect()).top-6:height
-  const seen=Math.max(6,6-at.top),places=[[seen,height,all],[seen,floor,all],[seen,floor,blocks],[6,height,blocks]]
+  const seen=Math.max(6,6-at.top),places=[[seen,height,all],[seen,floor,all],[seen,floor,blocks],[seen,floor,blocks,true],[6,height,blocks]]
   up.forEach((say,side)=>{
    if(!say)return
    const tail=say.el.querySelector('.tail').clientHeight,w=say.el.offsetWidth,h=say.el.offsetHeight+tail
    const head=side?width-x:x,lean=Math.min(LEAN,w/2),wish={x:side?head+lean-w:head-lean,y:y-h},[left,right]=side?[mid+3,width-6]:[6,mid-3]
-   const spot=places.map(([top,bottom,around])=>spotFor([w,h],wish,{left,right,top,bottom},around)).find(Boolean)??wish
+   const [spot,bare]=places.map(([top,bottom,around,bare])=>[spotFor([w,bare?h-tail:h],wish,{left,right,top,bottom},around),bare]).find(([spot])=>spot)??[wish]
    const under=spot.y>y
+   say.el.classList.toggle('bare',!!bare)
    say.el.classList.toggle('under',under)
    say.el.classList.toggle('glides',say.placed);say.placed=true
    say.el.style.setProperty('--tail',Math.max(8,Math.min(w-32,head-spot.x-(side?20:12)))+'px')
    Object.assign(say.bits.style,{width:w+'px',height:h+'px',transform:'translate('+spot.x+'px,'+spot.y+'px)'})
-   say.el.style.transform='translate('+Math.round(spot.x)+'px,'+Math.round(spot.y+(under?tail:0)-height)+'px)'
+   say.el.style.transform='translate('+Math.round(spot.x)+'px,'+Math.round(spot.y+(under&&!bare?tail:0)-height)+'px)'
   })
  }
  // Runs only while there is something to see.

@@ -974,6 +974,7 @@ kbd,.kbd{font:bold 11px monospace;border:1px solid #20263f88;padding:0 4px}
 .under .bubble{transform-origin:calc(var(--tail) + 8px) -16px}
 .under .tail{top:auto;bottom:100%;transform:scaleY(-1)}
 .under.theirs .tail{transform:scale(-1)}
+.bare .tail{visibility:hidden}
 .bits{position:absolute;z-index:3;left:0;top:0;pointer-events:none;--bit:3px}
 .bit{position:absolute;translate:-50% -50%}
 .bit svg{display:block;width:auto;height:calc(var(--high)*var(--bit))}
