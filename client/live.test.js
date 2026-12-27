@@ -8,11 +8,11 @@ const lobby={streamed:true}
 const duel=(round,more)=>({streamed:true,game:{code:'A',round,p:[{},{}],winner:null,...more}})
 async function open(t,{answer=()=>lobby,takes=()=>0}={}){
  t.mock.timers.enable({apis:['setTimeout','Date'],now:1e12})
- const asked=[],streams=[],errors=[],missed=[],start=Date.now()
+ const asked=[],streams=[],errors=[],missed=[],emotes=[],start=Date.now()
  const live=createLive({
   async ask(body){asked.push({...body,at:Date.now()-start});return answer(body)},
   show:state=>{const ms=takes(state);return ms?new Promise(done=>setTimeout(done,ms)):undefined},
-  failed:e=>errors.push(e.message),free(){},missed:open=>missed.push(open),
+  failed:e=>errors.push(e.message),free(){},missed:open=>missed.push(open),emote:text=>emotes.push(text),
   stream(){
    const s={at:Date.now()-start,readyState:0,close(){s.readyState=2},addEventListener(type,hear){s[type]=hear},
     open(){s.readyState=1;s.onopen();return settle()},
@@ -25,7 +25,7 @@ async function open(t,{answer=()=>lobby,takes=()=>0}={}){
  live.call()
  await settle()
  return {
-  live,errors,streams,missed,
+  live,errors,streams,missed,emotes,
   get stream(){return streams.at(-1)},
   asks(){return asked.splice(0).map(x=>[x.act,x.at/1000])},
   picks(){return asked.splice(0).filter(x=>x.act==='pick').map(x=>x.move)},
@@ -48,6 +48,17 @@ test('with an open stream, the page only asks when something changed',async t=>{
  page.stream.onmessage()
  await settle()
  assert.deepEqual(page.asks(),[['state',60]])
+})
+test('an emote is handed on at once, also while a round is playing, and the page asks nothing',async t=>{
+ const page=await open(t,{answer:b=>b.act==='pick'?duel(1):lobby,takes:s=>s.game?5000:0})
+ await page.stream.open()
+ page.live.call('pick')
+ await page.pass(1)
+ page.asks()
+ page.stream.emote({data:'{"code":"A","emote":"gg"}'})
+ assert.deepEqual(page.emotes,['{"code":"A","emote":"gg"}'])
+ await page.pass(3)
+ assert.deepEqual(page.asks(),[])
 })
 test('news that comes while a round is playing is looked at afterwards, once',async t=>{
  const page=await open(t,{answer:b=>b.act==='pick'?duel(1,{winner:0}):lobby,takes:s=>s.game?5000:0})

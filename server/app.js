@@ -7,6 +7,7 @@ import {extname,join,resolve} from 'node:path'
 import {gzipSync} from 'node:zlib'
 import {COUNTRIES} from '../shared/countries.js'
 import {dayOf} from '../shared/days.js'
+import {isEmote,PAUSE} from '../shared/emotes.js'
 import {validReport} from '../shared/harnesses.js'
 import {countryOpens,NAME_RULE,setCountry,validName} from '../shared/player.js'
 import {isOpen,recordReport,upgrade,upgradeProblem} from '../shared/rewards.js'
@@ -87,6 +88,8 @@ export function createApp({save,url,github,allows,ipHeader,log=console}){
  const finishing=createLimiter({burst:30,rate:.2})
  // A room's code is short enough to guess for someone who may try without end.
  const joining=createLimiter({burst:20,rate:.1})
+ // A little faster than the page lets a player send emotes.
+ const emoting=createLimiter({burst:4,rate:1250/PAUSE})
  // In bytes. A first visit loads about 0.4 MB, so a school or an office can share one address. Without an end, this rate is
  // 52 GB a month, and traffic costs money.
  const loading=createLimiter({burst:100e6,rate:20e3,more:4})
@@ -158,6 +161,7 @@ export function createApp({save,url,github,allows,ipHeader,log=console}){
  function play(key,b,session){
   const by={id:key,tab:b.tab}
   if(b.act==='join'||b.act==='invite')limit(joining,key)
+  if(b.act==='emote')return emote(key,b)
   if(b.act==='history')return {history:store.history(key)}
   if(b.act==='invite')return {host:fights.hostOf(b.code)}
   if(b.act==='name')rename(key,b,by)
@@ -171,6 +175,13 @@ export function createApp({save,url,github,allows,ipHeader,log=console}){
   fights.act(key,b)
   // closed: only players on a list can log in. The page may know that there is a list, but not who is on it.
   return {...(online&&{online,closed:!allows('*')}),url,me:store.player(key),local:key===store.host,...fights.view(key)}
+ }
+ // Nothing of it is kept.
+ function emote(key,b){
+  limit(emoting,key)
+  check(isEmote(b.emote),'Unknown emote')
+  live.emote(fights.facing(key,b.code),{code:b.code,emote:b.emote})
+  return {ok:true}
  }
  function visit(b,from){
   if(b.act==='invite'){

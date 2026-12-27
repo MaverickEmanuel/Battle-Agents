@@ -1,6 +1,11 @@
 // Every sound effect except the elements' attacks, drawn in code. Heard in the Sound Lab (npm run build:sound).
 import {mixer} from './synth.js'
 const T='tri'
+// One syllable of the bee: a buzz with a softer voice under it.
+function say(m,t,d,f,to,{v=.24,duty=.25,vib=.02,rate=26,hold=.45}={}){
+ m.osc(t,d,f,{to,duty,v,a:.008,hold,vib,rate})
+ m.osc(t,d,f/2,{to:to/2,w:T,v:v*1.3,a:.008,hold,vib,rate})
+}
 // name, seconds, loudness, draw. tune: waits for the tune before it, and turns the music down while it plays.
 export const EFFECTS={
  raise:{name:'Shield goes up',seconds:.75,loud:.08,draw(m){
@@ -114,6 +119,64 @@ export const EFFECTS={
  }},
  error:{name:'Something failed',seconds:.32,loud:.05,draw(m){
   for(const t of [0,.12]){m.osc(t,.1,156,{duty:.5,v:.2,hold:.7});m.osc(t,.1,165,{duty:.5,v:.17,hold:.7})}
+ }},
+ // The emotes keep time with the faces in client/art/emotes.js.
+ 'emote-laugh':{name:'Laughing',seconds:.85,loud:.06,draw(m){
+  m.run(0,[600,680,640,590,530,470],.13,(t,f,i)=>{m.air(t,.035,2600,{v:.2,q:.8});say(m,t+.02,.1,f*1.22,f*.8,{v:.26-i*.02})})
+ }},
+ 'emote-cry':{name:'Crying',seconds:1,loud:.055,draw(m){
+  say(m,0,.16,420,760,{vib:.03,rate:9,hold:.9});say(m,.15,.4,760,430,{vib:.05,rate:9,hold:.7})
+  for(const [t,f] of [[.58,560],[.71,500],[.84,430]]){m.air(t,.04,3000,{v:.16,q:1});say(m,t+.02,.09,f*.85,f*1.15,{v:.18})}
+  for(const [t,f,pan] of [[.3,900,-.6],[.5,1150,.6],[.78,820,-.3]])m.osc(t,.07,f,{to:f*1.9,w:'sine',v:.2,pan})
+ }},
+ 'emote-rage':{name:'Angry',seconds:.95,loud:.065,draw(m){
+  m.osc(0,.85,95,{to:210,w:'saw',v:.32,a:.05,hold:.85,trem:.7,rate:31})
+  m.osc(0,.85,190,{to:430,duty:.25,v:.15,a:.05,hold:.85,trem:.7,rate:31})
+  for(const t of [0,.28,.56])m.thump(t,.13,190,{to:60,v:.75,pan:-.4})
+  for(const t of [.14,.42,.7])m.thump(t,.13,170,{to:55,v:.75,pan:.4})
+  m.air(.21,.6,2600,{to:6200,v:.3,q:1.5,a:.05,hold:.6});m.osc(.21,.55,1250,{to:1900,duty:.125,v:.07,a:.05,hold:.7,vib:.02,rate:17})
+ }},
+ 'emote-love':{name:'In love',seconds:1,loud:.055,draw(m){
+  for(const [t,v] of [[.06,.8],[.22,.6],[.54,.8],[.7,.6]])m.thump(t,.14,240,{to:95,v})
+  m.osc(0,.5,440,{to:740,w:T,v:.3,a:.05,hold:.6,vib:.018,rate:7,late:.1});m.osc(.46,.46,740,{to:587,w:T,v:.28,a:.02,hold:.4,vib:.025,rate:7})
+  m.run(.3,['A5','D6','F#6','A6'],.1,(t,f,i)=>m.bell(t,.4,f,{ratio:2,idx:.6,v:.12,pan:i%2?.6:-.6}))
+ }},
+ 'emote-cool':{name:'Cool',seconds:1,loud:.06,draw(m){
+  m.osc(0,.17,1300,{to:420,w:'sine',v:.22})
+  m.air(.18,.04,2600,{v:.7,q:.8});m.thump(.18,.12,240,{to:90,v:.5})
+  for(const [t,d,f,to] of [[.18,.11,'D3','D3'],[.33,.08,'D3','D3'],[.44,.22,'F3','G3']]){m.osc(t,d,f,{to,duty:.25,v:.24,hold:.5});m.osc(t,d,f,{to,w:T,v:.5,hold:.5})}
+  m.air(.4,.03,3400,{v:.5,q:2})
+  m.bell(.73,.26,'D7',{ratio:3,idx:.5,v:.34,pan:.4});m.bell(.78,.21,'A7',{ratio:2,idx:.4,v:.2,pan:.5})
+ }},
+ 'emote-shock':{name:'Shocked',seconds:.9,loud:.06,draw(m){
+  m.air(0,.13,900,{to:4200,v:.4,q:1.4,a:.08,hold:.9});m.osc(0,.14,260,{to:1500,duty:.25,v:.24,a:.02,hold:.9})
+  m.thump(.24,.14,210,{to:70,v:.7})
+  m.osc(.15,.7,620,{to:330,w:T,v:.5,hold:.15,vib:.3,rate:13});m.osc(.15,.6,1240,{to:660,duty:.125,v:.09,hold:.15,vib:.3,rate:13})
+ }},
+ 'emote-sleep':{name:'Yawning',seconds:1,loud:.045,draw(m){
+  m.air(0,.62,700,{to:1500,v:.2,q:1.2,a:.2,hold:.5})
+  m.osc(0,.24,250,{to:470,w:T,v:.4,a:.06,hold:.95});m.osc(.23,.45,470,{to:170,w:T,v:.4,a:.01,hold:.5,vib:.02,rate:6})
+  m.osc(0,.24,500,{to:940,duty:.125,v:.06,a:.06,hold:.95});m.osc(.23,.45,940,{to:340,duty:.125,v:.06,a:.01,hold:.5,vib:.02,rate:6})
+  m.osc(.72,.24,98,{to:124,w:'saw',v:.45,a:.06,hold:.6,trem:.8,rate:27})
+ }},
+ 'emote-think':{name:'Thinking',seconds:.8,loud:.045,draw(m){
+  m.osc(0,.3,233,{to:196,w:T,v:.45,a:.03,hold:.8});m.osc(.29,.3,196,{to:311,w:T,v:.45,a:.01,hold:.6})
+  m.osc(0,.3,233,{to:196,duty:.5,v:.05,a:.03,hold:.8});m.osc(.29,.3,196,{to:311,duty:.5,v:.05,a:.01,hold:.6})
+  m.run(0,['E6','E6','B6'],.2,(t,f)=>m.bell(t,.2,f,{ratio:4,idx:.4,v:.2}))
+ }},
+ 'emote-like':{name:'Thumbs up',seconds:.75,loud:.055,draw(m){
+  m.osc(.04,.1,240,{to:900,w:'sine',v:.5,hold:.6});m.thump(.13,.1,260,{to:110,v:.6})
+  m.bell(.26,.18,'G6',{ratio:2,idx:.7,v:.22});m.bell(.34,.38,'C7',{ratio:2,idx:.7,v:.24,pan:.3})
+  say(m,.13,.09,500,560,{v:.14});say(m,.25,.16,620,840,{v:.14})
+ }},
+ 'emote-party':{name:'Party',seconds:.95,loud:.06,draw(m){
+  m.chip(0,.09,8000,{to:2500,v:.2})
+  m.osc(0,.5,392,{to:466,duty:.5,v:.2,a:.03,hold:.85,trem:.55,rate:38,curve:.4});m.osc(0,.5,396,{to:471,w:'saw',v:.16,a:.03,hold:.85,trem:.55,rate:38,curve:.4})
+  m.osc(.5,.14,466,{to:233,duty:.5,v:.16,trem:.55,rate:38})
+  m.run(.12,['C6','E6','G6','C7','E7','G7'],.09,(t,f,i)=>m.bell(t,.32,f,{ratio:2,idx:.6,v:.1,pan:i%2?.7:-.7}))
+ }},
+ remark:{name:'A remark',seconds:.55,loud:.05,draw(m){
+  for(const [t,d,f,to] of [[0,.06,520,600],[.075,.05,680,560],[.145,.07,470,540],[.235,.05,740,640],[.305,.05,600,690],[.375,.13,560,820]])say(m,t,d,f,to,{v:.2})
  }}
 }
 export function renderEffect(id){

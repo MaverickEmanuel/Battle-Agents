@@ -4,6 +4,7 @@ What changed in the game, newest day first. Add a line here when players or the 
 
 ## 26 December 2026
 
+- You can say something in a fight. The round button at the bottom left, or **T**, has ten faces of the bee and ten remarks. The computer answers, each opponent in its own way. **Mute the other side** in the same menu hides what the other side says.
 - Progress offers **Log out elsewhere and get a new key** online, also when no computer is connected.
 - You can be logged in at ten places at once. One more login ends the oldest.
 - A game on your own computer answers at an IP address, at `localhost` and at the computer's name. At any other name it says which address to open.

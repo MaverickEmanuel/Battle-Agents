@@ -13,8 +13,9 @@ const roundOf=g=>g?.p.length===2&&g.winner==null&&!g.solo?g.code+':'+g.round:und
 // ask(body): resolves to the new state. show(state,act): resolves once that is on the screen, which takes seconds
 // when a round is played. failed(error,act): there was no answer, or a refusal. free(): nothing is going on any more.
 // stream(): opens an EventSource. Only states with `streamed` set get one.
+// emote(text): the other player of a fight has sent one.
 // missed(open): a pick never got there, although it was sent twice or its round is over. open: there is still time to pick.
-export function createLive({ask,show,failed,free,stream,missed}){
+export function createLive({ask,show,failed,free,stream,missed,emote}){
  let state=null,busy=null,again=false,misses=0,heard=0,deadline=null,next
  // A pick without an answer: {pick, twice}. Nothing else is ever sent again.
  let lost=null
@@ -81,6 +82,7 @@ export function createLive({ask,show,failed,free,stream,missed}){
   source.onopen=()=>{tries=0;hear();call()}
   source.onmessage=()=>{hear();call()}
   source.addEventListener('beat',hear)
+  source.addEventListener('emote',e=>{hear();emote(e.data)})
   // After a lost connection the browser tries again by itself. After any answer that isn't a stream it stops for good:
   // the game is being updated, this login is over, or too many tabs are open.
   source.onerror=()=>{

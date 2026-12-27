@@ -938,6 +938,66 @@ kbd,.kbd{font:bold 11px monospace;border:1px solid #20263f88;padding:0 4px}
 .scrub #step{min-width:115px}
 .scrub #timeline{flex:1;min-width:130px}
 
+/* Emotes. #emotes has no height and lies on the lower edge of the scene, so nothing moves. The bubbles are over the scene
+   and not in it, because on a phone one may hang out of it. */
+#emotes{position:relative;z-index:7;height:0;--dot:4px}
+#emote{position:absolute;left:12px;top:-36px;width:63px;height:63px;padding:0;border:0;background:none;box-shadow:none;border-radius:50%}
+#emote svg{width:100%;height:100%;filter:drop-shadow(0 4px 0 var(--deep))}
+#emote:active svg{filter:none}
+#emote.resting{cursor:default}
+#emote.resting:after{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(transparent calc(360deg - var(--left)),#11162cc0 0);animation:refill var(--pause) linear both}
+@property --left{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes refill{from{--left:360deg}}
+#turn{padding-inline:82px}
+#emote-menu{position:absolute;inset:auto;margin:0;overflow:auto;width:max-content;max-width:calc(100vw - 8px);max-height:calc(100dvh - 8px);padding:8px;gap:8px;grid-template-columns:auto auto;color:var(--ink);background:var(--white);border:4px solid var(--deep);box-shadow:var(--box)}
+#emote-menu:popover-open{display:grid}
+.faces,.remarks{display:grid;grid-template-columns:auto auto;grid-auto-rows:1fr;gap:5px}
+#emote-menu button{min-width:44px;min-height:48px;padding:2px 10px 5px;border-width:3px;box-shadow:inset 0 -3px #20263f28;font:14px/1.1 bits}
+#emote-menu button:hover{transform:none;background:#fff0a8}
+#emote-menu .faces{gap:0;background:#dfe6ff}
+#emote-menu .face{width:72px;min-height:64px;padding:0;border:0;background:none;box-shadow:none}
+#emote-menu .face:is(:hover,:focus-visible){background:var(--gold)}
+#emote-menu .face canvas{position:static}
+#emote-menu .mute{grid-column:1/-1;min-height:44px;justify-content:start;gap:10px;font:bold 14px var(--text);background:var(--paper)}
+.mute i{display:grid;place-items:center;width:24px;height:24px;border:3px solid var(--ink);background:#fff}
+.mute svg{width:16px;height:16px}
+.mute[aria-checked=false] svg{visibility:hidden}
+.mute[aria-checked=true] i{background:var(--gold)}
+.say{position:absolute;left:0;top:0;pointer-events:none}
+.bubble{position:relative;margin:var(--dot);padding:6px 10px;color:var(--ink);background:var(--white);transform-origin:calc(var(--tail) + 8px) calc(100% + 16px);box-shadow:0 calc(-1*var(--dot)) var(--deep),0 var(--dot) var(--deep),calc(-1*var(--dot)) 0 var(--deep),var(--dot) 0 var(--deep),0 calc(3*var(--dot)) #11162c50}
+.bubble canvas{position:static;display:block}
+.bubble p{margin:0;padding:6px 2px;width:max-content;max-width:210px;font:20px/1.15 bits;text-align:center;text-wrap:balance}
+.bubble p span{display:inline-block}
+.bubble i{display:inline-block;font-style:normal}
+.tail{position:absolute;top:100%;left:var(--tail);width:calc(8*var(--dot));height:calc(6*var(--dot))}
+.theirs .tail{transform:scaleX(-1)}
+.under .bubble{transform-origin:calc(var(--tail) + 8px) -16px}
+.under .tail{top:auto;bottom:100%;transform:scaleY(-1)}
+.under.theirs .tail{transform:scale(-1)}
+.bare .tail{visibility:hidden}
+.bits{position:absolute;z-index:3;left:0;top:0;pointer-events:none;--bit:3px}
+.bit{position:absolute;translate:-50% -50%}
+.bit svg{display:block;width:auto;height:calc(var(--high)*var(--bit))}
+#emotes:has(~#turn[hidden]) #emote{top:-76px}
+@media(max-height:480px){
+ #emote-menu .face{width:56px;min-height:48px}
+ #emote-menu button{min-height:44px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .glides{transition:transform .16s cubic-bezier(.2,.9,.3,1)}
+ .bubble{animation:say .34s var(--snap)}
+ .gone{animation:gone .16s both}
+ .bubble i{animation:letter .22s both}
+ .bit{animation:bit 1.05s steps(16) both}
+ #emote-menu:popover-open{animation:pop-up .16s var(--snap)}
+ #emote:not(.resting){animation:ready .3s var(--snap)}
+}
+@keyframes say{from{transform:scale(0) rotate(-14deg)}60%{transform:scale(1.12) rotate(3deg)}}
+@keyframes gone{to{opacity:0;scale:.4}}
+@keyframes letter{from{opacity:0;transform:translateY(-9px)}60%{opacity:1;transform:translateY(3px)}}
+@keyframes bit{0%{transform:scale(0)}15%{opacity:1}55%{transform:translate(calc(var(--x)*.8),var(--y));opacity:1}100%{transform:translate(var(--x),calc(var(--y) + var(--fall)));opacity:0}}
+@keyframes ready{from{transform:scale(.8)}}
+
 /* The tutorial: tips in a speech bubble over the arena. In guided rounds #spot dims all but the bubble and one button.
    On a phone the button can be a screen further down, so the bubble comes along. #coach has no height, and moves nothing. */
 #arena-view,#arena-view>section{position:relative}
@@ -1015,6 +1075,19 @@ kbd,.kbd{font:bold 11px monospace;border:1px solid #20263f88;padding:0 4px}
  .pick small{font-size:11px}
  #controls .pick:not(.exit){min-width:0;min-height:92px;padding-inline:2px}
  #result:not([hidden])~#teams{display:none}
+ #emotes{--dot:3px}
+ #emote{left:6px;top:-18px;width:46px;height:46px}
+ #turn{padding-inline:58px 8px}
+ .bubble{padding:4px 7px}
+ .bubble p{max-width:110px;font-size:14px;padding:5px 1px}
+ .bits{--bit:2px}
+ #emotes:has(~#turn[hidden]) #emote{top:-52px}
+ #emote-menu{padding:6px;gap:6px;width:calc(93vw - 16px);grid-template-columns:auto minmax(0,1fr)}
+ .faces,.remarks{gap:4px}
+ .remarks{grid-template-columns:repeat(2,minmax(min-content,1fr))}
+ #emote-menu .remark{padding:1px 1px 4px}
+ #emote-menu button{min-height:44px;font-size:clamp(11px,3.1vw,12px)}
+ #emote-menu .face{width:clamp(48px,13.5vw,56px);min-height:48px}
  #coach{top:0}
  .tip{top:8px;width:calc(100% - 16px);padding:7px 10px;font-size:13px}
  .tip b{font-size:14px}

@@ -2,7 +2,9 @@
 import {drawAttack,drawBody,GAP,lengthOf,planTurn,shakeAt,shieldTime} from '../fx/attacks.js'
 import {drawable,idleFrame,idleStrip,load,moveOf,stateArt,still,strips} from './sheets.js'
 
-const STANCE=GAP+40,DROP=420,SINK=600
+const STANCE=GAP+40,DROP=420,SINK=600,HOP=380
+// How many rows of a fighter's 40 most of them fill.
+const TALL=33
 // Waiting teammates stand further back: smaller and higher up. Each place is [left of the active fighter,
 // up from its floor], in their own smaller pixels.
 const BENCH=[[-38,-15],[-80,-10]],BENCH_SIZE=.55
@@ -14,7 +16,7 @@ export function createArena(scene,field,{rows=76}={}){
  scene.append(canvas)
  const calm=matchMedia('(prefers-reduced-motion: reduce)')
  const sides=[{id:null,guard:false},{id:null,guard:false}],benches=[[],[]]
- let left=0,top=0,turn=null,serial=0,back=null
+ let left=0,top=0,turn=null,serial=0,back=null,head={x:0,y:0}
 
  // Every sprite pixel covers a whole number of screen pixels.
  function layout(){
@@ -25,6 +27,7 @@ export function createArena(scene,field,{rows=76}={}){
   const above=Math.ceil(floor/s),below=Math.ceil((h-floor)/s),cols=Math.ceil(w/s)|1
   if(canvas.width!==cols||canvas.height!==above+below){canvas.width=cols;canvas.height=above+below}
   left=(cols-STANCE)/2;top=above-40
+  head={x:w/2-(STANCE/2-20)*s,y:floor-TALL*s}
   if(back)layoutBack(w,h,s,dpr,floor)
   const snap=x=>Math.round(x*dpr)/dpr
   Object.assign(canvas.style,{width:cols*s+'px',height:(above+below)*s+'px',left:snap((w-cols*s)/2)+'px',top:snap(floor-above*s)+'px'})
@@ -80,6 +83,8 @@ export function createArena(scene,field,{rows=76}={}){
    if(down<40&&drawable(img))g.drawImage(img,0,0,40,40-down,0,down,40,40-down)
    return
   }
+  const hop=(now-p.hopped)/HOP
+  if(hop<1&&!calm.matches)g.translate(0,-Math.round(9*Math.sin(hop*Math.PI)))
   if(p.reel>now&&!calm.matches){
    // Knocked back, then shaking on the spot.
    const left=(p.reel-now)/p.reelFor
@@ -179,6 +184,8 @@ export function createArena(scene,field,{rows=76}={}){
   Object.assign(sides[side],{reel:performance.now()+ms,reelFor:ms,guard:false})
   return new Promise(done=>setTimeout(done,ms))
  }
+ // A small jump, for a fighter that says something. One in the middle of an attack, or on the ground, stays as it is.
+ function hop(side){sides[side].hopped=performance.now()}
  async function prepare(side,ev){
   const shield=ev.shield?moveOf(sides[1-side].id,2):null
   await Promise.all([ev.source,...sides.map(p=>p.id)].map(load))
@@ -226,5 +233,8 @@ export function createArena(scene,field,{rows=76}={}){
   turn={...next,held:true,t:at*next.plan.end}
   return next.plan
  }
- return {set,bench,knockOut,stagger,play,hold,release(){serial++;for(const p of sides){p.ko=null;p.reel=0}turn?.stop?.();turn=null},layout,destroy(){stopped=true;canvas.remove();back?.canvas.remove()}}
+ return {set,bench,knockOut,stagger,hop,play,hold,
+  // Where the head of the left fighter is, in pixels of the scene. The other one's is as far from the right edge.
+  get head(){return head},
+  release(){serial++;for(const p of sides){p.ko=null;p.reel=0}turn?.stop?.();turn=null},layout,destroy(){stopped=true;canvas.remove();back?.canvas.remove()}}
 }

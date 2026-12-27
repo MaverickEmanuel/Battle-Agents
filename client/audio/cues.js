@@ -64,7 +64,7 @@ async function warmUp(){
 }
 // Browsers stay silent until the first click or key press. Sounds from before then would all burst out at once.
 const allowed=()=>navigator.userActivation?.hasBeenActive!==false
-function start(key,make,{gain=1,delay=0,tune=false}={}){
+function start(key,make,{gain=1,delay=0,rate=1,tune=false}={}){
  if(!allowed())return
  try{
   open()
@@ -72,7 +72,7 @@ function start(key,make,{gain=1,delay=0,tune=false}={}){
   if(!b)buffers.set(key,b=bufferOf(make()))
   const s=context.createBufferSource(),g=context.createGain(),now=context.currentTime
   const at=tune?Math.max(now+delay,tuneEnds):now+delay
-  s.buffer=b;g.gain.value=gain
+  s.buffer=b;s.playbackRate.value=rate;g.gain.value=gain
   s.connect(g);g.connect(output)
   live.add(s);s.onended=()=>live.delete(s)
   s.start(at)
@@ -87,7 +87,7 @@ function start(key,make,{gain=1,delay=0,tune=false}={}){
 }
 // An element's attack sound. kind: quick, power or repeat.
 export const cue=(type,kind='quick')=>start(type+kind,()=>renderElement(type,kind))
-// Any other sound, by its name in EFFECTS. delay is in seconds.
+// Any other sound, by its name in EFFECTS. delay is in seconds. rate: more than 1 is higher and faster.
 export const effect=(id,options)=>start(id,()=>renderEffect(id),{...options,tune:EFFECTS[id].tune})
 
 export function createMusic(){

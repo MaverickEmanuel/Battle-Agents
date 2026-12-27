@@ -54,7 +54,9 @@ Good to know:
 - **You have <!-- number:pick -->20<!-- /number --> seconds to pick** against another player. After your pick, the clock shows how long the other one has. If you miss one, the game plays a random move for you. If you miss two in a row, you lose.
 - **A knocked out agent still gets its attack in** if both sides attacked. If the last two agents fall in the same round, the one that had more HP before that round wins.
 - **Nobody can see your pick early.** It isn't sent to the other side before the reveal.
-- **The keyboard works too:** **Q**, **W** and **E** for the three moves, **C** to change agents, and **1**, **2** and **3** to choose one.
+- **The keyboard works too:** **Q**, **W** and **E** for the three moves, **C** to change agents, and **1**, **2** and **3** to choose one. **T** opens the emotes.
+
+**Say something.** The round button at the bottom left of the fight has ten faces and ten remarks, from "Good luck!" to "Works on my machine". One press sends it, and it appears over your agent on both screens. You can use it in every fight, also while a round plays and on the result. The computer has something to say too. If you would rather not see it, switch on **Mute the other side** in the same menu. Your browser remembers that.
 
 Every fight is in a random place. It looks different, but the rules are the same everywhere.
 

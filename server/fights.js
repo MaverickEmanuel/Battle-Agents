@@ -289,10 +289,16 @@ export function createFights({store,listed,here,tell}){
   const openRooms=!listed?[]:[...fights.values()].filter(r=>listedRoom(r)&&waiting(r)&&r.keys[0]!==id&&(!r.meant||r.meant===id)).map(r=>{const {name,title}=store.player(r.keys[0]);return {code:r.code,host:name,title}})
   return {openRooms,computerLeft:computerLeft(id),game:g&&gameFor(g,g.keys.indexOf(id)),...(running(g)&&!g.solo&&{left:Math.max(0,g.deadline-Date.now())})}
  }
+ // Who sees this player's emote: the other one, for as long as both are in this fight or look at its result.
+ function facing(id,code){
+  const g=active.get(id),other=g&&otherOf(g,id)
+  check(other&&g.code===code&&active.get(other)===g,'Nobody is there to see it')
+  return other
+ }
  // The name of whoever waits in this room, for someone with the link to it. null: nobody waits there any more.
  function hostOf(code){
   const g=fights.get(code)
   return g?.kind==='room'&&waiting(g)?store.player(g.keys[0]).name:null
  }
- return {act,view,hostOf,audience,tick,sweep}
+ return {act,view,facing,hostOf,audience,tick,sweep}
 }
