@@ -117,10 +117,12 @@ function showNext(){
 }
 function route(){
  const [name,id]=location.hash.slice(1).split('/'),view=Object.hasOwn(pages,name)?name:'home',same=view===shown,place=same&&placeOf(document.activeElement)
+ // The landing page is there before the scripts, so someone may have scrolled it already.
+ const read=!shown&&view==='home'
  if(!same){
   if(shown){pages[shown].stop?.();dialog.close()}
   else for(const id of ['loading','broken'])$('#'+id).remove()
-  shown=view
+  shown=view;away=null
   for(const [k,{root}] of Object.entries(pages))root.hidden=k!==view
   document.body.classList.toggle('at-home',view==='home')
   markPage(view)
@@ -128,10 +130,10 @@ function route(){
   nameTab()
  }
  pages[view].render(state)
- if(!same)scrollTo(0,0)
+ if(!same&&!read)scrollTo(0,0)
  pages[view].start?.(id)
  if(view==='arena')arena.layout()
- if(same&&view==='agents')scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})
+ if(same&&view==='agents')scrollTo({top:0,behavior:glide()})
  if(same)refocus(place)
  else showNext()
 }
@@ -246,17 +248,38 @@ function enter(v,act){
  if(to)history.replaceState(null,'',to)
  if(shown)route()
 }
+const glide=()=>matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'
+// On a phone the buttons can be so far down that the top of the fight is off the screen, where the cards show both picks.
+// away: {from, to}, from the buttons to the fight, until the page has gone back.
+let away=null
+function watchFight(){
+ const {top,height}=scene.getBoundingClientRect()
+ if(top>-height*.08)return
+ away={from:scrollY,to:scrollY+top}
+ scrollTo({top:away.to,behavior:glide()})
+}
+// The agent cards open over the fight, so the page stays there until one is chosen. A player who has scrolled past either
+// end in the meantime is left where they are.
+function followTurn(){
+ if(state.game.tutorial)return tutorial.reveal()
+ if(fight.picking)return away||watchFight()
+ if(away&&scrollY>away.to-5&&scrollY<away.from+5)scrollTo({top:away.from,behavior:glide()})
+ away=null
+}
 async function show(v,act){
  if(v.mode!==state?.mode)enter(v,act)
  // Someone else has logged in, in another tab.
  else if(v.me.created!==state.me.created)arrive(v)
  if(JSON.stringify(v)!==JSON.stringify(state)||act!=='state'){
   const g=v.game,old=state?.game
+  let played=false
   if(g&&old?.code===g.code&&g.log.length>old.log.length){
    // Rounds missed while the page slept are skipped, apart from the last.
    kept=placeOf(document.activeElement)
    tutorial.hush()
+   watchFight()
    await fight.round(g.log.at(-1))
+   played=true
   }
   if(g&&g.winner!=null&&old?.winner==null){
    play(['win','lose','draw'][g.winner])
@@ -273,8 +296,12 @@ async function show(v,act){
    news.notice(v.me)
   }
   state=v;render()
+  // The result is shown over the fight.
+  if(!fighting(g)||g.tutorial)away=null
+  if(fighting(g)&&played)followTurn()
   if(fighting(g)&&!fighting(old)){
    startedAt=Date.now()
+   if(!g.tutorial)scene.scrollIntoView({block:'nearest',behavior:glide()})
    if(!dialog.open)$('#picker button:not(:disabled)')?.focus({preventScroll:true})
   }
   if(act==='leave'&&!g&&parting)toast(parting,{ms:5000})
@@ -333,6 +360,7 @@ function redraw(){
  live.forget()
  render()
  $(fight.picking?'#picker button:not(:disabled)':'#controls .pick:not(:disabled)')?.focus({preventScroll:true})
+ followTurn()
 }
 const openPractice=()=>modal(...practiceDialog(state.me,{foes:lobby.foes(),chosen:!!lobby.rivals,pays:isPlayer(state.mode)}))
 // Whoever joins a full team pushes someone out, and the player should hear who.

@@ -13,6 +13,10 @@ What changed in the game, newest day first. Add a line here when players or the 
 - Choosing who starts shows each agent's numbers. With one agent left, **Change** says that nobody is left to send in.
 - In a fight, no agent of the other side is marked before the reveal, because another one may come. What they have picked so far stands beside their name.
 - The tutorial says that the other side can change its agent too, and explains sitting out in fewer words.
+- On a phone, the tutorial's speech bubble stays on the screen. It was often above the top edge, so nobody could read why a move is right.
+- The purple blocks appear in the tutorial when it explains them, and not before.
+- When a round plays and the fight is off the screen, the page shows it. Then it goes back to the buttons, or stays at the cards if you have to choose an agent.
+- The landing page no longer jumps to the top when it has finished loading.
 - While only invited testers can log in, an invite says so, and the waiting room tells the one who sends it. The invite also says that you have 20 seconds each round.
 - The game keeps the team you choose at once. Before, it only did when a fight started. With a full team, the lowest level makes room for someone new, not the agent in front. Whoever you have added since the last fight stays, so three presses still give a new team.
 - A new player is asked to win a ranked fight before they connect a coding tool. It used to be the other way round. Only work after connecting counts, and the step says so.
