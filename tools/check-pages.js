@@ -41,6 +41,12 @@ async function playRound(page) {
   await page.click(move)
   await until(async () => await turn(page) !== before, 'the round is played')
 }
+// Sends an emote, which the player's own page shows at once.
+async function say(page, id) {
+  await page.click('#emote')
+  await page.click(`#emote-menu [data-do="emote:${id}"]`)
+  await page.see('.say:not(.theirs)')
+}
 const turn = page => page.run(() => document.querySelector('#turn').textContent)
 
 test('every page opens at three sizes, without errors and without scrolling sideways', async t => {
@@ -103,7 +109,21 @@ test('two friends log in, meet by an invite and fight until one gives up', async
   await login(bob, 'bob')
   await bob.click('dialog [data-do=save]')
   await bob.click('dialog [data-do=joinroom]')
-  for (let i = 0; i < 2; i++) await Promise.all([playRound(ada), playRound(bob)])
+  await Promise.all([playRound(ada), playRound(bob)])
+  await say(ada, 'gg')
+  await bob.see('.say.theirs', 'Good game!')
+  assert.equal(await bob.run(() => document.querySelector('#heard').textContent), 'ada: Good game!')
+  await say(bob, 'laugh')
+  await ada.see('.say.theirs canvas')
+  await Promise.all([playRound(ada), playRound(bob)])
+  // A press beside the open emotes only closes them, also on a move.
+  await ada.see('#controls [data-do^="move:"]')
+  const round = await turn(ada)
+  await ada.click('#emote')
+  await ada.click('#controls [data-do^="move:"]')
+  await until(async () => !await ada.find('#emote-menu'), 'the emotes close')
+  await wait(300)
+  assert.equal(await turn(ada), round)
   await bob.click('#controls [data-do=askgiveup]')
   await bob.click('dialog [data-do=giveup]')
   await ada.see('.result', 'Victory')
@@ -117,5 +137,6 @@ test('the page for practice without internet opens from a file and plays a round
   await page.click('[data-do=practice]')
   await page.click('dialog [data-do^="solo:"]')
   await playRound(page)
+  await say(page, 'party')
   assert.deepEqual(page.errors, [])
 })
