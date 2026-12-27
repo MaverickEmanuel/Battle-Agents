@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import net from 'node:net'
 import { text } from 'node:stream/consumers'
 import { setTimeout as wait } from 'node:timers/promises'
+import { KEEP } from '../shared/settings.js'
 import { accessList } from './accounts.js'
 import { listen, online, report, sent, TEAM } from './testkit.js'
 
@@ -241,4 +242,30 @@ test('someone with a stolen session can not keep its player from ending it', asy
   await here('newkey')
   assert.equal((await thief('state')).signedOut, true)
   assert.equal((await here('state')).me.name, 'ada')
+})
+
+test('each login of a player has requests of its own', async t => {
+  t.mock.method(Date, 'now', () => 1e12)
+  const game = await online(t), busy = await game.player('ada'), here = await game.player('ada')
+  let calls = 0
+  while (calls < 1000 && await busy('state').catch(() => null)) calls++
+  assert(calls >= 60 && calls < 1000, `${calls} calls`)
+  assert.equal((await busy.visit('/events?tab=a')).status, 429)
+  const page = await here.listen('a'), {me} = await here('newkey')
+  assert.deepEqual([page.status,me.name], [200,'ada'])
+  assert.equal((await busy('state')).signedOut, true)
+})
+
+test('a player stays logged in at the ten places where they logged in last', async t => {
+  const game = await online(t), bob = await game.player('bob'), places = []
+  for (let i = 0; i < KEEP.sessions; i++) places.push(await game.player('ada'))
+  const [first,second] = places, theirs = await first.listen('a'), mine = await second.listen('a')
+  assert.equal((await first('state')).me.name, 'ada')
+  const last = await game.player('ada')
+  await theirs.ended()
+  assert.equal((await first('state')).signedOut, true)
+  assert.deepEqual(await Promise.all([second,last,bob].map(async who => (await who('state')).me.name)), ['ada','ada','bob'])
+  await last('tutored')
+  await mine.told()
+  assert.equal(game.saved().sessions.length, KEEP.sessions + 1)
 })

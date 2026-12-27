@@ -6,7 +6,7 @@ How the game fits together, and where to make common changes. The rules that mus
 
 One Node process does everything: it serves the browser files, runs every fight and keeps the database. It runs in one of two modes.
 
-- **Local** is a game on someone's own computer, started with `npm start`. It also reads the host's usage logs. Friends on the same Wi-Fi open it in a browser, and a cookie tells players apart.
+- **Local** is a game on someone's own computer, started with `npm start`. It also reads the host's usage logs. Friends on the same Wi-Fi open it in a browser, and a cookie tells players apart. It answers only when it is opened at an IP address, at `localhost` or at the computer's own name.
 - **Online** is a public game. It is on when `PUBLIC_URL` is set. Players log in with GitHub, and the server reads no logs. [deploy.md](deploy.md) explains how to put it on the internet. `npm run online` starts one on your own computer, with a stand-in for GitHub.
 
 ```mermaid
@@ -63,14 +63,14 @@ Every page that plays on a server keeps one event stream open, `GET /events`. Th
 
 This part is only for online mode. `server/accounts.js` sends the player to GitHub, checks who came back and starts a session. The game asks GitHub for no permissions and doesn't keep GitHub's token.
 
-- The session cookie lasts 90 days. The database keeps only a hash of it. Asking for a new connection key ends the player's other sessions.
+- The session cookie lasts 90 days. The database keeps only a hash of it. Asking for a new connection key ends the player's other sessions. A player can be logged in at ten places (`KEEP.sessions`), and one more login ends the oldest.
 - `/login?room=<code>` remembers an invite, so the player lands back on it after logging in.
 - Player names are unique online. A new player starts with a free name close to their GitHub name, and the page asks them to choose one.
 - When nobody is logged in, `/api` answers `state` with `{signedOut: true}`, and the page then plays inside the browser. `closed` in that answer says whether `PLAYERS` is a list, never who is on it. `board` works for everyone, and so does `invite`, which gives the name of whoever waits in a room, or null when nobody does. Any other request is refused. A login that ends while a page is open has the same result.
 - `PLAYERS` lists the GitHub names that may log in, or is `*` for everyone. The game doesn't start without it. Someone else is sent back to `/?login=closed#arena`, and no account is made. When the game starts, it ends the sessions of players who are no longer listed.
 - With a list, a name on it belongs to the first GitHub account that used it here. Someone who takes over a name later is refused, and the log says so.
 - Rooms are private: only someone with the code or the link gets in.
-- `server/limits.js` slows down whoever asks too much: requests, logins, room codes and the bytes of files each have a limit, set at the top of `createApp()` in `server/app.js`. A local game has none, apart from how many guests one address can start.
+- `server/limits.js` slows down whoever asks too much: requests, requests that are open at the same time, logins, room codes and the bytes of files each have a limit, set at the top of `createApp()` in `server/app.js`. A local game has none, apart from how many guests one address can start.
 
 ## Fights and what they pay
 

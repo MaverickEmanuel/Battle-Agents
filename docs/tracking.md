@@ -54,7 +54,7 @@ Anyone can change a program on their own computer, so the server never trusts th
 | Attempt | What happens |
 |---|---|
 | Sending huge numbers | Each tool counts up to the daily maximum, and no more. |
-| Sending years of old work | Reports for days before you joined, or older than two weeks, are ignored. |
+| Sending years of old work | Reports from before you joined, or older than two weeks, are ignored. The one day before you joined is open, because days follow your own clock and not the server's. |
 | Sending the same report again | Each batch has its own id, and the server counts it once. |
 | Reporting one log from two computers | The first computer owns it. |
 | Making up thousands of conversations | An account can have a limited number at a time, so nobody can fill the server's disk. |

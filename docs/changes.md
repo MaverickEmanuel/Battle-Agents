@@ -4,6 +4,10 @@ What changed in the game, newest day first. Add a line here when players or the 
 
 ## 26 December 2026
 
+- Progress offers **Log out elsewhere and get a new key** online, also when no computer is connected.
+- You can be logged in at ten places at once. One more login ends the oldest.
+- A game on your own computer answers at an IP address, at `localhost` and at the computer's name. At any other name it says which address to open.
+- In a game on your own computer, a friend's work counts from the day before they joined. It used to count up to two weeks back.
 - Every fight takes place in one of 13 places, picked at random.
 - A merge to `main` puts the new version online by itself, once the checks on Linux pass. The one on Windows doesn't stop it.
 - In a fight between two players, whoever joined second read the damage the wrong way round. Now both read it right.

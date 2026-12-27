@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {achievements} from '../shared/achievements.js'
 import {newPlayer} from '../shared/player.js'
 import {medal} from './icons.js'
-import {firstBadges,lastDays,nextUp,progressOf,signOf} from './progress-page.js'
+import {computers,firstBadges,lastDays,nextUp,progressOf,signOf} from './progress-page.js'
 
 const M=1e6
 const player=(tokens,more={})=>{const me={...newPlayer(),...more};me.progress.tools.claude.tokens=tokens;return me}
@@ -46,4 +46,10 @@ test('a new player first sees what is easy to get',()=>{
 test('a phone first shows full rows of two: what the player has, then what comes next',()=>{
  const list=['a','b','c','d','e'].map(id=>({id})),show=earned=>[...firstBadges(list,earned)].map(a=>a.id)
  assert.deepEqual([show({}),show({c:1}),show({b:1,d:1}),show({a:1,b:1,e:1}),show({a:1,b:1,c:1,d:1,e:1})],[['a','b'],['c','a'],['b','d'],['a','b','e','c'],['a','b','c','d','e']])
+})
+test('logging out everywhere else is always there in an online game, and for computers that count in any game',()=>{
+ const button=(list,more)=>computers({me:{...newPlayer(),computers:list},mode:'online',local:false,...more},2e12).match(/data-do="disconnect">([^<]+)</)?.[1]
+ const some={a:{os:'darwin',at:1e12,batch:'b'}},wifi={mode:'local'}
+ assert.deepEqual([button({}),button(some)],['Log out elsewhere and get a new key','Disconnect all and get a new key'])
+ assert.deepEqual([button({},wifi),button(some,wifi),button({},{...wifi,local:true})],[undefined,'Disconnect all and get a new key',undefined])
 })

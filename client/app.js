@@ -310,7 +310,7 @@ async function show(v,act){
   // The fight began before the game heard that this player wanted to go. Now leaving has a price, so it asks.
   if(act==='leave'&&fighting(g))actions.askgiveup()
   if(act==='upgrade'){upgradedAt=Date.now();play('unlock');dex.celebrate()}
-  if(act==='newkey'){go('connect');toast('Disconnected. These lines have your new key.',{ms:5000})}
+  if(act==='newkey'){go('connect');toast('Done. These lines have your new key.',{ms:5000})}
  }
  // Only what is done in a dialog closes one. The player may have opened another since.
  if(/^(join|create|solo|name|logout|newkey)$/.test(act))dialog.close()

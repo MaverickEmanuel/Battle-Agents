@@ -25,9 +25,9 @@ kill_timeout = 10
   auto_start_machines = true
   min_machines_running = 0
 
-  # Every open page keeps one connection for live updates.
+  # Every open page keeps one request open for live updates. Quiet connections of browsers don't count.
   [http_service.concurrency]
-    type = "connections"
+    type = "requests"
     soft_limit = 1500
     hard_limit = 2000
 

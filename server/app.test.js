@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { hostname } from 'node:os'
 import { gunzipSync } from 'node:zlib'
-import { pick, report, sent, start, TEAM } from './testkit.js'
+import { online, pick, report, sent, start, TEAM } from './testkit.js'
 
 test('solo: the CPU commits first and in secret, and a win counts once', async t => {
   const {host} = start(t)
@@ -145,6 +145,12 @@ test('serves the game and the fighters\' art, and nothing else',async t=>{
  for(const path of ['/save.json','/save.db','/assets/roster.png','/sprites/roster.png','/sprites/../roster.png','/sprites/clawd/../../roster.png','/sprites/clawd/%2e%2e/idle.json','/sprites/clawd/','/sprites/clawd/none.png','/sprites/kindle.png','/package.json','/server/server.js','/shared/fight.test.js','/tools/lib.js'])assert.equal((await get(path)).status,400,path)
 })
 
+test('serves a file only under its own name, in capitals and small letters too',async t=>{
+ const {get}=start(t)
+ for(const path of ['/connect-page.TEST.js','/shared/fight.Test.js','/App.js','/ART/arena.js','/art/Arena.js','/shared/Agents.js','/INDEX.html'])assert.equal((await get(path)).status,400,path)
+ for(const path of ['/app.js','/art/arena.js','/shared/agents.js','/index.html'])assert.equal((await get(path)).status,200,path)
+})
+
 test('sends a file again only when it has changed',async t=>{
  const {get}=start(t),{tag}=await get('/shared/agents.js')
  for(const known of [tag,'W/'+tag]){
@@ -170,14 +176,21 @@ test('packs text for a browser that can unpack it, and nothing else',async t=>{
  for(const accept of ['gzip;q=0.5','br, gzip','GZIP'])assert.equal((await ask('/style.css',accept)).headers['content-encoding'],'gzip',accept)
  for(const path of ['/bits.ttf','/sprites/clawd/barista.1x.png','/health'])assert.deepEqual([(await ask(path,'gzip')).headers['content-encoding'],(await ask(path,'gzip')).headers.vary],[undefined,undefined],path)
 })
-test('another website that leads its name to this computer is not the host', async t => {
-  const game = start(t), {tracker} = (await game.host('state')).me
-  for (const host of ['127.0.0.1:4321','localhost:4321','localhost','0.0.0.0:4321',hostname() + ':4321',hostname().split('.')[0] + '.local:4321']) assert.equal((await game.client('127.0.0.1', {host})('state')).me.tracker, tracker)
-  for (const host of ['evil.example:4321','localhost.evil.example','127.0.0.1.evil.example:4321']) {
-    const seen = await game.client('127.0.0.1', {host,origin:'http://' + host})('state')
-    assert.equal(seen.local, false)
-    assert.notEqual(seen.me.tracker, tracker)
+test('a local game is open at an address, at localhost and at the name of its computer', async t => {
+  const game = start(t), {tracker} = (await game.host('state')).me, own = hostname().split('.')[0], before = game.saved().users.length
+  for (const host of ['127.0.0.1:4321','localhost:4321','localhost','0.0.0.0:4321',hostname() + ':4321',own + '.local:4321']) assert.equal((await game.client('127.0.0.1', {host})('state')).me.tracker, tracker)
+  const friend = host => game.client(lan, {host,origin:'http://' + host})
+  for (const host of ['192.168.1.9:4321','[fe80::1]:4321',own + ':4321',own.toUpperCase() + '.fritz.box:4321',own + '.local']) assert.equal((await friend(host)('state')).local, false)
+  assert.equal(game.saved().users.length, before + 5)
+  const refused = {error:'Open this game at http://game.test'}
+  for (const host of ['other.example:4321','localhost.other.example','127.0.0.1.other.example:4321','192.168.1.9.other.example','not' + own + '.local','']) {
+    for (const who of [friend(host),game.client('127.0.0.1', {host,origin:'http://' + host})]) {
+      assert.deepEqual(await who('state', {}, 400), refused, host)
+      assert.equal((await who.listen('a')).status, 400, host)
+    }
   }
+  assert.deepEqual(await friend('other.example')('track', sent(tracker, []), 400), refused)
+  assert.equal(game.saved().users.length, before + 5)
 })
 
 test('the tutorial only records that this player has had it', async t => {
@@ -190,4 +203,12 @@ test('the tutorial only records that this player has had it', async t => {
   assert.equal(after.game,undefined)
   assert.equal((await guest('state')).me.tutored,false)
   assert.equal(saved().users.filter(u=>u.tutored).length,1)
+})
+
+test('a request names one action, as text', async t => {
+  const {host} = start(t), game = await online(t), ada = await game.player('ada')
+  for (const act of [['state'],['join'],{},7,null,undefined]) {
+    for (const who of [host,ada,game.browser()]) assert.deepEqual(await who('no text', {act,code:'000000',team:TEAM}, 400), {error:'Invalid request'})
+  }
+  assert.equal((await host('state')).local, true)
 })

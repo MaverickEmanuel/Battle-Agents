@@ -14,6 +14,8 @@ import { createFakeGithub } from '../tools/fake-github.js'
 import { accessList } from './accounts.js'
 import { createApp } from './app.js'
 
+const socketFrom = remoteAddress => Object.assign(new EventEmitter(), { remoteAddress })
+
 export function folder(t) {
   const dir = mkdtempSync(join(tmpdir(), 'swarmbrawl-server-'))
   t.after(() => rmSync(dir, { recursive:true, force:true }))
@@ -38,6 +40,14 @@ export function clock(t, now = 1e12) {
   t.mock.timers.enable({ apis:['setInterval','Date'], now })
   return ms => t.mock.timers.tick(ms)
 }
+// Both sides of a request close once it is answered, as over a real connection.
+function answerTo(req, { end, ...more }) {
+  return Object.assign(new EventEmitter(), { statusCode:200, socket:req.socket, ...more, end(value) {
+    end(value)
+    req.emit('close')
+    this.emit('close')
+  } })
+}
 export function start(t, options) {
   const save = join(folder(t), 'test.db')
   const open = () => createApp({ save, url:'http://game.test', allows:accessList('*'), ...options })
@@ -52,25 +62,24 @@ export function start(t, options) {
     const ask = async (act, data = {}, expected = 200) => {
       const req = Object.assign(Readable.from([JSON.stringify({act,...data})]), {
         method:'POST', url:'/api', headers:{'content-type':'application/json',cookie,...headers},
-        socket:{remoteAddress:ip}
+        socket:socketFrom(ip)
       })
       let body
-      const res = {
-        statusCode:200,
+      const res = answerTo(req, {
         setHeader(name,value) {
           if(name.toLowerCase()==='set-cookie') cookie=value.split(';')[0]
         },
         end(value) { body=JSON.parse(value) }
-      }
+      })
       await app.handler(req,res)
       assert.equal(res.statusCode, expected, body.error || act)
       return body
     }
     ask.listen = async tab => {
       const res = Object.assign(new EventEmitter(), {
-        statusCode:200, text:'', setHeader() {}, write(x) { this.text+=x }, end() { this.emit('close') }
+        statusCode:200, socket:{}, text:'', setHeader() {}, write(x) { this.text+=x }, end() { this.emit('close') }
       })
-      await app.handler(Object.assign(Readable.from([]), { method:'GET', url:'/events?tab='+tab, headers:{cookie}, socket:{remoteAddress:ip} }), res)
+      await app.handler(Object.assign(Readable.from([]), { method:'GET', url:'/events?tab='+tab, headers:{cookie,...headers}, socket:socketFrom(ip) }), res)
       let read = 0
       return {
         status:res.statusCode, close:() => res.emit('close'), text:() => res.text,
@@ -86,8 +95,9 @@ export function start(t, options) {
   // Pages and art are plain GETs.
   async function get(url, sent = {}) {
     const headers = {}, out = {body:''}
-    const res = { statusCode:200, setHeader(k,v) { headers[k.toLowerCase()]=v }, end(v = '') { out.body=v } }
-    await app.handler(Object.assign(Readable.from([]), { method:'GET', url, headers:sent, socket:{remoteAddress:'127.0.0.1'} }), res)
+    const req = Object.assign(Readable.from([]), { method:'GET', url, headers:sent, socket:socketFrom('127.0.0.1') })
+    const res = answerTo(req, { setHeader(k,v) { headers[k.toLowerCase()]=v }, end(v = '') { out.body=v } })
+    await app.handler(req, res)
     return { status:res.statusCode, headers, body:out.body, type:headers['content-type'], tag:headers.etag, size:out.body.length, text:String(out.body) }
   }
   return { get, save, host: client('127.0.0.1'), client, restart, saved: () => onDisk(save), adjust: (name, data) => adjust(save, name, data) }
@@ -144,8 +154,8 @@ async function until(ok, problem) {
   for (let i = 0; i < 400 && !ok(); i++) await wait(5)
   assert(ok(), problem)
 }
-export const listen = async (t, handler) => {
-  const server = http.createServer(handler).listen(0, '127.0.0.1')
+export const listen = async (t, handler, patience = {}) => {
+  const server = http.createServer(patience, handler).listen(0, '127.0.0.1')
   t.after(() => { server.closeAllConnections(); server.close() })
   await once(server, 'listening')
   return 'http://127.0.0.1:' + server.address().port
@@ -154,7 +164,7 @@ export const listen = async (t, handler) => {
 export async function online(t, options = {}) {
   const save = join(folder(t), 'online.db'), said = [], log = { log() {}, error:(...x) => said.push(x.map(e => e?.stack ?? e).join(' ')) }
   let app, github
-  const url = (await listen(t, (req, res) => app.handler(req, res))).replace('127.0.0.1', options.host ?? '127.0.0.1'), keys = { clientId:'an-id', clientSecret:'a-secret' }
+  const url = (await listen(t, (req, res) => app.handler(req, res), options.patience)).replace('127.0.0.1', options.host ?? '127.0.0.1'), keys = { clientId:'an-id', clientSecret:'a-secret' }
   const githubUrl = await listen(t, (req, res) => github.handler(req, res))
   github = createFakeGithub({ ...keys, callback:url + '/login/callback' })
   let players = options.players ?? '*'
