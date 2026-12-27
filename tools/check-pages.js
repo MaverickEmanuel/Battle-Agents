@@ -41,9 +41,11 @@ async function playRound(page) {
   await page.click(move)
   await until(async () => await turn(page) !== before, 'the round is played')
 }
+// More than one press if need be: after a round the page glides back to the buttons, and a press can land beside this one.
+const openEmotes = page => until(async () => await page.find('#emote-menu') || void await page.click('#emote'), 'the emotes open')
 // Sends an emote, which the player's own page shows at once.
 async function say(page, id) {
-  await page.click('#emote')
+  await openEmotes(page)
   await page.click(`#emote-menu [data-do="emote:${id}"]`)
   await page.see('.say:not(.theirs)')
 }
@@ -119,7 +121,7 @@ test('two friends log in, meet by an invite and fight until one gives up', async
   // A press beside the open emotes only closes them, also on a move.
   await ada.see('#controls [data-do^="move:"]')
   const round = await turn(ada)
-  await ada.click('#emote')
+  await openEmotes(ada)
   await ada.click('#controls [data-do^="move:"]')
   await until(async () => !await ada.find('#emote-menu'), 'the emotes close')
   await wait(300)
