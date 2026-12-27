@@ -102,7 +102,7 @@ export default {
   },
   jig:{
    chords:'Gm | F | Eb | D7 | Gm | C | Eb F | Gm',
-   tune:`G5:2 F5:1 G5:1 D5:2 Bb4:2 D5:1 C5:1 Bb4:2 | A4:2 C5:1 A4:1 F4:2 A4:2 C5:2 F5:2
+   tune:`G5:2 F5:1 G5:1 D5:2 Bb4:2 D5:1 C5:1 Bb4:2 | A4:2 C5:1 A4:1 F4:2 C5:2 A4:2 F5:2
          Eb5:2 D5:1 Eb5:1 Bb4:2 G4:2 Bb4:1 C5:1 D5:2 | C5:2 D5:1 C5:1 A4:2 F#4:2 A4:2 C5:2
          ${REEL}`,
    brass:'rest *4 | '+transpose(REEL,-12),

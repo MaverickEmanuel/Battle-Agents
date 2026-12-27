@@ -115,7 +115,7 @@ export default {
   tunnel:{
    chords:'Dm *2 | Eb/D | Dm | Dm/Bb | Am7 | Em/C B7 | B7',
    far:`D4:6 A4:6 Bb4:4 | A4:4 E4:4 F4:8 | G4:6 Bb4:6 G4:4 | A4:12 .:4
-        D5:6 F5:6 A5:4  | A5:4 G5:4 E5:8 | G5:4 E5:4 B5:4 A5:2 F#5:2 | rest`,
+        D5:6 F5:6 A5:4  | A5:4 G5:4 E5:8 | G5:4 E5:4 D#5:4 F#5:2 A5:2 | rest`,
    under:'D2:16 *4 | Bb1:16 | A1:16 | C2:8 B1:8 | rest',
    pad:'rest *4 | c:16 *2 | c:8 c:8 | rest',
    wall:'x... ...o x... ...o *7 | X... ...X X... ...X',
@@ -126,9 +126,9 @@ export default {
    chuff:'rest *4 | o.o. o.o. o.o. o.o. *2 | x.o. x.o. xoxo xxxx | rest',
    passing:'rest | .... .... x... .... | stop',
    lead:`D5:6 A5:6 Bb5:4 | A5:4 E5:4 F5:8 | G5:6 Bb5:6 G5:4 | A5:12 .:4
-         D5:6 F5:6 A5:4  | A5:4 G5:4 E5:8 | G5:4 E5:4 B5:4 A5:2 F#5:2 | rest`,
+         D5:6 F5:6 A5:4  | A5:4 G5:4 E5:8 | G5:4 E5:4 D#5:4 F#5:2 A5:2 | rest`,
    snare:'.... .... x... .... *4 | .... .... x... .... | .... .... x... ..x. | x.x. x.x. xxxx xxXX | rest',
-   second:'rest *4 | F4:8 D4:8 | E4:8 G4:8 | G4:8 D#5:8 | rest',
+   second:'rest *4 | F4:8 D4:8 | E4:8 G4:8 | G4:8 B4:8 | rest',
    ghost:'x..o x.o. .x.o x..o *4 | o.o. ..oo .o.o ..oo *3 | rest',
    tick:'..x. ..x. ..x. ..x. *4 | xoxo xoxo xoxo xoxo *3 | rest',
    low:'x... .... ..x. .... | x... .... ..x. ..x. | x... .... ..x. .... | x... .... ..x. .xx. | x... .... ..x. .... | x... .... ..x. ..x. | x... x... x.x. x.x. | rest'
