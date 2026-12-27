@@ -10,7 +10,7 @@ export function createPlayer({draw,play,gone}){
  // played in. leaving: the timer of its fade.
  const shelf=new Map()
  // current: the last one that could play, and it goes on until the wanted one is drawn. job: the one being drawn.
- // broken: the ones that could not be drawn. They get another try once a different song is wanted.
+ // broken: the ones that could not be drawn. They get another try once a different song is wanted, or the music is switched on again.
  const broken=new Set()
  let current=null,job=null
  function enter(s){
@@ -61,7 +61,7 @@ export function createPlayer({draw,play,gone}){
  }
  return {
   set(change){
-   if((change.song??want.song)!==want.song)broken.clear()
+   if((change.song??want.song)!==want.song||change.on&&!want.on)broken.clear()
    Object.assign(want,change)
    settle()
   }

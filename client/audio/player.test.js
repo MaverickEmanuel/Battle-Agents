@@ -212,6 +212,8 @@ test('when neither the song nor the next one can be drawn, each gets one try',as
  assert.equal(tries,2)
  player.set(page('neon'));await wait(20)
  assert.equal(tries,3)
+ player.set({on:false});player.set({on:true});player.set({on:true});await wait(20)
+ assert.equal(tries,4)
 })
 test('without any sound the game goes on',async t=>{
  t.mock.timers.enable({apis:['setTimeout']})
