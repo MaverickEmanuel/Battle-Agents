@@ -1,9 +1,7 @@
 // Kernel Panic: the machine has read your code and is not impressed. Its riff counts in fives, so nobody can count along.
 // The monks sing the motif, first the right way up and then upside down. Then nothing. Then everything, and half a tone higher.
 import {drum} from '../instruments.js'
-import {midi,noteName} from '../score.js'
-// The same notes in another key.
-const up=(text,by)=>text.replace(/[A-G][#b]?\d/g,note=>noteName(midi(note)+by))
+import {transpose} from '../score.js'
 // The riff, two bars of it: five fives and a seven. One guitar hits above, the other one mutes its strings below, and two feet follow.
 const HITS='C3!:2 .:3 Eb3!:2 .:3 C3!:2 .:3 Gb3!:1 | _:1 .:3 F3!:2 .:3 Eb3!:2 Db3!:2 B2!:2 .:1'
 const MUTES='.:2 C2:1 C2?:1 C2:1 .:2 C2:1 C2?:1 C2:1 .:2 C2:1 C2?:1 C2:1 .:1 | .:1 C2:1 C2?:1 C2:1 .:2 C2:1 C2?:1 C2:1 .:6 C2:1'
@@ -53,7 +51,7 @@ export default {
   boot:{
    chords:'Cm *4',
    grit:HITS,mute:MUTES,bass:LOW,kick:FEET,
-   brass:up(HITS,12),
+   brass:transpose(HITS,12),
    alarm:'C5:4 ~Gb5:4 ~C5:4 ~Gb5:4 | rest',
    clank:'.... x... .... x...',
    hat:'x.x. x.x. x.x. x.x.',
@@ -67,12 +65,12 @@ export default {
   },
   threat:{
    chords:'Cm *2 | Bbm *2 | F#m *2 | G7 *2',
-   grit:[HITS,up(HITS,-2),up(HITS,6),'G3!:2 .:3 Ab3!:2 .:3 G3!:2 .:3 B3!:1 | _:1 .:1 D3!:2 F3!:2 Ab3!:2 B3!:4 .:4'].join('|'),
-   mute:[MUTES,up(MUTES,-2),up(MUTES,6),'.:2 G2:1 G2?:1 G2:1 .:2 G2:1 G2?:1 G2:1 .:2 G2:1 G2?:1 G2:1 .:1 | rest'].join('|'),
-   bass:[LOW,up(LOW,-2),up(LOW,-6),'G1:2 G1:1 G1?:1 G1:1 Ab1:2 G1:1 G1?:1 G1:1 G1:2 G1:1 G1?:1 G1:1 B1:1 | _:1 .:1 D2:2 F2:2 Ab2:2 B2:4 .:4'].join('|'),
+   grit:[HITS,transpose(HITS,-2),transpose(HITS,6),'G3!:2 .:3 Ab3!:2 .:3 G3!:2 .:3 B3!:1 | _:1 .:1 D3!:2 F3!:2 Ab3!:2 B3!:4 .:4'].join('|'),
+   mute:[MUTES,transpose(MUTES,-2),transpose(MUTES,6),'.:2 G2:1 G2?:1 G2:1 .:2 G2:1 G2?:1 G2:1 .:2 G2:1 G2?:1 G2:1 .:1 | rest'].join('|'),
+   bass:[LOW,transpose(LOW,-2),transpose(LOW,-6),'G1:2 G1:1 G1?:1 G1:1 Ab1:2 G1:1 G1?:1 G1:1 G1:2 G1:1 G1?:1 G1:1 B1:1 | _:1 .:1 D2:2 F2:2 Ab2:2 B2:4 .:4'].join('|'),
    kick:[FEET,FEET,FEET,'x.xo xx.x oxx. xoxx | ..x. x.x. x... ....'].join('|'),
    choir:'c:16 *7 | c:12 .:4',
-   brass:[SNARL,up(SNARL,-2),up(SNARL,6),'G4:3 .:1 G4:2 B4:2 Ab4:4 .:2 F4:2 | .:2 D4:2 F4:2 Ab4:2 B4!:4 .:4'].join('|'),
+   brass:[SNARL,transpose(SNARL,-2),transpose(SNARL,6),'G4:3 .:1 G4:2 B4:2 Ab4:4 .:2 F4:2 | .:2 D4:2 F4:2 Ab4:2 B4!:4 .:4'].join('|'),
    lead:'rest *7 | .:2 D5:2 F5:2 Ab5:2 B5!:4 .:4',
    twin:`rest | .:12 G5:1 Gb5:1 F5:1 Eb5:1 | rest | .:12 F5:1 E5:1 Eb5:1 Db5:1
          F#5:3 .:1 F#5:2 A5:2 G#5:4 .:2 F#5:2 | C6!:4 ~B5:4 A5:4 .:4 | G5:3 .:1 G5:2 B5:2 Ab5:4 .:2 F5:2 | rest`,
@@ -85,7 +83,7 @@ export default {
   },
   cry:{
    chords:'Cm | Ebm | Db | G7 | Cm | Abm | Db | G7',
-   lead:CRY,brass:up(CRY,-12),twin:UNDER,
+   lead:CRY,brass:transpose(CRY,-12),twin:UNDER,
    choir:'c:16',
    grit:'1!:4 1:2 1!:4 1!:6 *3 | 1!:3 1!:3 1!:2 1!:4 .:4 | 1!:4 1:2 1!:4 1!:6 *3 | 1!:3 1!:3 1!:6 .:4',
    mute:'1:2 1:1 1:1 1:2 1:1 1:1 1:2 1:1 1:1 1:1 1?:1 1:1 1?:1',
@@ -148,7 +146,7 @@ export default {
   },
   last:{
    chords:'C#m | Em | D | G#7 | C#m | Am | D | G#7',
-   lead:up(CRY,1),brass:up(CRY,-11),twin:up(UNDER,1),
+   lead:transpose(CRY,1),brass:transpose(CRY,-11),twin:transpose(UNDER,1),
    monk:'E5:16 | E5:16 | D5:16 | D#5:16 | E5:16 | E5:16 | F#5:16 | G#5:12 .:4',
    choir:'c:16',
    grit:'1!:4 1:2 1!:4 1!:6 *3 | 1!:3 1!:3 1!:2 1!:4 .:4 | 1!:4 1:2 1!:4 1!:6 *3 | 1!:3 1!:3 1!:6 1!:4',

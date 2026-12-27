@@ -1,9 +1,7 @@
 // Eight Threads: a jig on a sinking deck. Every second bar trades its two swings for three stomps, and the crew shouts them.
 // The motif has the same trick in its rhythm: two long, three short. Eight arms rise out of the water, half a tone apart.
 import {drum} from '../instruments.js'
-import {midi,noteName} from '../score.js'
-// The same notes in another key.
-const up=(text,by)=>text.replace(/[A-G][#b]?\d/g,note=>noteName(midi(note)+by))
+import {transpose} from '../score.js'
 // The swings are sung, the stomps are shouted.
 const HAUL=`G4:2 Bb4:2 D5:2 G5:4 F5:2 | F5:3 .:1 C5:3 .:1 A4:3 .:1 | C5:2 E5:2 G5:2 E5:4 D5:2 | D5:3 .:1 Bb4:3 .:1 G4:3 .:1
             G4:2 Bb4:2 D5:2 G5:4 A5:2 | Bb5:3 .:1 G5:3 .:1 Eb5:3 .:1 | F5:2 G5:2 A5:2 C6:4 A5:2 | Bb5:3 .:1 A5:3 .:1 F#5:3 .:1`
@@ -87,7 +85,7 @@ export default {
   },
   haul:{
    chords:'Gm | F | C | Gm | Gm | Eb | F | D7',
-   lead:HAUL,brass:up(HAUL,-12),second:BELOW,
+   lead:HAUL,brass:transpose(HAUL,-12),second:BELOW,
    crew:'rest | c:3 .:1 c:3 .:1 c:3 .:1',
    grit:GALLOP,
    bass:'1:2 1:1 1:1 1:2 5:2 5:1 5:1 8:2 | 1:4 1:4 1:4',
@@ -107,7 +105,7 @@ export default {
    tune:`G5:2 F5:1 G5:1 D5:2 Bb4:2 D5:1 C5:1 Bb4:2 | A4:2 C5:1 A4:1 F4:2 A4:2 C5:2 F5:2
          Eb5:2 D5:1 Eb5:1 Bb4:2 G4:2 Bb4:1 C5:1 D5:2 | C5:2 D5:1 C5:1 A4:2 F#4:2 A4:2 C5:2
          ${REEL}`,
-   brass:'rest *4 | '+up(REEL,-12),
+   brass:'rest *4 | '+transpose(REEL,-12),
    second:`rest | .:6 F4:2 A4:2 C5:2 | rest | .:6 D4:2 F#4:2 A4:2 | D5:6 Bb4:6 | C5:6 G4:6 | Bb4:6 C5:6 | D5:6 D5:4 .:2`,
    crew:'rest *3 | .:6 c:3 .:3 | rest *3 | c:3 .:3 c:4 .:2',
    grit:'1!:6 1!:6 *7 | 1!:3 .:3 1!:4 .:2',
@@ -165,7 +163,7 @@ export default {
   },
   haul2:{
    chords:'Am | G | D | Am | Am | F | G | E7',
-   lead:up(HAUL,2),brass:up(HAUL,-10),second:up(BELOW,2),
+   lead:transpose(HAUL,2),brass:transpose(HAUL,-10),second:transpose(BELOW,2),
    crew:'rest | c:3 .:1 c:3 .:1 c:3 .:1',
    grit:GALLOP,
    bass:'1:2 1:1 1:1 1:2 5:2 5:1 5:1 8:2 | 1:4 8:4 1:4',

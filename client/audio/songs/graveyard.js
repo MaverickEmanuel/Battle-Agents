@@ -1,9 +1,7 @@
 // Zombie Process: it was killed long ago and it still comes to the ball. The tune is always one beat late, because it limps.
 // First a waltz with polite skeletons. Then the clock strikes the motif, and the guitars put their foot down in the empty beat.
 import {drum} from '../instruments.js'
-import {midi,noteName} from '../score.js'
-// The same notes in another key.
-const up=(text,by)=>text.replace(/[A-G][#b]?\d/g,note=>noteName(midi(note)+by))
+import {midi,noteName,transpose} from '../score.js'
 // A theremin has no frets: it passes everything between two notes. Three half tones to a step are quick enough to blur.
 const glide=(from,to,steps)=>{
  const a=midi(from),far=midi(to)-a,n=Math.abs(far)
@@ -147,8 +145,8 @@ export default {
   },
   stomp:{
    chords:FALL,
-   grit:STAIRS,bass:up(STAIRS,-12),
-   brass:up(LIMP,-12),
+   grit:STAIRS,bass:transpose(STAIRS,-12),
+   brass:transpose(LIMP,-12),
    ribs:LIMP,choir:'c:12',
    lead:'rest *4 | .:4 G5:2 A5:2 B5:4 | C6:4 G5:8 | .:4 F#5:2 E5:2 C#5:4 | D5:4 B4:8',
    ghost:`rest | .:8 F#5:2 ${glide('F#5','B5',2)} | rest | .:8 E5:2 ${glide('E5','A#5',2)} | rest *4`,
@@ -190,8 +188,8 @@ export default {
   },
   ball:{
    chords:FALL,
-   lead:LEAP,ribs:LEAP,brass:up(LEAP,-12),second:BESIDE,
-   grit:STAIRS,bass:up(STAIRS,-12),
+   lead:LEAP,ribs:LEAP,brass:transpose(LEAP,-12),second:BESIDE,
+   grit:STAIRS,bass:transpose(STAIRS,-12),
    choir:'c:12',
    organ:'c:3 .:1 c:3 .:1 c:3 .:1',
    bones:'.:8 F#5:1 D5:1 B4:1 F#4:1 | .:8 B4:1 D5:1 F#5:1 B5:1 | .:8 E5:1 C#5:1 A#4:1 F#4:1 | .:8 A#4:1 C#5:1 E5:1 F#5:1 | .:8 G5:1 D5:1 B4:1 G4:1 | .:8 C5:1 E5:1 G5:1 C6:1 | .:8 E5:1 C#5:1 A#4:1 F#4:1 | .:8 B4:1 D5:1 F#5:1 B5:1',
