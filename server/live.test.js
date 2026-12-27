@@ -96,7 +96,7 @@ test('looking for a ranked fight, and finding one, is told to every page it conc
   assert.deepEqual(all(), [1,1,0])
 })
 
-test('a stream only ever says that something changed', async t => {
+test('a stream says of a fight only that something changed', async t => {
   const {host,guest,theirs} = await players(t)
   const {code} = (await host('create', {team:TEAM})).game
   const {game} = await guest('join', {code,team:TEAM})

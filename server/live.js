@@ -1,5 +1,5 @@
-// Event streams. They carry no game data: they tell a page that something changed, and the page then asks /api.
-// So match data keeps its one way out.
+// Event streams. They tell a page that something changed, and the page then asks /api. So match data keeps its one way out.
+// Only an emote travels in the stream itself. It says nothing about the match, and one that gets lost does no harm.
 const MOST=4
 // Each call of beat() takes a tenth of the streams: writing to all of them at once would hold up the fights.
 const TURNS=10
@@ -31,6 +31,10 @@ export function createLive(){
   has:id=>players.has(id),
   nudge(ids,by){
    for(const id of ids??players.keys())for(const {res,tab} of players.get(id)??[])if(id!==by?.id||tab!==by.tab)res.write('data: changed\n\n')
+  },
+  // Someone sends this player an emote. A page that doesn't know the event ignores it.
+  emote(id,what){
+   for(const {res} of players.get(id)??[])res.write('event: emote\ndata: '+JSON.stringify(what)+'\n\n')
   },
   end(id,which){
    for(const stream of [...players.get(id)??[]])if(which(stream.session))hangUp(id,stream)
