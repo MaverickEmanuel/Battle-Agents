@@ -257,20 +257,28 @@ function watchFight(){
  scrollTo({top:to,behavior:glide()})
  return()=>{if(Math.abs(scrollY-to)<5)scrollTo({top:from,behavior:glide()})}
 }
+// back: the way to the buttons, while the page is at the fight.
+let back=null
+// The agent cards open over the fight, so the page stays there until one is chosen.
+function followTurn(){
+ if(state.game.tutorial)return tutorial.reveal()
+ if(fight.picking)return back??=watchFight()
+ back?.();back=null
+}
 async function show(v,act){
  if(v.mode!==state?.mode)enter(v,act)
  // Someone else has logged in, in another tab.
  else if(v.me.created!==state.me.created)arrive(v)
  if(JSON.stringify(v)!==JSON.stringify(state)||act!=='state'){
   const g=v.game,old=state?.game
+  let played=false
   if(g&&old?.code===g.code&&g.log.length>old.log.length){
    // Rounds missed while the page slept are skipped, apart from the last.
    kept=placeOf(document.activeElement)
    tutorial.hush()
-   const back=watchFight()
+   back=watchFight()
    await fight.round(g.log.at(-1))
-   // The result is shown over the fight.
-   if(g.winner==null)back()
+   played=true
   }
   if(g&&g.winner!=null&&old?.winner==null){
    play(['win','lose','draw'][g.winner])
@@ -287,6 +295,9 @@ async function show(v,act){
    news.notice(v.me)
   }
   state=v;render()
+  // The result is shown over the fight.
+  if(!fighting(g))back=null
+  else if(played)followTurn()
   if(fighting(g)&&!fighting(old)){
    startedAt=Date.now()
    if(!dialog.open)$('#picker button:not(:disabled)')?.focus({preventScroll:true})
@@ -347,6 +358,7 @@ function redraw(){
  live.forget()
  render()
  $(fight.picking?'#picker button:not(:disabled)':'#controls .pick:not(:disabled)')?.focus({preventScroll:true})
+ followTurn()
 }
 const openPractice=()=>modal(...practiceDialog(state.me,{foes:lobby.foes(),chosen:!!lobby.rivals,pays:isPlayer(state.mode)}))
 // Whoever joins a full team pushes someone out, and the player should hear who.

@@ -44,7 +44,7 @@ export function createTutorial({storage=tabStore}={}){
   if(!document.activeElement.offsetParent)button?.focus({preventScroll:true})
   // The speech bubble stays at the top of the screen, so the button has to end up below it.
   shown.style.setProperty('--under-tip',(shown.querySelector('.tip')?.offsetHeight??0)+30+'px')
-  ;(button||shown.querySelector('#controls')).scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})
+  ;(button||shown.querySelector(game.winner==null?'#controls':'#controls .gold')).scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})
  }
  return {
   reveal,

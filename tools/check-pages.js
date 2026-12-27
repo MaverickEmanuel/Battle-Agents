@@ -1,9 +1,10 @@
 // Opens the real pages in Chrome and plays: npm run pages, after npm run build.
-/* global document, innerHeight */
+/* global document, innerHeight, scrollY */
 import assert from 'node:assert/strict'
 import {existsSync} from 'node:fs'
 import {join} from 'node:path'
 import test from 'node:test'
+import {setTimeout as wait} from 'node:timers/promises'
 import {pathToFileURL} from 'node:url'
 import {online} from '../server/testkit.js'
 import {openChrome, until} from './chrome.js'
@@ -57,22 +58,33 @@ test('every page opens at three sizes, without errors and without scrolling side
   assert.deepEqual(page.errors, [])
 })
 
+// Where the page stands, or null if the tip and its button aren't on the screen together.
 function readable() {
   const [tip, button] = ['.tip', '.suggested'].map(selector => document.querySelector(selector).getBoundingClientRect())
-  return tip.top >= 0 && button.bottom <= innerHeight && (button.top >= tip.bottom || button.bottom <= tip.top)
+  return tip.height > 0 && tip.top >= 0 && button.bottom <= innerHeight && (button.top >= tip.bottom || button.bottom <= tip.top) ? scrollY : null
 }
 test('a visitor learns the rules by pressing what is suggested', async t => {
   const {url} = await online(t, ONLINE), page = await player(t, url, PHONE)
   await page.click('#play')
   await page.see('.tip')
+  // Twice, because the page may still be scrolling.
+  const together = () => until(async () => {
+    const before = await page.run(readable)
+    await wait(300)
+    return before !== null && before === await page.run(readable)
+  }, 'the tip and its button are on the screen together', 5000)
   await until(async () => {
     const [round, waits] = await page.run(() => [document.querySelector('#turn').textContent, !!document.querySelector('.suggested:not(:disabled)')])
-    if (round.startsWith('Round 4.')) return true
+    if (round.startsWith('Round 6.')) return true
     if (waits) {
-      await until(() => page.run(readable), 'the tip and its button are on the screen together', 5000)
+      await together()
       await page.click('.suggested')
     }
-  }, 'three rounds are played', 40000)
+  }, 'five rounds are played', 80000)
+  // Barista has three full blocks now, so this one costs a round. Then the cards open above, and the page has to go there.
+  await page.click('#controls [data-do="move:1"]')
+  await page.see('.tip', 'sits out this round')
+  await together()
   assert.deepEqual(page.errors, [])
 })
 

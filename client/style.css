@@ -150,6 +150,7 @@ nav .turn{position:absolute;top:8px;left:calc(50% + 7px);min-width:26px;padding:
  nav a:after{inset:0 8px auto;height:4px}
  .fighting{padding-bottom:0}
  .fighting nav{display:none}
+ body:not(.fighting) #controls .gold{scroll-margin-bottom:calc(84px + env(safe-area-inset-bottom))}
 }
 @media(max-width:385px){
  header .row,.purse{gap:5px}

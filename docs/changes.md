@@ -15,7 +15,7 @@ What changed in the game, newest day first. Add a line here when players or the 
 - The tutorial says that the other side can change its agent too, and explains sitting out in fewer words.
 - On a phone, the tutorial's speech bubble stays on the screen. It was often above the top edge, so nobody could read why a move is right.
 - The purple blocks appear in the tutorial when it explains them, and not before.
-- When a round plays and the fight is off the screen, the page shows it and then goes back to the buttons.
+- When a round plays and the fight is off the screen, the page shows it. Then it goes back to the buttons, or stays at the cards if you have to choose an agent.
 - The landing page no longer jumps to the top when it has finished loading.
 - While only invited testers can log in, an invite says so, and the waiting room tells the one who sends it. The invite also says that you have 20 seconds each round.
 - The game keeps the team you choose at once. Before, it only did when a fight started. With a full team, the lowest level makes room for someone new, not the agent in front. Whoever you have added since the last fight stays, so three presses still give a new team.
