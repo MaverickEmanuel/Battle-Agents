@@ -115,7 +115,7 @@ export function measure({layers, slices, seconds}) {
   const alone = Object.fromEntries(Object.entries(layers).map(([id, c]) => [id, {channels: c, loud: loudnessOf(c)}]))
   for (const [id, {loud}] of Object.entries(alone)) out.push(`  ${id.padEnd(9)}${loud.value.toFixed(1)} LUFS`)
   const mixes = {}
-  for (const [id, at] of Object.entries(layers.lead ? MIX : {attack: MIX.attack})) {
+  for (const [id, at] of Object.entries(layers.lead ? MIX : {whole: MIX.attack})) {
     const channels = mixOf(layers, at), loud = loudnessOf(channels), power = spectrum(channels), sum = share(power, 20, 12000)
     mixes[id] = {channels, loud, power}
     const part = (a, b) => Math.round(share(power, a, b) / sum * 100) + '%'
@@ -124,7 +124,7 @@ export function measure({layers, slices, seconds}) {
   const seam = all.map(c => { let most = 0; for (let i = 1; i < c.length; i++) most = Math.max(most, Math.abs(c[i] - c[i - 1])); return [Math.abs(c[0] - c.at(-1)), most] })
   out.push(`step at the seam ${Math.max(...seam.map(s => s[0])).toFixed(4)}, the largest inside the song ${Math.max(...seam.map(s => s[1])).toFixed(4)}`)
   const hits = TYPES.flatMap(type => KINDS.slice(0, 2).map(kind => punch(renderElement(type, kind)[0])))
-  const music = mixes.attack.channels[0], chunks = []
+  const music = (mixes.attack ?? mixes.whole).channels[0], chunks = []
   for (let i = 0; i + 1440 < music.length; i += 1440) chunks.push(punch(music.subarray(i, i + 1440)))
   chunks.sort((a, b) => a - b)
   out.push(`attacks are ${(db(Math.min(...hits)) - db(chunks[chunks.length >> 1])).toFixed(1)} to ${(db(Math.max(...hits)) - db(chunks[chunks.length >> 1])).toFixed(1)} dB over the music, the quietest ${(db(Math.min(...hits)) - db(chunks.at(-1))).toFixed(1)} dB over its loudest moment`)
@@ -178,10 +178,10 @@ export function drawSound(name, s, {lines, alone, mixes}) {
     for (let v = -60; v <= -15; v += 10) out += box(left, y(v, top), wide, .6, '#39426e') + text(18, y(v, top) + 4, v, 10)
     for (const p of s.parts) out += box(left + p.at / s.steps * wide, top, 1, H, '#6b78b8') + text(left + p.at / s.steps * wide + 4, top + 12, p.name, 11, '#ffffff')
     curves.forEach(([name, color, course], i) => {
-      out += `<polyline fill="none" stroke="${color}" stroke-width="1.3" points="${course.map((v, k) => `${(left + (k + 2) / (course.length + 3) * wide).toFixed(1)},${y(v, top).toFixed(1)}`).join(' ')}"/>` + text(left + 260 + i * 110, top - 6, name, 12, color)
+      out += `<polyline fill="none" stroke="${color}" stroke-width="1.3" points="${course.map((v, k) => `${(left + (k + 2) / (course.length + 3) * wide).toFixed(1)},${y(v, top).toFixed(1)}`).join(' ')}"/>` + text(left + 420 + i * 110, top - 6, name, 12, color)
     })
   }
-  const colors = {base: '#cfd6f5', lead: '#ff5fa2', heat: '#ffb35f', choosing: '#58d68d', attack: '#ffda53', last: '#ff6b5f'}
+  const colors = {base: '#cfd6f5', lead: '#ff5fa2', heat: '#ffb35f', choosing: '#58d68d', attack: '#ffda53', whole: '#ffda53', last: '#ff6b5f'}
   chart(30, `${name}: layers, LUFS over 400 ms`, Object.entries(alone).map(([id, a]) => [id, colors[id], a.loud.course]))
   chart(300, 'what is heard, LUFS over 400 ms', Object.entries(mixes).map(([id, a]) => [id, colors[id], a.loud.course]))
   const top = 570
