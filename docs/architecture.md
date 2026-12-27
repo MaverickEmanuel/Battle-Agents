@@ -48,7 +48,7 @@ The player who picked second gets the round as the answer to their own pick. The
 
 ## How a page hears about changes
 
-Every page that plays on a server keeps one event stream open, `GET /events`. The stream carries no game data. It only says that something changed, and the page then asks `/api` for the state. So match data still has one way out, `viewFor()`.
+Every page that plays on a server keeps one event stream open, `GET /events`. It says that something changed, and the page then asks `/api` for the state. So match data still has one way out, `viewFor()`. The only thing that travels on the stream itself is an emote, because it isn't part of the fight: the server checks it, passes it on and forgets it.
 
 - `server/live.js` holds the open streams. Whatever changes a player's screen calls `nudge()`. The page that made the change is left out, because it already has its answer.
 - `client/live.js` decides when to ask. It sends one request at a time, and finishes showing one answer before it asks for the next. When nothing happens, the page sends nothing.
@@ -57,6 +57,7 @@ Every page that plays on a server keeps one event stream open, `GET /events`. Th
 - **A dead connection** can look open to the browser. So the game sends a `beat` on every stream each 10 seconds, and a page that hears nothing for 25 seconds opens a new one.
 - **Leaving the page** closes the stream, so nobody is matched with a player who is gone.
 - **After an error** the page always asks for the state, because the answer to its last action may have been lost. A pick is then sent once more, if its round still waits for it and the player hasn't started to choose again. The game takes one pick a round and ignores another, so nothing counts twice. Only two other things are sent again by themselves: the chosen team, by `client/keeper.js`, and that the tutorial is over. Saving those twice changes nothing.
+- **An emote** goes to `/api` as `{act: 'emote'}`, past the queue in `client/live.js`, so it never waits for a round to finish. The server checks that it is one of `EMOTES` in `shared/emotes.js` and that both players are in that fight. Then it sends an `emote` event to the other player. The sender's page shows it without waiting. The other page checks it again with `heardIn()`. An emote that gets lost is not sent again, and a page without a stream shows none.
 - A player can have four streams open. A fifth tab does without, and tries again now and then.
 
 ## Accounts
@@ -108,6 +109,7 @@ A fight has a `kind`. `server/fights.js` runs all three, and `settle()` in `shar
 | `client/landing.js` | The landing page |
 | `client/arena-page.js` | The Arena outside a fight: league, getting started, ways to fight, the team |
 | `client/fight.js` | The fight screen: team bars, choosing, the reveal and playing each round |
+| `client/emotes.js` | The emotes: their button and menu, the bubbles, and when the computer speaks. `spotFor()` finds a place for a bubble that hides nothing a player needs |
 | `client/result.js` | What a fight brought, and what a win or a loss would bring |
 | `client/agents-page.js` | The Agents page: stage, stats, what an agent needs, upgrades, filters |
 | `client/leagues-page.js` | The Leagues page: the road and the last fights |
@@ -197,6 +199,8 @@ Before the database, players were kept in `save.json`. On the first start the st
 **Change an attack's art or timing.** Work in `tools/art/`, following [art-style.md](art-style.md). `client/fx/attacks.js` must keep drawing exactly what the review pages show.
 
 **Add a server action.** Anything about rooms and fights is a function in `acts` in `server/fights.js`. The rest goes in `play()` in `server/app.js`. If it changes what another player sees, call `tell()`, or their page won't know. Validate everything the browser sends, and cover it in `server/app.test.js`. If solo play needs it, add it to `client/practice.js` too.
+
+**Add an emote.** Add a line to `FACES` or `REMARKS` in `shared/emotes.js`, and put its id in `TONES`, so the computer knows how to answer. The lists in `CHARACTERS` say who uses it when. A face also needs a drawing in `client/art/emotes.js`, a sound named `emote-<id>` in `client/audio/effects.js`, and a line in `BITS` in `client/emotes.js` for what flies off it. The menu has room for five rows, so look at it on a small phone. Never rename an id, because a page that is still open knows the old one.
 
 **Add a stage to fight in.** Draw it in a new file in `client/art/stages/`, following [art-style.md](art-style.md#stages). It exports `still(pen)`, which draws everything that doesn't move, and `live(pen, t)`, which draws the rest at `t` milliseconds. `live` may use nothing but `t`, so keep no state between frames. Then add the stage to `STAGES` in `index.js`. The page loads a stage only when a fight needs it. A new stage changes which one an unfinished fight gets, which does no harm.
 

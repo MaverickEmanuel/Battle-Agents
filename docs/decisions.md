@@ -4,6 +4,14 @@ Why the game works the way it does. Each entry says what was decided, the reason
 
 ## The game
 
+### Players can send each other emotes, but only ours (2026-12-26)
+
+Robert asked for emotes and remarks in fights, like in Clash Royale, in every kind of fight, and for a computer that uses them too. There are ten faces and ten remarks, and nobody can write their own. So nobody can send anything nasty, and nothing has to be moderated.
+
+An emote changes nothing in a fight, and the game keeps none. What the computer says never depends on what it has picked, so it gives nothing away. Beta, the opponent in the tutorial, is always kind, and quiet while a tip waits for a press.
+
+Some teasing is part of the fun. For anyone who doesn't like it, one switch mutes the other side, and the browser remembers it. A pause between two emotes stops anyone from flooding a fight.
+
 ### Every fight is in a random place (2026-12-26)
 
 Robert asked for cool random backgrounds for the fights, each one different. A fight now takes place in one of the stages in `client/art/stages/`, such as a neon city, a pirate ship or a desk seen by something very small.
