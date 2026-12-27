@@ -145,6 +145,12 @@ test('serves the game and the fighters\' art, and nothing else',async t=>{
  for(const path of ['/save.json','/save.db','/assets/roster.png','/sprites/roster.png','/sprites/../roster.png','/sprites/clawd/../../roster.png','/sprites/clawd/%2e%2e/idle.json','/sprites/clawd/','/sprites/clawd/none.png','/sprites/kindle.png','/package.json','/server/server.js','/shared/fight.test.js','/tools/lib.js'])assert.equal((await get(path)).status,400,path)
 })
 
+test('serves a file only under its own name, in capitals and small letters too',async t=>{
+ const {get}=start(t)
+ for(const path of ['/connect-page.TEST.js','/shared/fight.Test.js','/App.js','/ART/arena.js','/art/Arena.js','/shared/Agents.js','/INDEX.html'])assert.equal((await get(path)).status,400,path)
+ for(const path of ['/app.js','/art/arena.js','/shared/agents.js','/index.html'])assert.equal((await get(path)).status,200,path)
+})
+
 test('sends a file again only when it has changed',async t=>{
  const {get}=start(t),{tag}=await get('/shared/agents.js')
  for(const known of [tag,'W/'+tag]){

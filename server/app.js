@@ -18,22 +18,26 @@ import {id,isId} from './save.js'
 import {openStore} from './store.js'
 const SYSTEMS=['darwin','linux','win32']
 const OUTDATED='Update SwarmBrawl on this computer. The Connect page of the game shows how.'
-const root=resolve(import.meta.dirname,'..')
+const root=fs.realpathSync.native(resolve(import.meta.dirname,'..'))
 const types={'.js':'text/javascript','.css':'text/css','.ttf':'font/ttf','.html':'text/html; charset=utf-8'}
 // The fighters' art is the one thing served from assets/, and only these three folders of it.
 const art=/^\/sprites\/(?:clawd|codex|spark)\/[a-z0-9]+(?:\.[a-z0-9]+)*\.(png|json)$/
+// The disk of a Mac or a Windows computer also finds a file under its name in other capitals.
+function isFile(file){
+ try{return fs.realpathSync.native(file)===file}catch{return false}
+}
 // Browser files live in client/ and shared/. Nothing else (tests, server code, save.db) is ever served.
 function asset(path){
  const picture=path.match(art)
  if(picture){
   const file=join(root,'assets',path)
-  return fs.existsSync(file)?{file,type:picture[1]==='png'?'image/png':'application/json',cache:'max-age=3600'}:null
+  return isFile(file)?{file,type:picture[1]==='png'?'image/png':'application/json',cache:'max-age=3600'}:null
  }
  if(path==='/')path='/index.html'
  const type=types[extname(path)]
  if(!type||path.includes('..')||path.endsWith('.test.js'))return null
  const f=join(root,path.startsWith('/shared/')?'':'client',path)
- return fs.existsSync(f)?{file:f,type}:null
+ return isFile(f)?{file:f,type}:null
 }
 const files=new Map()
 function load(file){
