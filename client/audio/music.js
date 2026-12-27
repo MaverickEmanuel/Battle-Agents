@@ -3,8 +3,6 @@ import {voice} from './instruments.js'
 import {createMeter} from './loudness.js'
 import {LAYERS,readSong} from './score.js'
 import {SR} from './synth.js'
-// The game plays these two until its player knows the songs.
-export {barsOf,renderSong,SONGS} from './old-loops.js'
 
 // How loud each layer is while a player chooses, while attacks fly, and while someone's last agent is nearly out.
 export const MIX={choosing:{base:1,lead:.4,heat:0},attack:{base:1,lead:1,heat:1},last:{base:1,lead:.7,heat:1}}
