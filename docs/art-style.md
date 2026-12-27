@@ -346,3 +346,16 @@ Every fight takes place in one of the stages in `client/art/stages/`, one file e
 - **Move something in each layer:** far, middle and near. Slow and big looks better than fast and small.
 - **Never flash.** Three flashes in a second can harm people. `stages.test.js` checks this. Make lightning rise and fade over several frames.
 - **Look at it** with `node tools/draw-stages.js <folder> <stage>`, at more than one moment, and then in a real fight on a phone-sized window.
+
+## Emotes
+
+The ten faces that players send each other in a fight are the SwarmBrawl bee, drawn in `client/art/emotes.js`. Their sounds are in `client/audio/effects.js`. Two looks were tried: a large head alone, and a head with gloves and a striped tail. The second won, because the head alone looked like any smiley with antennae.
+
+- **32x32 pixels.** That gives whole pixels at both sizes they are shown at, 2 for each at 64 and 5 at 160.
+- **One gag each**, told with the whole bee: the head squashes and stretches, the antennae show the mood, and the gloves do something.
+- **Readable from the first moment.** What happens once, such as the falling sunglasses, takes less than half a second. The loop then starts after it (`from`).
+- **Eyes and mouth stay free.** Raised gloves stop below or beside them. A glove over an eye made the angry bee unreadable.
+- **Outline:** dark around the bee and what it holds. Tears are outlined in blue, stars in dark gold, and confetti and Z's have none. The antennae are brown, because dark ones vanished on dark blue.
+- **The edge of the picture:** the bee never touches it without its outline, which `emotes.test.js` checks. Tears, Z's and confetti may leave.
+- **Shapes that said something else:** steam from both antennae at once looked like bear ears, arched antennae like a cat's, and a smiling lower jaw made the shocked bee look happy.
+- **Sounds** last a second at most and are as quiet as the other small effects, since players can send many. They follow the picture where they can: the fists land with a thump, and the glasses with a click.
