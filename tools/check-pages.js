@@ -1,5 +1,5 @@
 // Opens the real pages in Chrome and plays: npm run pages, after npm run build.
-/* global document, innerHeight, scrollY */
+/* global document, Element, HTMLElement, innerHeight, scrollY */
 import assert from 'node:assert/strict'
 import {existsSync} from 'node:fs'
 import {join} from 'node:path'
@@ -126,10 +126,27 @@ test('two friends log in, meet by an invite and fight until one gives up', async
   await until(async () => !await ada.find('#emote-menu'), 'the emotes close')
   await wait(300)
   assert.equal(await turn(ada), round)
+  await openEmotes(ada)
+  await ada.click('#emote-menu .mute')
+  await ada.click('#emote')
+  await say(bob, 'gg')
+  // The game ignores presses for a moment after an emote, too.
+  await wait(800)
+  assert.deepEqual([await ada.find('.say.theirs'), await ada.run(() => document.querySelector('#heard').textContent)], [false, ''], 'ada has muted bob')
   await bob.click('#controls [data-do=askgiveup]')
   await bob.click('dialog [data-do=giveup]')
   await ada.see('.result', 'Victory')
   assert.deepEqual([ada.errors, bob.errors], [[], []])
+  // The second half of a double press on an emote lands on what was under it. The emote itself is refused, because bob is
+  // gone. Only Chrome's console says so.
+  await ada.see('#controls [data-do=rematch]')
+  await openEmotes(ada)
+  await ada.run(() => {
+    document.querySelector('#emote-menu [data-do="emote:gg"]').click()
+    document.querySelector('#controls [data-do=rematch]').click()
+  })
+  await wait(300)
+  assert(await ada.find('.result', 'Victory'), 'the result is still there')
 })
 
 const OFFLINE = join(import.meta.dirname, '../dist/swarmbrawl.html')
@@ -141,4 +158,24 @@ test('the page for practice without internet opens from a file and plays a round
   await playRound(page)
   await say(page, 'party')
   assert.deepEqual(page.errors, [])
+})
+
+// Safari before 17 and Firefox before 125.
+test('a browser that can not show the emotes plays without them', {skip: !existsSync(OFFLINE) && 'npm run build makes it'}, async t => {
+  const page = await player(t, 'about:blank')
+  await page.send('Page.addScriptToEvaluateOnNewDocument', {source: `(${() => {
+    const {matches} = Element.prototype
+    Element.prototype.matches = function (selector) {
+      if (selector.includes(':popover-open')) throw new DOMException('Unknown selector', 'SyntaxError')
+      return matches.call(this, selector)
+    }
+    for (const name of ['popover', 'showPopover', 'hidePopover', 'togglePopover']) delete HTMLElement.prototype[name]
+    document.addEventListener('DOMContentLoaded', () => document.querySelector('#emote-menu').removeAttribute('popover'))
+  }})()`})
+  await page.goto(pathToFileURL(OFFLINE).href)
+  await page.click('#play')
+  await page.click('[data-do=practice]')
+  await page.click('dialog [data-do^="solo:"]')
+  await playRound(page)
+  assert.deepEqual([await page.find('#emotes button'), page.errors], [false, []])
 })

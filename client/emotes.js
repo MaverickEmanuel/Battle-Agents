@@ -86,6 +86,9 @@ export function createEmotes(root,{arena,play,send}){
  const up=[null,null]
  // The computer: all it has said in this fight, and the timers of what it is about to say.
  let said=[],soon=[]
+ // Older browsers, such as Safari 16, can't show the menu. There a player only sees what the other side says.
+ const able='showPopover' in menu,isOpen=()=>able&&menu.matches(':popover-open')
+ button.hidden=menu.hidden=!able
  button.innerHTML=pixels(TALK.rows,TALK.colors)
  button.style.setProperty('--pause',PAUSE+'ms')
  menu.innerHTML=group('face')+group('remark')+'<button class="mute" role="switch" data-do="mutefoe"><i>'+icon('tick')+'</i>Mute the other side</button>'
@@ -158,7 +161,7 @@ export function createEmotes(root,{arena,play,send}){
  // Runs only while there is something to see.
  let placed=0,lively=null,since=0
  function tick(now){
-  going=menu.matches(':popover-open')||up.some(Boolean)
+  going=isOpen()||up.some(Boolean)
   if(!going)return
   requestAnimationFrame(tick)
   if(now-placed>100){placed=now;place()}
@@ -189,10 +192,10 @@ export function createEmotes(root,{arena,play,send}){
   if(!going){going=true;requestAnimationFrame(tick)}
  }
  function close(){
-  if(!menu.matches(':popover-open'))return
+  if(!isOpen())return
   menu.hidePopover()
   button.ariaExpanded='false'
-  // The browser puts the keyboard back where it was, unless that is gone or there was no such place.
+  // The focus was in the menu.
   if(document.activeElement===document.body||menu.contains(document.activeElement))button.focus({preventScroll:true})
  }
  // The nearest button in the direction of an arrow key.
@@ -214,11 +217,11 @@ export function createEmotes(root,{arena,play,send}){
   soon.push(setTimeout(show,x.at-Date.now(),1,x.emote))
  }
  return {
-  get open(){return menu.matches(':popover-open')},
+  get open(){return isOpen()},
   close,
   toggle(){
-   if(menu.matches(':popover-open'))close()
-   else if(g&&!resting())open()
+   if(isOpen())close()
+   else if(able&&g&&!resting())open()
   },
   key(e){
    if(ARROWS[e.key]){e.preventDefault();step(...ARROWS[e.key])}
