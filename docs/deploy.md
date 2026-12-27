@@ -67,7 +67,15 @@ Fly copies the disk every day and keeps each copy for 14 days. A restore loses e
    fly scale count 1 --with-new-volumes --from-snapshot <snapshot id>
    ```
 
-4. Check the game. When all is well, delete the old disk with `fly volumes destroy <volume id>`. This cannot be undone.
+4. End all logins. The copy also brings back the ones that players have ended since.
+
+   ```bash
+   fly ssh console -C "node -p \"new (require('node:sqlite').DatabaseSync)('/data/battle.db').prepare('DELETE FROM sessions').run()\""
+   ```
+
+   `changes` in the answer is how many logins it ended. Everyone logs in again and keeps their progress. Connection keys go back to the day of the copy too, so a player who replaced theirs since then has to do it again on the Progress page.
+
+5. Check the game. When all is well, delete the old disk with `fly volumes destroy <volume id>`. This cannot be undone.
 
 Practice this once before you invite players.
 
