@@ -1,47 +1,131 @@
-// The two loops. Melodies are note:length in sixteenths, one string per bar, and form is the order of the parts.
-import {mixer} from './synth.js'
-const CHORDS={C:'C E G',Am:'A C E',F:'F A C',G:'G B D',Em:'E G B',Dm:'D F A',Bb:'Bb D F',Gm:'G Bb D',A:'A C# E'}
-// drums: k kick, s snare, h hat, o open hat. bass: r root, f fifth, o octave.
-export const SONGS={
- lobby:{name:'Slow Morning',bpm:96,swing:.32,loud:.034,form:'ABCB',drums:'k..h..k.s..h...h',bass:'r.....r.f...o...',
-  A:[['C','E5:3 G5:3 E5:2 D5:2 C5:6'],['Am','C5:3 E5:3 C5:2 A4:6 .:2'],['F','F5:3 A5:3 G5:2 F5:2 E5:6'],['G','D5:3 E5:1 D5:4 B4:4 G4:4']],
-  B:[['C','E5:3 G5:3 E5:2 D5:2 C5:6'],['Am','C5:3 E5:3 C5:2 A4:6 .:2'],['Dm G','F5:3 E5:3 D5:2 A4:4 B4:4'],['C','C5:8 .:4 G4:4']],
-  C:[['F','A5:4 G5:2 F5:4 C5:4 .:2'],['G','B5:4 A5:2 G5:4 D5:4 .:2'],['Em','G5:4 E5:2 B4:4 G4:4 .:2'],['Am G','A4:2 C5:2 E5:4 D5:4 G4:4']]},
- battle:{name:'Race Condition',bpm:160,swing:0,loud:.046,fast:true,form:'ABCB',drums:'k.hhs.hkk.khs.oh',bass:'rrorrrorrrorfrof',
-  A:[['Dm','D5:2 F5:2 A5:3 G5:1 F5:2 E5:2 D5:4'],['Dm','A4:2 D5:2 E5:3 F5:1 E5:2 D5:2 A4:4'],['Bb','Bb4:2 D5:2 F5:3 G5:1 F5:2 D5:2 Bb4:4'],['C','C5:2 E5:2 G5:3 A5:1 G5:2 E5:2 C5:4']],
-  B:[['Dm','D5:2 F5:2 A5:3 G5:1 F5:2 E5:2 D5:4'],['Dm','A4:2 D5:2 E5:3 F5:1 E5:2 D5:2 A4:4'],['Bb','Bb5:4 A5:2 G5:2 F5:4 G5:4'],['A','A5:6 G5:2 E5:4 C#5:4']],
-  C:[['Gm','G5:6 A5:2 Bb5:4 D6:4'],['Dm','A5:6 G5:2 F5:4 D5:4'],['Bb','F5:6 G5:2 F5:4 D5:4'],['A','E5:4 C#5:4 E5:4 A5:4']]}
-}
-export const barsOf=s=>[...s.form].flatMap(part=>s[part])
-// Yields after each bar, so a page can draw frames in between. Returns the two channels.
-export function*renderSong(id){
- const s=SONGS[id],step=60/s.bpm/4,bars=barsOf(s),{fast}=s
- const m=mixer(bars.length*16*step,{loop:true})
- const at=(bar,x)=>(bar*16+x+(x%2?s.swing:0))*step
- for(const [bar,[chords,tune]] of bars.entries()){
-  let x=0
-  for(const token of tune.split(' ')){
-   const [note,length]=token.split(':'),len=+length
-   if(note!=='.'){
-    const t=at(bar,x),d=len*step,voice=fast?{duty:.25,v:.17,hold:.4}:{duty:.25,v:.17,a:.012,hold:.25}
-    m.osc(t,d*.95,note,{...voice,vib:.006,rate:5.5,late:.22})
-    m.osc(t+3*step,d*.8,note,{...voice,v:.05,pan:.7})
-   }
-   x+=len
-  }
-  const parts=chords.split(' ')
-  for(let i=0;i<16;i++){
-   const notes=CHORDS[parts[Math.floor(i/16*parts.length)]].split(' '),t=at(bar,i)
-   const fill=fast&&bar%4===3&&i>=12,bass=s.bass[i],drum=fill?'s':s.drums[i],soft=fast?1:.6
-   if(bass!=='.')m.osc(t,step*(fast?.9:2.6),(bass==='f'?notes[2]:notes[0])+(bass==='o'?3:2),{w:'tri',v:.44,hold:.45})
-   if(fast)m.osc(t,step*.9,notes[i%3]+(i%4===3?5:4),{duty:.125,v:.055,pan:i%2?.55:-.55})
-   else if(i===4||i===10)notes.forEach((n,k)=>m.osc(t,step*3,n+4,{w:'tri',v:.09,a:.02,pan:(k-1)*.6}))
-   if(drum==='k')m.thump(t,.13,150,{to:48,v:.5*soft,drop:30})
-   if(drum==='s'){m.air(t,.1,1900,{to:1300,v:(fill?.14+.05*(i-12):.32)*soft,q:.7});m.osc(t,.06,210,{to:140,w:'tri',v:.2*soft})}
-   if(drum==='h')m.chip(t,.025,11000,{v:.055*soft,pan:.25})
-   if(drum==='o')m.chip(t,.09,11000,{v:.055,pan:.25})
-  }
-  yield
+// Draws a song from its notes: every line with its instrument, echo and room, in up to three layers that play together.
+import {voice} from './instruments.js'
+import {createMeter} from './loudness.js'
+import {LAYERS,readSong} from './score.js'
+import {SR} from './synth.js'
+// The game plays these two until its player knows the songs.
+export {barsOf,renderSong,SONGS} from './old-loops.js'
+
+// How loud each layer is while a player chooses, while attacks fly, and while someone's last agent is nearly out.
+export const MIX={choosing:{base:1,lead:.4,heat:0},attack:{base:1,lead:1,heat:1},last:{base:1,lead:.7,heat:1}}
+// Every song is this loud with all its layers.
+export const LUFS=-30
+// Samples to draw before a page gets time for other things: well under a millisecond here, a few on an old phone.
+const SLICE=12000
+const hertz=n=>440*2**((n-69)/12)
+
+// make gives the memory to draw in, so that a page can hand out audio buffers and no song is ever there twice.
+export function*drawSong(song,make=(channels,length)=>Array.from({length:channels},()=>new Float32Array(length))){
+ const s=readSong(song),length=Math.round(s.seconds*SR),layers={},drawn=new Map(),wet=new Float32Array(length)
+ const place=at=>Math.round(s.time(at)*SR)
+ const kicks=s.lines.filter(l=>l.play==='kick'&&l.layer==='base').flatMap(l=>l.notes.map(n=>place(n.at)))
+ // Short notes come back many times, so they are drawn once.
+ function soundOf({play,sound:patch,drum,gate=patch.gate},note,side){
+  if(drum)return drawn.get(play)
+  const from=s.time(note.at),seconds=(s.time(note.at+note.len)-from)*gate
+  const path=note.path.map(([x,n])=>[s.time(note.at+x)-from,hertz(n)]),key=[play,side,seconds.toFixed(4),path].join()
+  if(drawn.has(key))return drawn.get(key)
+  const sound=voice(patch,path,seconds,side)
+  if(seconds<.5)drawn.set(key,sound.slice())
+  return sound
  }
- return m.done(s.loud)
+ for(const {play,sound,drum} of s.lines)if(drum&&!drawn.has(play))drawn.set(play,yield*sound())
+ let work=0
+ for(const layer of LAYERS){
+  const lines=s.lines.filter(l=>l.layer===layer)
+  if(!lines.length)continue
+  const out=layers[layer]=make(layer==='base'?2:1,length)
+  wet.fill(0)
+  for(const line of lines){
+   const {v=1,pan=0,echo=0,wet:send=0,duck=0}=line,wide=out.length>1&&line.sound.wide
+   for(const note of line.notes)for(const [side,to] of wide?[[0,-wide],[1,wide]]:[[0,pan]]){
+    let sound=soundOf(line,note,side)
+    const at=place(note.at)
+    if(duck)sound=ducked(sound,at,kicks,duck,length)
+    lay(out,wet,sound,at,v*note.v,to,send)
+    // The echo comes back three times, from both sides, and darker every time.
+    for(let k=1;echo&&k<=3;k++)lay(out,wet,sound,at+Math.round(k*(song.echo??3)*s.step*SR),v*note.v*echo**k,k%2?.6:-.6,send,.62-.12*k)
+    if((work+=sound.length*(echo?3:1.5))>SLICE){work=0;yield}
+   }
+  }
+  yield*room(out,wet,song.room??1.1)
+ }
+ yield*even(layers,length)
+ return {seconds:s.seconds,layers}
+}
+// The same for a page that has other things to do: after every few milliseconds of work it waits for rest().
+export async function drawInPieces(song,make,rest){
+ const work=drawSong(song,make)
+ let from=performance.now(),step
+ while(!(step=work.next()).done)if(performance.now()-from>5){
+  await rest()
+  from=performance.now()
+ }
+ return step.value
+}
+// Adds a sound to a layer and to what goes into the room. What is longer than the song goes on at its start.
+function lay(out,wet,sound,at,gain,pan,send,dark=1){
+ const n=wet.length,[l,r]=out,a=r?gain*Math.sqrt(1-pan):gain,b=gain*Math.sqrt(1+pan),c=gain*send
+ let i=at%n,x=0
+ for(let j=0;j<sound.length;){
+  const run=Math.min(sound.length-j,n-i)
+  for(const end=j+run;j<end;j++,i++){
+   x+=(sound[j]-x)*dark
+   l[i]+=x*a
+   if(r)r[i]+=x*b
+   wet[i]+=x*c
+  }
+  i=0
+ }
+}
+// Lets the kick through: a line gets out of its way for a moment.
+let spare=new Float32Array(SR*4)
+function ducked(sound,at,kicks,depth,n){
+ if(spare.length<sound.length)spare=new Float32Array(sound.length+SR)
+ const out=spare.subarray(0,sound.length),long=SR*.17
+ out.set(sound)
+ for(const kick of kicks)for(const from of [kick-at,kick-at+n])if(from>-long&&from<sound.length){
+  for(let i=Math.max(0,from),end=Math.min(sound.length,from+long);i<end;i++)out[i]*=1-depth*(1-(i-from)/long)**1.5
+ }
+ return out
+}
+// A room: four delays that feed each other and lose their highs, the way walls do.
+function*room(out,wet,seconds){
+ const n=wet.length,[l,r]=out,times=[691,887,1103,1321],lines=times.map(t=>new Float32Array(t))
+ const keep=times.map(t=>10**(-3*t/SR/seconds)/2),dull=[0,0,0,0],at=[0,0,0,0],early=new Float32Array(307)
+ let low=0,e=0
+ // The end of the song first, because its last notes are still in the room when it starts again.
+ for(let i=-Math.min(n,Math.round(seconds*SR));i<n;i++){
+  const x=wet[i<0?i+n:i]
+  low+=(x-low)*.05
+  const was=early[e],into=x-low+was*.6
+  early[e]=into;if(++e===early.length)e=0
+  const y=was-into*.6
+  for(let k=0;k<4;k++)dull[k]+=(lines[k][at[k]]-dull[k])*.58
+  const [a,b,c,d]=dull
+  lines[0][at[0]]=y+(a+b+c+d)*keep[0]
+  lines[1][at[1]]=y+(a-b+c-d)*keep[1]
+  lines[2][at[2]]=y+(a+b-c-d)*keep[2]
+  lines[3][at[3]]=y+(a-b-c+d)*keep[3]
+  for(let k=0;k<4;k++)if(++at[k]===times[k])at[k]=0
+  if(i>=0){
+   if(r){l[i]+=(a+c)*.7;r[i]+=(b+d)*.7}else l[i]+=(a+b+c+d)*.5
+  }
+  if(!(i%SLICE))yield
+ }
+}
+// Makes the song as loud as every other one, and rounds off the few peaks that stick out.
+function*even({base=[],lead=[],heat=[]},n){
+ const meter=createMeter(),all=[...base,...lead,...heat],[l,r]=base,parts=[...lead,...heat]
+ for(let i=0;i<n;i++){
+  let x=0
+  for(const p of parts)x+=p[i]
+  meter.add(l[i]+x,r[i]+x)
+  if(!(i%SLICE))yield
+ }
+ const gain=10**((LUFS-meter.value)/20)
+ for(const c of all)for(let i=0;i<n;i++){
+  c[i]=.5*Math.tanh(c[i]*gain*2)
+  if(!(i%SLICE))yield
+ }
 }
