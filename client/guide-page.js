@@ -66,7 +66,7 @@ const QUESTIONS=[
  ['Which agent is the best?','None. Some hit harder, some have a stronger Shield. A new one joins at the level of the weakest in your team, so you can try it right away.'],
  ['What do Debug, Ship and the other labels mean?','They are elements. An element sets how an agent looks and sounds, and some badges ask for all six. It doesn’t change the damage.']
 ]
-const KEYS=[['Q W E','Quick, Power, Shield'],['C','Change agent'],['1 2 3','Choose an agent'],['Esc','Keep the one you have'],['Enter','The gold button']]
+const KEYS=[['Q W E','Quick, Power, Shield'],['C','Change agent'],['1 2 3','Choose an agent'],['T','Emotes'],['Esc','Keep the one you have'],['Enter','The gold button']]
 // Every section, in order, with the short name it has in the links at the top.
 const PARTS=[['fight','Moves'],['context','Blocks'],['why','The goal'],['kinds','Kinds of fight'],['leagues','Leagues'],['unlock','Agents'],['coins','Coins'],['questions','Questions'],['keys','Keys']]
 const section=(id,title,html,lead='')=>'<section id="guide-'+id+'"><h2>'+title+'</h2>'+(lead?'<p class="lead">'+lead+'</p>':'')+html+'</section>'

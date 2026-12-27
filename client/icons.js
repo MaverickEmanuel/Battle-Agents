@@ -76,6 +76,8 @@ const HIDE={k:'#11162c',l:'#fff3b0',y:'#ffda53',o:'#e2a42b',s:'#2b3462',w:'#ffff
 export const bee=(cls='')=>sheet(24,23,'bee '+cls,drawing(BEE,HIDE)+'<g class="jab">'+drawing(GLOVE,HIDE,0,13)+'</g><g class="cross">'+drawing(GLOVE,HIDE,16,13)+'</g>')
 const COIN=['..kkkkkk..','.kllllllk.','kllyyyyodk','klyykkyyok','klyykkyyok','klyykkyyok','klyykkyyok','klyyyyyyok','.kyoooook.','..kkkkkk..']
 const TROPHY=['.kkkkkkkkkk.','kkllyyyyookk','kkllyyyyookk','kkllyyyyookk','.kllyyyyook.','..klyyyyok..','...klyyok...','....kyok....','....kyok....','...kkyykk...','..kllyyook..','..kkkkkkkk..']
+// The button that opens the emotes.
+export const TALK={colors:HIDE,rows:['......kkkkkk......','....kkllllllkk....','...klllyyyylllk...','..kllyyyyyyyyllk..','.kllkkkkkkkkkkllk.','.klkwwwwwwwwwwklk.','kllkwwkwwwwkwwkllk','kyykwwkwwwwkwwkyyk','kyykwwwwwwwwwwkyyk','kyykwwkkkkkkwwkyyk','kyykwwwkrrkwwwkyyk','kooykwwwkkwwwkyook','.koyykwwkkkkkyyok.','.kooykwkyyyyyyook.','..kookkyyyyyyook..','...kooooyyooook...','....kkooooookk....','......kkkkkk......']}
 const SCREEN=['kkkkkkkkkkkk','kggggggggggk','kkkkkkkkkkkk','kkwkkkkkkkkk','kkkwkkkkkkkk','kkkkwkkkkkkk','kkkwkkkkkkkk','kkwkkwwwwkkk','kkkkkkkkkkkk','kkkkkkkkkkkk']
 const GOLD={k:INK,l:'#fff3b0',y:'#ffda53',o:'#e2a42b',d:'#e2a42b'}
 export const coin=()=>pixels(COIN,GOLD,'coin')

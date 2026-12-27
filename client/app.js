@@ -33,6 +33,7 @@ import {post,stream} from './api.js'
 import {createKeeper} from './keeper.js'
 import {createLive} from './live.js'
 import {createTutorial} from './tutorial.js'
+import {createEmotes} from './emotes.js'
 
 const practiceMode=typeof OFFLINE_BUILD!=='undefined'&&OFFLINE_BUILD
 const $=s=>document.querySelector(s),scene=$('#arena-view .scene'),field=$('#arena-view canvas')
@@ -45,13 +46,14 @@ const sounds=(ev,answerType)=>attackSounds(ev,answerType,{effect:play,cue(...arg
 drawArena(field)
 const vfx=createVfx(scene),arena=createArena(scene,field,{rows:92}),goTo=createStage(scene,{onPlace:on=>vfx.inValley(!on)})
 const fight=createFight($('#arena-view'),{arena,vfx,play,sounds}),tutorial=createTutorial(),news=createNews()
+const emotes=createEmotes($('#arena-view'),{arena,play,send:emote=>post({act:'emote',emote,code:state.game.code}).catch(()=>{/* only the other player misses something */})})
 const lobby=createArenaPage($('#arena-view'),{arena,vfx,fight,goTo})
 const landing=createLanding($('#home')),dex=createAgentsPage($('#agents-view'),{team:()=>lobby.team,sounds})
 const leagues=createLeaguesPage($('#leagues-view'),{ask:post}),leaderboard=createLeaderboardPage($('#leaderboard-view'),{ask:post}),progress=createProgressPage($('#progress-view')),connect=createConnectPage($('#connect-view'),{copy,toast}),guide=createGuidePage($('#guide-view'),{sounds})
 // The address says which page is open, so Back, refresh and links to one agent or one tool all work.
 const pages={
  home:{root:$('#home'),render:s=>landing.render(s,loginUrl()),start:landing.start,stop:landing.stop},
- arena:{root:$('#arena-view'),render(s){lobby.render(s);tutorial.show($('#coach'),$('#arena-view'),fight)},start:tutorial.reveal},
+ arena:{root:$('#arena-view'),render(s){lobby.render(s);tutorial.show($('#coach'),$('#arena-view'),fight);emotes.render(s.game)},start:tutorial.reveal,stop:emotes.close},
  agents:{root:$('#agents-view'),render:dex.render,start(id){if(id)dex.choose(id);dex.layout()},stop:dex.stop},
  leagues:{root:$('#leagues-view'),...leagues},
  leaderboard:{root:$('#leaderboard-view'),...leaderboard},
@@ -199,7 +201,7 @@ async function sawTutorial(){
  if(inPage){store.set('tutored','1');return marked(state)}
  return reply({act:'tutored'}).catch(()=>state)
 }
-const live=createLive({ask,show,failed,free,stream,missed}),{call}=live
+const live=createLive({ask,show,failed,free,stream,missed,emote:emotes.hear}),{call}=live
 // created: whose team it is. Another tab may have logged in someone else. The game then refuses, and its state says who.
 const keeper=createKeeper(async({team,created})=>{
  await post({act:'team',team,created}).catch(e=>{if(e.refused)call();throw e})
@@ -295,10 +297,12 @@ async function show(v,act){
    if(g?.result)news.shown(v.me,g.result)
    news.notice(v.me)
   }
+  const stirred=state&&(played||fighting(g)&&!fighting(old))
   state=v;render()
   // The result is shown over the fight.
   if(!fighting(g)||g.tutorial)away=null
   if(fighting(g)&&played)followTurn()
+  if(stirred)emotes.react()
   if(fighting(g)&&!fighting(old)){
    startedAt=Date.now()
    if(!g.tutorial)scene.scrollIntoView({block:'nearest',behavior:glide()})
@@ -445,6 +449,9 @@ const actions={
  agentin(i){if(fight.select(+i))redraw()},
  change(){if(fight.change())redraw()},
  keep(){if(fight.keep())redraw()},
+ emotes(){emotes.toggle()},
+ emote(id){startedAt=Date.now();emotes.say(id)},
+ mutefoe(){emotes.mute()},
  card(id){
   if(state.game)return
   const out=lobby.toggle(id)
@@ -474,6 +481,8 @@ const actions={
 }
 const CONFIRMS=/^(solo|giveup|try|tutorial|warmup|rematch|ranked|create|connect|save|joinroom|login|quickjoin|move|agentin|upgrade)$/
 document.addEventListener('click',e=>{
+ // A press beside the open emotes closes them, and must never reach a move.
+ if(emotes.open&&!e.target.closest('#emotes')){startedAt=Date.now();return emotes.close()}
  const el=e.target.closest('button,a[href^="#"]'),[act,...rest]=(el?.dataset.do??'').split(':'),place=placeOf(el),idle=!live.sending&&!fighting(state?.game)
  if(!state||!el||occupied()&&/^(move|agentin|change|keep)$/.test(act)||!settled(startedAt)&&fighting(state.game)&&el.closest('#picker,#controls'))return
  if(music.on&&!musicStarted&&act!=='music')music.start()
@@ -506,6 +515,8 @@ document.addEventListener('keydown',e=>{
   if(e.key==='ArrowLeft'||e.key==='ArrowRight')go('agents/'+dex.step(e.key==='ArrowLeft'?-1:1))
  }
  if(shown!=='arena')return
+ if(emotes.open)return emotes.key(e)
+ if(e.key.toLowerCase()==='t'&&!e.repeat)return emotes.toggle()
  if(fighting(g)&&!occupied()&&!e.repeat){
   const m='qwe'.indexOf(e.key.toLowerCase()),n='123'.indexOf(e.key)
   if(!tutorial.allows(m>=0?'move:'+m:n>=0?'agentin:'+n:e.key==='Escape'?'keep':'change'))return

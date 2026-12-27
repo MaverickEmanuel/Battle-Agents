@@ -8,6 +8,8 @@ export const PLAYERS=STARTERS
 export const BETA=['pilot','probe','courier'] // low damage
 export const BETA_HP=Math.round(RULES.hp*.45) // where they start, in full view on their bars
 export const GUIDED=5
+// A round in which the tip says what to press.
+export const isGuided=g=>g.winner==null&&g.round<GUIDED
 export const LIMIT=14 // Beta leaves after this many rounds, so careless play can't drag on until it loses
 const SHIELDS=3,GENTLE=2 // see betaMove()
 const LESSONS=[QUICK,SHIELD,POWER,SHIELD,QUICK] // the last two are second chances
@@ -49,7 +51,7 @@ const emptied='It comes back empty, but takes '+percent(RULES.wear)+' more damag
 export const momentOf=(g,picking)=>g.round+(picking?'a':'b')
 export function tipFor(g,state){
  const tip=nextTip(g,state)
- return tip&&{...tip,only:g.winner==null&&g.round<GUIDED}
+ return tip&&{...tip,only:isGuided(g)}
 }
 function nextTip(g,{chosen=null,picking=false,told={}}={}){
  const [me,foe]=g.p,now=momentOf(g,picking),fresh=id=>!told[id]||told[id]===now
