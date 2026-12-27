@@ -203,7 +203,7 @@ A song looks like this:
 
 ```js
 export default {
- key:'A minor',bpm:150,             // key is for people. Also: swing, room (seconds), echo (steps)
+ key:'A minor',bpm:150,             // key is for people. Also: swing, room (seconds), echo (steps), soft (decibels)
  form:'hook A A',                   // the parts in their order
  lines:{
   bass:{play:'bass',layer:'base',v:.36,low:'E1',duck:.25},
@@ -240,7 +240,7 @@ A bar that doesn't add up, a chord or an instrument that doesn't exist: every mi
 
 An instrument that only one song needs goes into that song as `band`, the way `forge.js` brings its anvil. An instrument that several songs need goes into `instruments.js`.
 
-Every song comes out equally loud, because `music.js` measures it and sets the volume. So `v` only balances the lines.
+Every song comes out equally loud, because `music.js` measures it and sets the volume. So `v` only balances the lines. `soft:5` beside the tempo makes a song 5 decibels quieter than the others. Only songs for pages may have it.
 
 Check a song with `node tools/draw-songs.js <folder> [song]`. It prints the range of every tune, notes outside the chord on a beat, half tones that rub, where the motif is, how loud every layer is and how far the attacks stand out. It also draws the notes and the loudness as pictures. Then listen to it with `npm run build:sound`, which has buttons for the three states of a fight.
 

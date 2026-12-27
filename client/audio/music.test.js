@@ -56,13 +56,18 @@ for(const [id,{name,load}] of Object.entries(SONGS))if(load)test(name+' is a loo
   assert(Math.max(...both.map(peak))<.45,state+' leaves no room for the sounds')
   loud[state]=loudnessOf(both).value
  }
- near(loud.attack,LUFS,.5,'loudness')
+ near(loud.attack,LUFS-(song.soft??0),.5,'loudness')
+ assert(!(fight&&song.soft),'a soft song in a fight')
  if(fight){
   assert(loud.attack-loud.choosing>2,'an attack changes nothing')
   assert(loud.last>loud.choosing&&loud.last<loud.attack+.1)
  }
 })
 const short={bpm:240,form:'A',lines:{bass:{play:'bass',layer:'base',low:'E2'},lead:{play:'lead',layer:'lead',echo:.4,wet:.3}},parts:{A:{chords:'Am',bass:'1:16',lead:'.:14 A4:2'}}}
+test('a soft song is that many decibels quieter than the others',()=>{
+ const loud=s=>loudnessOf(heard(draw(s).layers,MIX.attack)).value
+ near(loud(short)-loud({...short,soft:5}),5,.1,'the difference')
+})
 test('what is still sounding at the end goes on at the start',()=>{
  const {layers:{lead:[c]}}=draw(short),power=(from,to)=>c.subarray(from*c.length,to*c.length).reduce((n,x)=>n+x*x,0)
  assert(power(0,.25)>power(.5,.75)*20,'the echo stops at the seam')

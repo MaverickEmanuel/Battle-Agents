@@ -4,7 +4,7 @@ import {drum} from '../instruments.js'
 // Dust on the record: a pop now and then, never on the beat. The numbers only have to look like chance.
 const DUST=11.7,pops=Array.from({length:70},(_,i)=>m=>m.air((i*i*.6181+i*.327)%1*DUST,.002+i%3*.002,1400+i*977%3600,{v:.25+(i*i*.37)%1*.6,q:.9,a:.0005}))
 export default {
- key:'Ab major',bpm:82,swing:.26,room:1.3,
+ key:'Ab major',bpm:82,soft:5,swing:.26,room:1.3,
  band:{
   tine:{osc:[['sine',0,.8],['sine',12.03,.07],['tri',0,.08]],fm:[1,1.25,.4],amp:[.004,1.5,.2,.28],vib:[.0016,4.3,.1],gate:.97},
   upright:{osc:[['tri',0,.8],['sine',0,.35],['saw',0,.14]],amp:[.006,.5,.3,.09],cut:[170,2.2,800,.004,.12],q:.9,gate:.95},

@@ -2,7 +2,7 @@
 // A cello catches the tune, over a bass that keeps sinking. Then the same tune stands up in major, and ends higher than it began.
 import {drum} from '../instruments.js'
 export default {
- key:'C minor to Eb major',bpm:77,room:1.9,
+ key:'C minor to Eb major',bpm:77,soft:2,room:1.9,
  band:{
   box:{osc:[['sine',0,.75],['sine',24.1,.07],['tri',0,.08]],fm:[6.3,.55,.05],amp:[.001,.95,0,.5],gate:1},
   cello:{osc:[['saw',-.04,.5],['saw',.05,.4],['tri',0,.3]],amp:[.075,.5,.85,.17],cut:[280,2.3,1100,.09,.9],q:.7,vib:[.006,5.2,.28],gate:.97},

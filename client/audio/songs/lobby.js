@@ -2,7 +2,7 @@
 // The chords take the stairs down and up again. In the middle every instrument reports in turn, and the bass has the motif.
 import {drum} from '../instruments.js'
 export default {
- key:'F major',bpm:103,swing:.3,room:.7,
+ key:'F major',bpm:103,soft:2,swing:.3,room:.7,
  band:{
   whistle:{osc:[['sine',0,.85],['sine',12,.05],['tri',0,.08]],amp:[.035,.3,.85,.07],vib:[.01,5.6,.22],gate:.93},
   // A muted string under a pedal: the filter opens a moment after the note, and that is the wah.

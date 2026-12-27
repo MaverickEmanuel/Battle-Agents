@@ -6,7 +6,7 @@ import {SR} from './synth.js'
 
 // How loud each layer is while a player chooses, while attacks fly, and while someone's last agent is nearly out.
 export const MIX={choosing:{base:1,lead:.4,heat:0},attack:{base:1,lead:1,heat:1},last:{base:1,lead:.7,heat:1}}
-// Every song is this loud with all its layers.
+// Every song is this loud with all its layers, less the decibels in its own soft.
 export const LUFS=-30
 // Samples to draw before a page gets time for other things: well under a millisecond here, a few on an old phone.
 const SLICE=12000
@@ -48,7 +48,7 @@ export function*drawSong(song,make=(channels,length)=>Array.from({length:channel
   }
   yield*room(out,wet,song.room??1.1)
  }
- yield*even(layers,length)
+ yield*even(layers,length,LUFS-(song.soft??0))
  return {seconds:s.seconds,layers}
 }
 // The same for a page that has other things to do: after every few milliseconds of work it waits for rest().
@@ -112,8 +112,8 @@ function*room(out,wet,seconds){
   if(!(i%SLICE))yield
  }
 }
-// Makes the song as loud as every other one, and rounds off the few peaks that stick out.
-function*even({base=[],lead=[],heat=[]},n){
+// Makes the song as loud as it should be, and rounds off the few peaks that stick out.
+function*even({base=[],lead=[],heat=[]},n,loudness){
  const meter=createMeter(),all=[...base,...lead,...heat],[l,r]=base,parts=[...lead,...heat]
  for(let i=0;i<n;i++){
   let x=0
@@ -121,7 +121,7 @@ function*even({base=[],lead=[],heat=[]},n){
   meter.add(l[i]+x,r[i]+x)
   if(!(i%SLICE))yield
  }
- const gain=10**((LUFS-meter.value)/20)
+ const gain=10**((loudness-meter.value)/20)
  for(const c of all)for(let i=0;i<n;i++){
   c[i]=.5*Math.tanh(c[i]*gain*2)
   if(!(i%SLICE))yield
