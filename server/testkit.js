@@ -14,6 +14,8 @@ import { createFakeGithub } from '../tools/fake-github.js'
 import { accessList } from './accounts.js'
 import { createApp } from './app.js'
 
+const socketFrom = remoteAddress => Object.assign(new EventEmitter(), { remoteAddress })
+
 export function folder(t) {
   const dir = mkdtempSync(join(tmpdir(), 'swarmbrawl-server-'))
   t.after(() => rmSync(dir, { recursive:true, force:true }))
@@ -60,7 +62,7 @@ export function start(t, options) {
     const ask = async (act, data = {}, expected = 200) => {
       const req = Object.assign(Readable.from([JSON.stringify({act,...data})]), {
         method:'POST', url:'/api', headers:{'content-type':'application/json',cookie,...headers},
-        socket:{remoteAddress:ip}
+        socket:socketFrom(ip)
       })
       let body
       const res = answerTo(req, {
@@ -77,7 +79,7 @@ export function start(t, options) {
       const res = Object.assign(new EventEmitter(), {
         statusCode:200, socket:{}, text:'', setHeader() {}, write(x) { this.text+=x }, end() { this.emit('close') }
       })
-      await app.handler(Object.assign(Readable.from([]), { method:'GET', url:'/events?tab='+tab, headers:{cookie,...headers}, socket:{remoteAddress:ip} }), res)
+      await app.handler(Object.assign(Readable.from([]), { method:'GET', url:'/events?tab='+tab, headers:{cookie,...headers}, socket:socketFrom(ip) }), res)
       let read = 0
       return {
         status:res.statusCode, close:() => res.emit('close'), text:() => res.text,
@@ -93,7 +95,7 @@ export function start(t, options) {
   // Pages and art are plain GETs.
   async function get(url, sent = {}) {
     const headers = {}, out = {body:''}
-    const req = Object.assign(Readable.from([]), { method:'GET', url, headers:sent, socket:{remoteAddress:'127.0.0.1'} })
+    const req = Object.assign(Readable.from([]), { method:'GET', url, headers:sent, socket:socketFrom('127.0.0.1') })
     const res = answerTo(req, { setHeader(k,v) { headers[k.toLowerCase()]=v }, end(v = '') { out.body=v } })
     await app.handler(req, res)
     return { status:res.statusCode, headers, body:out.body, type:headers['content-type'], tag:headers.etag, size:out.body.length, text:String(out.body) }

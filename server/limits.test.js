@@ -140,6 +140,11 @@ test('files are limited by how much is sent, and a file that has not changed is 
   const loads = await until(429, get), whole = 1e8 / size
   assert(loads > whole * .9 && loads < whole * 1.1, `${loads} of ${whole}`)
   assert.equal((await get({ headers:{'if-none-match':headers.etag} })).status, 304)
+  // The leaderboard is large when there are many players, so it counts too. Something small uses up the rest first.
+  await until(429, () => page.visit('/store.js').then(answer => { answer.res.resume(); return answer }))
+  let boards = 0
+  while (boards < 100 && await page('board').catch(() => null)) boards++
+  assert(boards < 100, 'the leaderboard is free')
   assert.equal((await page('state')).signedOut, true)
 })
 
@@ -250,8 +255,19 @@ test('one network can have 100 requests open at once, and gets its places back',
 test('a request holds a place until its body is here, whatever it asks for', async t => {
   for (const options of [['GET /health'],['GET /'],['GET /events'],['POST /api','text/plain']]) {
     const game = await behindProxy(t)
-    assert.equal((await fill(150, () => half(t, game.url, HOME, ...options))).length, 100, options.join())
+    const full = await fill(150, () => half(t, game.url, HOME, ...options))
+    assert.equal(full.length, 100, options.join())
+    full.forEach(({socket}, n) => n % 2 ? socket.destroy() : socket.write(BODY.slice(5)))
+    await wait(100)
+    assert.equal((await fill(150, () => half(t, game.url, HOME, ...options))).length, 100, options.join() + ', after the rest arrived or hung up')
   }
+})
+
+test('a connection has one request open at a time', async t => {
+  const game = await behindProxy(t), ask = `GET /health HTTP/1.1\r\nHost: a\r\nX-IP: ${HOME}\r\n\r\n`
+  const sender = await send(t, game.url, HOME, 'GET /health', { body:ask })
+  await sender.ended
+  assert.deepEqual(sender.said.match(/HTTP\/1\.1 \d+/g), ['HTTP/1.1 200','HTTP/1.1 429'])
 })
 
 test('a larger block of IPv6 addresses has 300 places, and an answer that is not out yet holds one', async t => {
