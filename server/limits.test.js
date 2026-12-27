@@ -1,11 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
+import { once } from 'node:events'
 import { readFileSync } from 'node:fs'
+import net from 'node:net'
 import { DatabaseSync } from 'node:sqlite'
 import { join } from 'node:path'
 import { createLimiter, largerBlock, networkOf } from './limits.js'
 import { text } from 'node:stream/consumers'
+import { setTimeout as wait } from 'node:timers/promises'
 import { folder, launch, online, start, TEAM } from './testkit.js'
 
 const CSP = `script-src 'self' 'sha256-${createHash('sha256').update(readFileSync(new URL('../client/index.html', import.meta.url), 'utf8').replaceAll('\r\n', '\n').split('<script id="boot">')[1].split('</script>')[0]).digest('base64')}'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'`
@@ -171,4 +174,56 @@ test('someone on the Wi-Fi can not fill a local game with guests', async t => {
   assert(guests >= 10 && guests < 100, guests)
   await game.client('192.168.1.8')('state')
   await game.host('state')
+})
+
+// A request whose body stops halfway. ended: once the game has closed the connection.
+const BODY = '{"act":"state"}'
+async function half(t, url, ip, { path = 'POST /api', type = 'application/json' } = {}) {
+  const {port} = new URL(url), socket = net.connect(port, '127.0.0.1').on('error', () => {}), sender = { socket, said:'', ended:once(socket, 'close') }
+  t.after(() => socket.destroy())
+  socket.on('data', data => { sender.said += data })
+  await once(socket, 'connect')
+  socket.write(`${path} HTTP/1.1\r\nHost: 127.0.0.1:${port}\r\nX-IP: ${ip}\r\nContent-Type: ${type}\r\nContent-Length: ${BODY.length}\r\n\r\n${BODY.slice(0, 5)}`)
+  return sender
+}
+// Sends many of them, and returns those that still hold a connection.
+async function fill(t, url, ipOf, options) {
+  const senders = []
+  while (senders.length < 300) senders.push(await half(t, url, ipOf(senders.length), options))
+  await wait(100)
+  return senders.filter(sender => !sender.socket.closed)
+}
+const halves = (t, more) => online(t, { app:{ ipHeader:'x-ip' }, ...more })
+const asks = (game, ip) => game.browser().visit('/api', { method:'POST', headers:{'content-type':'application/json','x-ip':ip}, body:BODY }).then(answer => { answer.res.resume(); return answer.status })
+
+test('one network has only so many requests on their way at once, and gets its places back', async t => {
+  const game = await halves(t, { patience:{ requestTimeout:3000, connectionsCheckingInterval:200 } }), home = '203.0.113.5'
+  const full = await fill(t, game.url, () => home)
+  assert(full.length >= 20 && full.length <= 60, `${full.length} at once`)
+  assert.deepEqual([await asks(game, home),await asks(game, '203.0.113.6')], [429,200])
+  full[0].socket.write(BODY.slice(5))
+  await wait(50)
+  assert.match(full[0].said, /^HTTP\/1\.1 200 /)
+  assert.equal(await asks(game, home), 200, 'after one arrived')
+  const again = await half(t, game.url, home)
+  await wait(50)
+  assert.equal(await asks(game, home), 429)
+  again.socket.destroy()
+  await wait(50)
+  assert.equal(await asks(game, home), 200, 'after one hung up')
+  await Promise.all(full.slice(1).map(sender => sender.ended))
+  assert.equal((await fill(t, game.url, () => home)).length, full.length, 'after the rest took too long')
+})
+
+test('a request that needs no body holds a place too while one is on its way', async t => {
+  for (const options of [{ path:'GET /health' },{ path:'GET /' },{ type:'text/plain' }]) {
+    const {length} = await fill(t, (await halves(t)).url, () => '203.0.113.5', options)
+    assert(length >= 20 && length <= 60, `${length} at once for ${JSON.stringify(options)}`)
+  }
+})
+
+test('one larger block of IPv6 addresses has only so many places as well', async t => {
+  const game = await halves(t), {length} = await fill(t, game.url, i => `2001:db8:0:${i.toString(16)}::1`)
+  assert(length >= 100 && length <= 250, `${length} at once`)
+  assert.deepEqual([await asks(game, '2001:db8:0:ffff::1'),await asks(game, '2001:db8:1:1::1')], [429,200])
 })

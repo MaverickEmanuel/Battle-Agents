@@ -144,8 +144,8 @@ async function until(ok, problem) {
   for (let i = 0; i < 400 && !ok(); i++) await wait(5)
   assert(ok(), problem)
 }
-export const listen = async (t, handler) => {
-  const server = http.createServer(handler).listen(0, '127.0.0.1')
+export const listen = async (t, handler, patience = {}) => {
+  const server = http.createServer(patience, handler).listen(0, '127.0.0.1')
   t.after(() => { server.closeAllConnections(); server.close() })
   await once(server, 'listening')
   return 'http://127.0.0.1:' + server.address().port
@@ -154,7 +154,7 @@ export const listen = async (t, handler) => {
 export async function online(t, options = {}) {
   const save = join(folder(t), 'online.db'), said = [], log = { log() {}, error:(...x) => said.push(x.map(e => e?.stack ?? e).join(' ')) }
   let app, github
-  const url = (await listen(t, (req, res) => app.handler(req, res))).replace('127.0.0.1', options.host ?? '127.0.0.1'), keys = { clientId:'an-id', clientSecret:'a-secret' }
+  const url = (await listen(t, (req, res) => app.handler(req, res), options.patience)).replace('127.0.0.1', options.host ?? '127.0.0.1'), keys = { clientId:'an-id', clientSecret:'a-secret' }
   const githubUrl = await listen(t, (req, res) => github.handler(req, res))
   github = createFakeGithub({ ...keys, callback:url + '/login/callback' })
   let players = options.players ?? '*'

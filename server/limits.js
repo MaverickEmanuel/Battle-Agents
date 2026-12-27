@@ -18,3 +18,13 @@ export function createLimiter({burst,rate,most=20000}){
   return ok
  }
 }
+// Places that are held for a while. take([[key,most],...]) needs one for each key. It returns a function that gives them
+// back, or null when a key has all of its places taken.
+export function createPlaces(){
+ const taken=new Map(),of=key=>taken.get(key)??0
+ return function take(wanted){
+  if(wanted.some(([key,most])=>of(key)>=most))return null
+  for(const [key] of wanted)taken.set(key,of(key)+1)
+  return ()=>{for(const [key] of wanted)if(of(key)>1)taken.set(key,of(key)-1);else taken.delete(key)}
+ }
+}

@@ -12,7 +12,7 @@ import {isOpen,recordReport,upgrade,upgradeProblem} from '../shared/rewards.js'
 import {KEEP} from '../shared/settings.js'
 import {createAccounts} from './accounts.js'
 import {check,createFights} from './fights.js'
-import {createLimiter,largerBlock,networkOf} from './limits.js'
+import {createLimiter,createPlaces,largerBlock,networkOf} from './limits.js'
 import {createLive} from './live.js'
 import {id,isId} from './save.js'
 import {openStore} from './store.js'
@@ -82,12 +82,22 @@ export function createApp({save,url,github,allows,ipHeader,log=console}){
  // In bytes. The whole game is about 1 MB, and traffic costs money.
  const loading=createLimiter({burst:100e6,rate:500e3})
  const meeting=createLimiter({burst:30,rate:.1})
+ // Requests whose body is still on its way, each of which holds a connection. A real one is small and arrives at once.
+ const arriving=createPlaces()
  const within=ok=>check(ok,'Too many requests. Wait a moment and try again.',429)
  function limit(take,key,cost=1){
   const block=online&&largerBlock(key)
   within(!online||take(key,cost)&&(!block||take(block,cost/16)))
  }
  const addressOf=req=>networkOf(ipHeader&&req.headers[ipHeader.toLowerCase()]||req.socket.remoteAddress)
+ // The request closes once its body is here, and also when it is refused, breaks off or takes too long.
+ function awaitBody(req,res){
+  if(!online||!Number(req.headers['content-length'])&&!req.headers['transfer-encoding'])return
+  const network=addressOf(req),block=largerBlock(network),done=arriving([[network,50],...(block?[[block,200]]:[])])
+  if(!done)res.setHeader('Connection','close')
+  within(done)
+  req.once('close',done)
+ }
  every(1000,fights.tick)
  every(60000,fights.sweep)
  every(60000,store.forget)
@@ -231,6 +241,7 @@ export function createApp({save,url,github,allows,ipHeader,log=console}){
   try{
    res.setHeader('Cache-Control','no-store')
    for(const [k,v] of Object.entries(headers))res.setHeader(k,v)
+   awaitBody(req,res)
    if(path==='/health')return res.end('battle-agents-v2')
    // Logins and moves only work at the public address, so a link to an older one goes there.
    if(online&&get&&(path==='/'||path==='/login')&&req.headers.host!==new URL(url).host){
