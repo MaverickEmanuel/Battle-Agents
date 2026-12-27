@@ -8,7 +8,7 @@ export const SONGS={
  victory:{name:'All Green',place:'After a win',load:()=>import('./victory.js')},
  defeat:{name:'Try, Catch, Try Again',place:'After a loss',load:()=>import('./defeat.js')},
  neon:{name:'Night Build',place:'Fights on the Neon Rooftops',load:()=>import('./neon.js')},
- desk:{name:'Rubber Duck Rumble',place:'Fights on The Desk'},
+ desk:{name:'Rubber Duck Rumble',place:'Fights on The Desk',load:()=>import('./desk.js')},
  server:{name:'Root Access',place:'Fights in Core Zero'},
  forge:{name:'Force Push',place:'Fights in the Dragon’s Forge',load:()=>import('./forge.js')},
  graveyard:{name:'Zombie Process',place:'Fights at Midnight Manor'},
@@ -16,9 +16,9 @@ export const SONGS={
  deep:{name:'Memory Leak',place:'Fights in the Sunken City'},
  kraken:{name:'Eight Threads',place:'Fights in the Kraken Storm'},
  orbit:{name:'Escape Sequence',place:'Fights on Orbit Nine'},
- hive:{name:'Busy Loop',place:'Fights in The Great Hive'},
+ hive:{name:'Busy Loop',place:'Fights in The Great Hive',load:()=>import('./hive.js')},
  sakura:{name:'Branches in Bloom',place:'Fights at the Blossom Temple'},
  train:{name:'Express Pipeline',place:'Fights on the Night Express'},
- sunset:{name:'Graceful Shutdown',place:'Fights on Sunset Drive'},
+ sunset:{name:'Graceful Shutdown',place:'Fights on Sunset Drive',load:()=>import('./sunset.js')},
  boss:{name:'Kernel Panic',place:'Fights against the Boss computer'}
 }
