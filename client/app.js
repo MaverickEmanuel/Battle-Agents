@@ -122,7 +122,7 @@ function route(){
  if(!same){
   if(shown){pages[shown].stop?.();dialog.close()}
   else for(const id of ['loading','broken'])$('#'+id).remove()
-  shown=view
+  shown=view;away=null
   for(const [k,{root}] of Object.entries(pages))root.hidden=k!==view
   document.body.classList.toggle('at-home',view==='home')
   markPage(view)
