@@ -30,11 +30,11 @@ function peak(c){
 const near=(a,b,by,what)=>assert(Math.abs(a-b)<=by,`${what}: ${a} is not within ${by} of ${b}`)
 
 test('every place to fight in has a song, and there is one for the boss',()=>{
- for(const id of [...Object.keys(STAGES),'boss'])assert(SONGS[id]?.name,id)
+ for(const id of [...Object.keys(STAGES),'boss'])assert(SONGS[id],id)
  const names=Object.values(SONGS).map(s=>s.name)
  assert.equal(new Set(names).size,names.length)
 })
-for(const [id,{name,load}] of Object.entries(SONGS))if(load)test(name+' is a loop that fits the game',async()=>{
+for(const [id,{name,load}] of Object.entries(SONGS))test(name+' is a loop that fits the game',async()=>{
  const {default:song}=await load(),{seconds,layers}=draw(song),all=Object.values(layers).flat(),fight=id in STAGES||id==='boss'
  assert(findMotif(readSong(song)).length,'the motif is missing')
  if(fight){

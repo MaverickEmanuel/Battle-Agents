@@ -1,4 +1,4 @@
-// Every song of the game. A song's file is only loaded when a page or a fight needs it. One without load is still to be written.
+// Every song of the game. A song's file is only loaded when a page or a fight needs it.
 // The battle songs have the ids of the stages in client/art/stages/index.js.
 export const SONGS={
  title:{name:'Hello, World',place:'The landing page',load:()=>import('./title.js')},

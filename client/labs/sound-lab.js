@@ -56,9 +56,7 @@ async function card([id,{name,place,load}]){
 <div class=parts>${parts.map((p,i)=>`<button data-from="${p.at/(bars*bar)*seconds}" style="flex:${long(i)}">${p.name}</button>`).join('')}<i class=now></i></div>
 ${layers.size>1?`<div class=mix role=group aria-label="In the fight">${Object.entries(STATES).map(([m,n])=>button('mix',m,n)).join('')}</div>`:'<p class=facts>No layers: nobody fights here.</p>'}</article>`
 }
-const written=Object.entries(SONGS).filter(([,s])=>s.load),planned=Object.values(SONGS).filter(s=>!s.load)
-Promise.all(written.map(card)).then(cards=>{$('#songs').innerHTML=cards.join('');show();follow()})
-$('#planned').textContent=planned.length?'Still to be written: '+planned.map(s=>s.name).join(', ')+'.':''
+Promise.all(Object.entries(SONGS).map(card)).then(cards=>{$('#songs').innerHTML=cards.join('');show();follow()})
 $('#effects').innerHTML=Object.entries(EFFECTS).map(([id,x])=>button('effect',id,x.name)).join('')
 $('#elements').innerHTML=TYPES.map(type=>button('element',type,type)).join('')
 document.addEventListener('click',e=>{

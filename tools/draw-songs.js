@@ -201,7 +201,7 @@ if (import.meta.main) {
   mkdirSync(folder, {recursive: true})
   const chrome = chromePath && await openChrome(), tab = await chrome?.page()
   try {
-    for (const name of names.length ? names : Object.keys(SONGS).filter(id => SONGS[id].load)) {
+    for (const name of names.length ? names : Object.keys(SONGS)) {
       const file = name.endsWith('.js'), id = file ? name.split('/').at(-1).slice(0, -3) : name
       const {default: song} = file ? await import(pathToFileURL(resolve(name))) : await SONGS[id].load()
       const s = readSong(song), sound = measure(draw(song)), called = SONGS[id]?.name ?? id
