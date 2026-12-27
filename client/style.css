@@ -234,6 +234,7 @@ dialog details{margin-top:14px;padding-top:12px;border-top:2px solid var(--line)
 .guide p{margin:2px 0}
 .guide .m{display:inline-block;padding:1px 6px}
 output{position:fixed;inset:auto auto 22px 50%;margin:0;border:4px solid var(--deep);box-shadow:inset 0 0 0 2px var(--gold),var(--box);transform:translateX(-50%);background:var(--ink);color:#fff;padding:15px 22px;width:max-content;max-width:92vw}
+output:empty{display:none}
 @media(max-width:900px){output{bottom:calc(80px + env(safe-area-inset-bottom))}}
 
 /* The scene: the arena, the Agents page, the landing page and the labs */

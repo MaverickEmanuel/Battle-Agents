@@ -106,7 +106,7 @@ function drawRooms(){
 }
 const due=[]
 // The second press of a double-click lands on whatever has just appeared in the same place.
-let upgradedAt=0,startedAt=0,emotesAt=0
+let upgradedAt=0,startedAt=0,emotesAt=0,openedAt=0
 const settled=since=>Date.now()-since>700
 function showNext(){
  if(live.busy||!shown||shown==='home'||fighting(state?.game))return
@@ -455,7 +455,7 @@ const actions={
  agentin(i){if(fight.select(+i))redraw()},
  change(){if(fight.change())redraw()},
  keep(){if(fight.keep())redraw()},
- emotes(){emotes.toggle()},
+ emotes(){openedAt=Date.now();emotes.toggle()},
  emote(id){emotesAt=Date.now();emotes.say(id)},
  mutefoe(){emotes.mute()},
  card(id){
@@ -488,9 +488,12 @@ const actions={
 const CONFIRMS=/^(solo|giveup|try|tutorial|warmup|rematch|ranked|create|connect|save|joinroom|login|quickjoin|move|agentin|upgrade)$/
 document.addEventListener('click',e=>{
  // A press beside the open emotes closes them. Neither that one nor a second one right after may reach what is under them.
- if(emotes.open&&!e.target.closest('#emotes')){emotesAt=Date.now();return emotes.close()}
+ if(emotes.open&&!e.target.closest('#emotes')){e.preventDefault();emotesAt=Date.now();return emotes.close()}
  const el=e.target.closest('button,a[href^="#"]'),[act,...rest]=(el?.dataset.do??'').split(':'),place=placeOf(el),idle=!live.sending&&!fighting(state?.game)
- if(!state||!el||occupied()&&/^(move|agentin|change|keep)$/.test(act)||!settled(startedAt)&&fighting(state.game)&&el.closest('#picker,#controls')||!settled(emotesAt)&&!el.closest('#emotes'))return
+ if(!state||!el||occupied()&&/^(move|agentin|change|keep)$/.test(act)||!settled(startedAt)&&fighting(state.game)&&el.closest('#picker,#controls'))return
+ if(!settled(emotesAt)&&!el.closest('#emotes'))return e.preventDefault()
+ // In a small window the emotes open right over their button. A press with the keyboard has no detail.
+ if(act==='emote'&&e.detail&&Date.now()-openedAt<250)return
  play(act==='leave'?'back':CONFIRMS.test(act)?'confirm':'tap')
  if(Object.hasOwn(actions,act))actions[act](...rest)
  if(idle&&live.sending){

@@ -46,6 +46,8 @@ const openEmotes = page => until(async () => await page.find('#emote-menu') || v
 // Sends an emote, which the player's own page shows at once.
 async function say(page, id) {
   await openEmotes(page)
+  // The game takes a faster press than this for the second half of a double press.
+  await wait(250)
   await page.click(`#emote-menu [data-do="emote:${id}"]`)
   await page.see('.say:not(.theirs)')
 }
@@ -142,6 +144,14 @@ test('two friends log in, meet by an invite and fight until one gives up', async
   await until(async () => !await ada.find('#emote-menu'), 'the emotes close')
   await wait(300)
   assert.equal(await turn(ada), round)
+  // Nor does the second half of a double press beside them, or one on a link behind them.
+  await openEmotes(ada)
+  await ada.run(() => {
+    for (let n = 0; n < 2; n++) document.querySelector('#controls [data-do^="move:"]').click()
+    document.querySelector('nav a[href="#leagues"]').click()
+  })
+  await wait(300)
+  assert.deepEqual([await turn(ada), await ada.run(() => document.querySelector('#arena-view').hidden)], [round, false])
   await openEmotes(ada)
   await ada.click('#emote-menu .mute')
   await ada.click('#emote')
@@ -186,12 +196,12 @@ test('a browser that can not show the emotes plays without them', {skip: !exists
       return matches.call(this, selector)
     }
     for (const name of ['popover', 'showPopover', 'hidePopover', 'togglePopover']) delete HTMLElement.prototype[name]
-    document.addEventListener('DOMContentLoaded', () => document.querySelector('#emote-menu').removeAttribute('popover'))
+    document.addEventListener('DOMContentLoaded', () => { for (const el of document.querySelectorAll('[popover]')) el.removeAttribute('popover') })
   }})()`})
   await page.goto(pathToFileURL(OFFLINE).href)
   await page.click('#play')
   await page.click('[data-do=practice]')
   await page.click('dialog [data-do^="solo:"]')
   await playRound(page)
-  assert.deepEqual([await page.find('#emotes button'), page.errors], [false, []])
+  assert.deepEqual([await page.find('#emotes button'), await page.find('output'), page.errors], [false, false, []])
 })
