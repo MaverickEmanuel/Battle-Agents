@@ -1,13 +1,13 @@
 // The fight screen: both teams' bars, choosing a move or another agent, the reveal, and playing each round.
 // app.js owns the server calls. Here, side 0 is always the player. Nothing in this file decides a result.
 import {agent} from '../shared/agents.js'
-import {alive,damageOf,fillOf,hpOf,MOVES,options,POWER,QUICK,ready,RULES,SHIELD,smashOf,wearOf} from '../shared/fight.js'
+import {alive,damageOf,fillOf,hpOf,isLow,MOVES,options,POWER,QUICK,ready,RULES,SHIELD,smashOf,wearOf} from '../shared/fight.js'
 import {leagueOf} from '../shared/league.js'
 import {movesLine} from './cards.js'
 import {shield} from './icons.js'
 import {count,esc,mini,plural,whose} from './ui.js'
 
-const BLOCKS=RULES.blocks,LOW=.25
+const BLOCKS=RULES.blocks
 const name=id=>agent(id).name
 const blocks=a=>'<span class="ctx" role="img" aria-label="'+a.context+' of '+BLOCKS+' blocks full">'+
  Array.from({length:BLOCKS},(_,i)=>'<i class="'+(a.compacting||i<a.context?'full':'')+'"></i>').join('')+'</span>'
@@ -55,8 +55,8 @@ const wonBy=({events})=>events.length!==1?null:events[0].shield?1-events[0].side
 // root: the Arena page. arena, vfx: its pictures. play(effect): a sound. sounds(ev,answerType): an attack's sounds.
 export function createFight(root,{arena,vfx,play,sounds}){
  const $=s=>root.querySelector(s)
- // view: the state being shown. It falls behind the real one while a round plays.
- let view=null,chosen=null,picking=null,playing=false,code=null
+ // view: the state being shown. It falls behind the real one while a round plays. playing: that round.
+ let view=null,chosen=null,picking=null,playing=null,code=null
  const shown=[null,null]
  const team=s=>view.p[s].team
  const mayPick=()=>!!view&&!playing&&view.winner==null&&!view.mine
@@ -141,7 +141,7 @@ export function createFight(root,{arena,vfx,play,sounds}){
  // Plays one round from the log. The numbers move when the hits land; show() then sets the exact state.
  async function round(r,{alive:still=()=>true}={}){
   const mine=code
-  playing=true;picking=null
+  playing=r;picking=null
   const ok=()=>still()&&mine===code,wait=ms=>new Promise(done=>setTimeout(done,ms))
   try{
    $('#controls').querySelectorAll('[data-do^="move:"],[data-do="change"]').forEach(b=>{b.disabled=true})
@@ -160,10 +160,10 @@ export function createFight(root,{arena,vfx,play,sounds}){
    if(!ok())return
    say(describe(r))
    const hurt=(s,n)=>{
-    const a=team(s)[r.active[s]],was=a.hp,low=hpOf(a.level)*LOW
+    const a=team(s)[r.active[s]],was=a.hp,low=isLow(a)
     a.hp=Math.max(0,was-n)
     if(was&&!a.hp)play('ko',{delay:.14})
-    else if(!s&&was>low&&a.hp<=low)play('low',{delay:.42})
+    else if(!s&&!low&&isLow(a))play('low',{delay:.42})
     teams()
    }
    // If both attack and someone is knocked out, that hit plays first, and the fallen agent makes a last stand.
@@ -194,7 +194,7 @@ export function createFight(root,{arena,vfx,play,sounds}){
    }
    if(r.fallen.length)await Promise.all(r.fallen.map(f=>arena.knockOut(f.side)))
    await wait(r.events.length?450:900)
-  }finally{playing=false;$('#stand').hidden=true}
+  }finally{playing=null;$('#stand').hidden=true}
  }
  function select(i){
   if(!mayPick()||!team(0)[i]||!ready(team(0)[i]))return
@@ -225,7 +225,9 @@ export function createFight(root,{arena,vfx,play,sounds}){
   pick:move=>mayPick()&&!picking&&chosen!=null&&options(view.p[0]).some(o=>o.agent===chosen&&o.move===move)?{agent:chosen,move}:null,
   get picking(){return picking},
   get chosen(){return chosen},
-  get playing(){return playing},
+  get playing(){return !!playing},
+  // Two Shields make a round without one.
+  get attacking(){return !!playing?.events.length},
   // Back in the lobby: forget the last fight.
   clear(){view=null;code=null;chosen=null;picking=null;$('#picker').hidden=$('#reveal').hidden=$('#stand').hidden=true}
  }
