@@ -73,6 +73,12 @@ test('every page opens at three sizes, without errors and without scrolling side
     await page.click('#music')
     assert.deepEqual(await music(), [on, on])
   }
+  await page.run(() => {
+    localStorage.removeItem('agentLeagueBgm')
+    localStorage.setItem('mute', '1')
+  })
+  await page.goto(`${url}/?mute`)
+  await until(async () => (await music().catch(() => []))[0] === 'false', 'no music for someone who has switched the sounds off')
   assert.deepEqual(page.errors, [])
 })
 

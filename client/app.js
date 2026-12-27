@@ -38,7 +38,8 @@ import {createEmotes} from './emotes.js'
 
 const practiceMode=typeof OFFLINE_BUILD!=='undefined'&&OFFLINE_BUILD
 const $=s=>document.querySelector(s),scene=$('#arena-view .scene'),field=$('#arena-view canvas')
-const music=createMusic()
+// Whoever has switched the other sounds off wants no music either, until they say so.
+const music=createMusic({unless:store.get('mute')==='1'})
 bindVolume()
 showMusic(music.on)
 hangBackdrop()

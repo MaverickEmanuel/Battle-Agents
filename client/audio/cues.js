@@ -140,11 +140,11 @@ export function sing({seconds,parts},{from=0,mood}){
   }
  }catch{return null/* audio unavailable: the game goes on in silence */}
 }
-// The music of the game. It is on until the player switches it off, and starts at their first press.
-export function createMusic(){
+// The music of the game. It starts at the player's first press. unless: off for those who have never chosen.
+export function createMusic({unless=false}={}){
  const key='agentLeagueBgm',player=createPlayer({draw:record,play:sing,gone:FADE*6000})
- let on=true
- try{on=localStorage.getItem(key)!=='false'}catch{/* storage unavailable: on */}
+ let on=!unless
+ try{on=(localStorage.getItem(key)??String(on))!=='false'}catch{/* storage unavailable */}
  const listen=()=>player.set({heard:!!context&&!document.hidden})
  function wake(){
   if(!on||!allowed())return
