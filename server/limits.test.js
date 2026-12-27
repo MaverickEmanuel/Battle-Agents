@@ -218,9 +218,9 @@ async function send(t, url, ip, path, { headers = '', body = '' } = {}) {
 }
 const half = (t, url, ip, path = 'POST /api', type = 'application/json') => send(t, url, ip, path, { headers:`Content-Type: ${type}\r\nContent-Length: ${BODY.length}\r\n`, body:BODY.slice(0, 5) })
 // Sends many, and returns those that still hold a connection.
-async function fill(one) {
+async function fill(count, one) {
   const senders = []
-  while (senders.length < 400) senders.push(await one(senders.length))
+  while (senders.length < count) senders.push(await one(senders.length))
   await wait(100)
   return senders.filter(sender => !sender.socket.closed)
 }
@@ -230,7 +230,7 @@ const HOME = '203.0.113.5', inBlock = n => `2001:db8:0:${n.toString(16)}::1`
 
 test('one network can have 100 requests open at once, and gets its places back', async t => {
   const game = await behindProxy(t, { patience:{ requestTimeout:3000, connectionsCheckingInterval:200 } })
-  const full = await fill(() => half(t, game.url, HOME))
+  const full = await fill(150, () => half(t, game.url, HOME))
   assert.equal(full.length, 100)
   assert.deepEqual([await asks(game, HOME),await asks(game, '203.0.113.6')], [429,200])
   full[0].socket.write(BODY.slice(5))
@@ -244,20 +244,20 @@ test('one network can have 100 requests open at once, and gets its places back',
   await wait(50)
   assert.equal(await asks(game, HOME), 200, 'after one hung up')
   await Promise.all(full.slice(1).map(sender => sender.ended))
-  assert.equal((await fill(() => half(t, game.url, HOME))).length, 100, 'after the rest took too long')
+  assert.equal((await fill(150, () => half(t, game.url, HOME))).length, 100, 'after the rest took too long')
 })
 
 test('a request holds a place until its body is here, whatever it asks for', async t => {
   for (const options of [['GET /health'],['GET /'],['GET /events'],['POST /api','text/plain']]) {
     const game = await behindProxy(t)
-    assert.equal((await fill(() => half(t, game.url, HOME, ...options))).length, 100, options.join())
+    assert.equal((await fill(150, () => half(t, game.url, HOME, ...options))).length, 100, options.join())
   }
 })
 
 test('a larger block of IPv6 addresses has 300 places, and an answer that is not out yet holds one', async t => {
   const game = await behindProxy(t, { github:{ url:await listen(t, () => {}) } })
   const login = n => send(t, game.url, inBlock(n), 'GET /login/callback?state=x&code=y', { headers:'Cookie: login=x.v.\r\n' })
-  const waiting = await fill(login)
+  const waiting = await fill(350, login)
   assert.equal(waiting.length, 300)
   assert.deepEqual([await asks(game, inBlock(999)),await asks(game, '2001:db8:1:1::1')], [429,200])
   for (const {socket} of waiting) socket.destroy()
@@ -267,7 +267,7 @@ test('a larger block of IPv6 addresses has 300 places, and an answer that is not
 
 test('requests that did not wait for the answer before them leave no place taken when they hang up', async t => {
   const game = await behindProxy(t, { github:{ url:await listen(t, () => {}) } }), second = `POST /api HTTP/1.1\r\nHost: a\r\nContent-Type: application/json\r\nContent-Length: ${BODY.length}\r\nX-IP: ${HOME}\r\n\r\n${BODY}`
-  for (const {socket} of await fill(n => send(t, game.url, inBlock(n), 'GET /login/callback?state=x&code=y', { headers:'Cookie: login=x.v.\r\n', body:second }))) socket.destroy()
+  for (const {socket} of await fill(350, n => send(t, game.url, inBlock(n), 'GET /login/callback?state=x&code=y', { headers:'Cookie: login=x.v.\r\n', body:second }))) socket.destroy()
   await wait(100)
   assert.deepEqual([await asks(game, HOME),await asks(game, inBlock(999))], [200,200])
 })
