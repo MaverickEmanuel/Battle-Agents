@@ -1,11 +1,13 @@
 // Opens the real pages in Chrome and plays: npm run pages, after npm run build.
-/* global document, Element, HTMLElement, innerHeight, scrollY */
+/* global AudioBufferSourceNode, AudioNode, Element, HTMLElement, document, innerHeight, location, scrollY, window */
 import assert from 'node:assert/strict'
 import {existsSync} from 'node:fs'
 import {join} from 'node:path'
 import test from 'node:test'
 import {setTimeout as wait} from 'node:timers/promises'
 import {pathToFileURL} from 'node:url'
+import {readSong} from '../client/audio/score.js'
+import {SONGS} from '../client/audio/songs/index.js'
 import {online} from '../server/testkit.js'
 import {openChrome, until} from './chrome.js'
 
@@ -173,6 +175,101 @@ test('two friends log in, meet by an invite and fight until one gives up', async
   })
   await wait(300)
   assert(await ada.find('.result', 'Victory'), 'the result is still there')
+})
+
+// Keeps every song that starts in the page, and says how loud each of its layers comes out of the last volume control.
+function listen() {
+  const {connect} = AudioNode.prototype, {start, stop} = AudioBufferSourceNode.prototype, next = new WeakMap(), playing = new Set()
+  AudioNode.prototype.connect = function (to, ...rest) {
+    next.set(this, to)
+    return connect.call(this, to, ...rest)
+  }
+  AudioBufferSourceNode.prototype.start = function (...args) {
+    if (this.loop) playing.add(this)
+    return start.apply(this, args)
+  }
+  AudioBufferSourceNode.prototype.stop = function (...args) {
+    playing.delete(this)
+    return stop.apply(this, args)
+  }
+  window.songs = () => {
+    const found = {}
+    for (const source of playing) {
+      let loud = 1
+      for (let node = next.get(source); node.gain; node = next.get(node)) loud *= node.gain.value
+      const song = found[source.buffer.duration.toFixed(3)] ??= []
+      song.push(loud / document.querySelector('#volume').value * 100)
+    }
+    return found
+  }
+}
+test('the music follows the pages and the fight, and stops when it should', async t => {
+  // Told apart by their length. A song that is not expected here has no name.
+  const names = new Map(await Promise.all(['title', 'calm', 'neon'].map(async id => [readSong((await SONGS[id].load()).default).seconds.toFixed(3), id])))
+  const {url} = await online(t, ONLINE), page = await player(t, 'about:blank')
+  await page.send('Page.addScriptToEvaluateOnNewDocument', {source: `(${listen})()`})
+  await page.goto(url)
+  // Every layer of every song that plays, as it should be once nothing fades any more.
+  const plays = async (expected, what) => {
+    let heard
+    await until(async () => {
+      heard = Object.fromEntries(Object.entries(await page.run(() => window.songs())).map(([length, layers]) => [names.get(length), layers]))
+      return Object.keys(heard).join() === Object.keys(expected).join()
+        && Object.entries(expected).every(([id, layers]) => layers.length === heard[id].length && layers.every((loud, i) => Math.abs(loud - heard[id][i]) < .03))
+    }, what).catch(e => { throw Error(`${e.message}. Heard: ${JSON.stringify(heard)}`) })
+  }
+  const hide = hidden => page.run(hidden => {
+    Object.defineProperty(document, 'hidden', {value: hidden, configurable: true})
+    document.dispatchEvent(new Event('visibilitychange'))
+  }, hidden)
+  await page.see('#play')
+  await wait(1000)
+  await plays({}, 'silence before the first press')
+  await page.click('nav a[href="#leagues"]')
+  await plays({calm: [1]}, 'the song of the quiet pages')
+  await page.click('#music')
+  await plays({}, 'silence after the button')
+  await page.click('#music')
+  await plays({calm: [1]}, 'the same song again')
+  await hide(true)
+  await plays({}, 'silence in a hidden tab')
+  await hide(false)
+  await plays({calm: [1]}, 'the song when the tab is back')
+  await page.click('header .brand')
+  await plays({title: [1]}, 'the song of the landing page')
+  await page.click('#play')
+  await page.see('.tip')
+  await plays({neon: [1, .4, 0]}, 'the song of the fight, while the player chooses')
+  await until(async () => await page.find('.suggested[data-do^="move:"]') || void await page.click('.suggested'), 'a move is suggested')
+  await page.click('.suggested')
+  await plays({neon: [1, 1, 1]}, 'the attack')
+  await plays({neon: [1, .4, 0]}, 'calm again after the attack')
+  await page.click('[data-do=sound]')
+  await page.goto(url + '/?again#leagues')
+  await until(() => page.run(() => location.search && document.querySelector('#music').ariaPressed === 'true').catch(() => false), 'without the other sounds, the music is still on')
+  assert.deepEqual(page.errors, [])
+})
+
+// Some phones and locked-down browsers have no Web Audio at all.
+test('a browser without sound plays on, and does not try again and again', async t => {
+  const {url} = await online(t, ONLINE), page = await player(t, 'about:blank')
+  await page.send('Page.addScriptToEvaluateOnNewDocument', {source: `(${() => {
+    for (const name of ['AudioContext', 'webkitAudioContext', 'OfflineAudioContext', 'webkitOfflineAudioContext']) delete window[name]
+    const {warn} = console
+    window.warnings = 0
+    console.warn = (...args) => { window.warnings++; warn(...args) }
+  }})()`})
+  await page.goto(url + '/login')
+  await login(page, 'ada')
+  await page.click('dialog [data-do=save]')
+  await page.click('[data-do=friend]')
+  await page.click('dialog [data-do=create]')
+  await page.see('#controls code')
+  await wait(1000)
+  // The landing page or the lobby, the search, and the song of the fight to come: one try for each time a song is wanted.
+  const warnings = await page.run(() => window.warnings)
+  assert.ok(warnings > 0 && warnings < 9, warnings + ' tries')
+  assert.deepEqual(page.errors, [])
 })
 
 const OFFLINE = join(import.meta.dirname, '../dist/swarmbrawl.html')
