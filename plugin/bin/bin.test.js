@@ -323,6 +323,14 @@ test('the tracker that stays open reports as it happens, alone, and catches up o
   await until(() => g.me.prompts === 2)
 })
 
+test('the tracker that stays open does not show its key in the list of programs', { skip: process.platform === 'win32' }, async t => {
+  const pc = computer(t), g = await game(t), { pid } = pc.start('watch.js', [`${g.url}/${'x'.repeat(300)}`, KEY])
+  await until(() => Object.keys(g.me.computers).length === 1)
+  for (const column of ['command', 'args']) {
+    assert.equal(spawnSync('ps', ['-ww', '-o', column + '=', '-p' + pid], { encoding: 'utf8' }).stdout.trim(), 'swarmbrawl', column)
+  }
+})
+
 test('the tracker that stays open waits between reports, says a problem once, and stops when it lost its place', async t => {
   const pc = computer(t), g = await game(t), said = [], note = text => said.push(text), before = { ...process.env }
   Object.assign(process.env, pc.env)

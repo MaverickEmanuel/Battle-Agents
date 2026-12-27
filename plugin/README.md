@@ -2,7 +2,7 @@
 
 This plugin counts what you do in Claude Code, Codex and Antigravity, so your work unlocks fighters in SwarmBrawl. It runs for a moment when a session starts and after each reply. Nothing stays open.
 
-You need [Node 22](https://nodejs.org) or newer.
+You need [Node 22](https://nodejs.org) or newer. If a version manager gives you Node, set one for your whole computer, not only for some projects: the plugin runs outside of them.
 
 ## Connect
 
@@ -22,7 +22,9 @@ claude plugin install swarmbrawl --marketplace MaverickEmanuel/Battle-Agents --c
 codex plugin marketplace add MaverickEmanuel/Battle-Agents; codex plugin add swarmbrawl@swarmbrawl; node "$HOME/.codex/.tmp/marketplaces/swarmbrawl/plugin/bin/connect.js" ADDRESS KEY
 ```
 
-Then start Codex, type `/hooks` and allow the two SwarmBrawl hooks. Codex doesn't run them before that. Do it again if Codex stops counting after an update.
+Then start Codex, type `/hooks` and allow the two SwarmBrawl hooks. Codex doesn't run them before that.
+
+After an update that changes a hook, Codex asks again and doesn't run it until you allow it. Type `/hooks` and allow both SwarmBrawl hooks once more.
 
 **Antigravity**
 

@@ -68,7 +68,7 @@ There is no leaderboard for tokens, so a fake number has nothing to win there.
 - **No network, or the game is asleep:** the counts wait on your computer and go out after a later reply. The game accepts them for two weeks.
 - **The plugin is stopped halfway:** it saves its place and the waiting counts in one step before it sends anything. Nothing is lost and nothing counts twice.
 - **An answer gets lost:** the plugin sends the same batch again under the same id.
-- **You set `CLAUDE_CONFIG_DIR` or `CODEX_HOME`:** set it for all your coding tools. Each run looks where its own tool's settings point, and only counts what is new since the last run.
+- **You set `CLAUDE_CONFIG_DIR` or `CODEX_HOME`:** use a full path, starting with `/` or a drive, and set it for all your coding tools. Each run looks where its own tool's settings point, and only counts what is new since the last run.
 - **A count stops moving:** the tool may have changed its log format, which none of them document. Compare a recent log's field names with the reader in `plugin/lib/harnesses/`. Never print or commit prompt text.
 
 What the plugin remembers is in `~/.swarmbrawl`. If you delete that folder, ask for a new key on the Progress page before you connect again. The game takes the computer for a new one, and its open conversations would not count for a week. `SWARMBRAWL_HOME` moves it.

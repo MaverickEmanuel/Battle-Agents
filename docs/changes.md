@@ -22,7 +22,8 @@ What changed in the game, newest day first. Add a line here when players or the 
 - A new player is asked to win a ranked fight before they connect a coding tool. It used to be the other way round. Only work after connecting counts, and the step says so.
 - In a round, only your first pick counts. A second one, for example from another tab, is ignored without an error.
 - Of your friendly fights against the same person, the game keeps at least the newest 20.
-- The plugin's hooks for Codex changed. If Codex stops counting after the update, type `/hooks` there and allow SwarmBrawl again.
+- Version 1.0.2 of the plugin runs with the same Node in every project: the one you get outside of them. Codex asks again before it runs a changed hook: after the update, type `/hooks` there and allow both SwarmBrawl hooks.
+- On macOS and Linux, the tracker you keep open without the plugin shows up as `swarmbrawl` in the list of running programs. Get the new version and restart it.
 - Badges for days or wins in a row show where you stand now, with your best beside it.
 - After **Disconnect all**, the Arena and Progress say that your coding doesn't count until you connect again.
 - Connect says how many computers are connected, what the plugin does on yours and how to remove it. After two days without work, it says what to try.
