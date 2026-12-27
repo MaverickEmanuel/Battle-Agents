@@ -250,20 +250,21 @@ function enter(v,act){
 }
 const glide=()=>matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'
 // On a phone the buttons can be so far down that the top of the fight is off the screen, where the cards show both picks.
-// Brings it back, and returns the way to the buttons. That does nothing if the player has scrolled in the meantime.
+// away: {from, to}, from the buttons to the fight, until the page has gone back.
+let away=null
 function watchFight(){
- const {top,height}=scene.getBoundingClientRect(),from=scrollY,to=from+top
- if(top>-height*.08)return()=>{}
- scrollTo({top:to,behavior:glide()})
- return()=>{if(Math.abs(scrollY-to)<5)scrollTo({top:from,behavior:glide()})}
+ const {top,height}=scene.getBoundingClientRect()
+ if(top>-height*.08)return
+ away={from:scrollY,to:scrollY+top}
+ scrollTo({top:away.to,behavior:glide()})
 }
-// back: the way to the buttons, while the page is at the fight.
-let back=null
-// The agent cards open over the fight, so the page stays there until one is chosen.
+// The agent cards open over the fight, so the page stays there until one is chosen. A player who has scrolled past either
+// end in the meantime is left where they are.
 function followTurn(){
  if(state.game.tutorial)return tutorial.reveal()
- if(fight.picking)return back??=watchFight()
- back?.();back=null
+ if(fight.picking)return away||watchFight()
+ if(away&&scrollY>away.to-5&&scrollY<away.from+5)scrollTo({top:away.from,behavior:glide()})
+ away=null
 }
 async function show(v,act){
  if(v.mode!==state?.mode)enter(v,act)
@@ -276,7 +277,7 @@ async function show(v,act){
    // Rounds missed while the page slept are skipped, apart from the last.
    kept=placeOf(document.activeElement)
    tutorial.hush()
-   back=watchFight()
+   watchFight()
    await fight.round(g.log.at(-1))
    played=true
   }
@@ -296,10 +297,11 @@ async function show(v,act){
   }
   state=v;render()
   // The result is shown over the fight.
-  if(!fighting(g))back=null
-  else if(played)followTurn()
+  if(!fighting(g)||g.tutorial)away=null
+  if(fighting(g)&&played)followTurn()
   if(fighting(g)&&!fighting(old)){
    startedAt=Date.now()
+   if(!g.tutorial)scene.scrollIntoView({block:'nearest',behavior:glide()})
    if(!dialog.open)$('#picker button:not(:disabled)')?.focus({preventScroll:true})
   }
   if(act==='leave'&&!g&&parting)toast(parting,{ms:5000})
