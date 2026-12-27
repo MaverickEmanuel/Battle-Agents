@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {setTimeout as wait} from 'node:timers/promises'
 import {createPlayer} from './player.js'
 
 const turn=async()=>{for(let i=0;i<9;i++)await null}
@@ -74,11 +75,12 @@ test('a song that comes back goes on where it was, without being drawn again',as
  player.set(page('title'))
  assert.deepEqual([heard(),drawn()],[['(neon)','title choosing'],[]])
  assert.equal(voices[1].from,12)
- // Before it has faded, it is only turned up again.
+ // Before it has faded, it is only turned up again, and the end of its fade is forgotten.
+ const [neon]=voices
  player.set(page('neon'))
  assert.deepEqual(heard(),['neon choosing','(title)'])
  await wait(5000)
- assert.deepEqual(heard(),['neon choosing'])
+ assert.deepEqual([heard(),voices[0]===neon],[['neon choosing'],true])
 })
 test('a new fight starts its song from the top, and the same one goes on',async t=>{
  const {player,voices,heard,finish,wait}=setUp(t),fight=code=>({...page('neon'),fight:code})
@@ -199,6 +201,17 @@ test('a song that can not be drawn leaves the old one playing, and gets another 
  player.set(page('title'))
  player.set(page('neon'))
  assert.deepEqual(drawn(),['neon'])
+})
+test('when neither the song nor the next one can be drawn, each gets one try',async t=>{
+ t.mock.method(console,'warn',()=>{})
+ let tries=0
+ const player=createPlayer({gone:2000,play:()=>null,async draw(){if(++tries<99)throw Error('no sound')}})
+ player.set({...page('search','neon'),heard:true});await wait(20)
+ assert.equal(tries,2)
+ player.set({...page('search','neon'),mood:'attack'});await wait(20)
+ assert.equal(tries,2)
+ player.set(page('neon'));await wait(20)
+ assert.equal(tries,3)
 })
 test('without any sound the game goes on',async t=>{
  t.mock.timers.enable({apis:['setTimeout']})

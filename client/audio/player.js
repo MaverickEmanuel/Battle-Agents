@@ -10,7 +10,9 @@ export function createPlayer({draw,play,gone}){
  // played in. leaving: the timer of its fade.
  const shelf=new Map()
  // current: the last one that could play, and it goes on until the wanted one is drawn. job: the one being drawn.
- let current=null,job=null,broken=null
+ // broken: the ones that could not be drawn. They get another try once a different song is wanted.
+ const broken=new Set()
+ let current=null,job=null
  function enter(s){
   if(!s.voice)s.voice=play(s.drawn,{from:s.from,mood:want.mood})
   else if(s.leaving){clearTimeout(s.leaving);s.leaving=null;s.voice.fade(true)}
@@ -36,7 +38,7 @@ export function createPlayer({draw,play,gone}){
   for(const s of shelf.values())if(!sounds||s!==current)leave(s)
   if(sounds&&current)enter(current)
   current?.voice?.mix(mood)
-  const need=on?[song,next].find(id=>id&&id!==broken&&!shelf.get(id)?.drawn):null
+  const need=on?[song,next].find(id=>id&&!broken.has(id)&&!shelf.get(id)?.drawn):null
   if(job&&job.id!==need)forget(job)
   const spare=[...shelf.values()].filter(s=>!s.voice&&s!==job&&s!==(on?current:shelf.get(song)))
   if(need||!on)spare.forEach(forget)
@@ -53,13 +55,13 @@ export function createPlayer({draw,play,gone}){
   }catch(error){
    if(!wanted())return
    console.warn('Could not draw the song.',error)
-   forget(mine);broken=id
+   forget(mine);broken.add(id)
   }
   settle()
  }
  return {
   set(change){
-   if((change.song??want.song)!==want.song)broken=null
+   if((change.song??want.song)!==want.song)broken.clear()
    Object.assign(want,change)
    settle()
   }
