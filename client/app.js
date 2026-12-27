@@ -1,6 +1,7 @@
 import {createPractice,SAVED} from './practice.js'
 import {bindVolume,createMusic,cue,effect,quiet} from './audio/cues.js'
 import {attackSounds} from './audio/attack-sounds.js'
+import {songFor} from './audio/soundtrack.js'
 import './art/minis.js'
 import {hangBackdrop} from './art/backdrop.js'
 import {agent} from '../shared/agents.js'
@@ -17,7 +18,7 @@ import {createLeaguesPage} from './leagues-page.js'
 import {createProgressPage} from './progress-page.js'
 import {accountDialog,badgeNews,disconnectDialog,friendDialog,giveUpDialog,inviteDialog,loginClosedDialog,loginEndedDialog,loginFailedDialog,newAgentsDialog,practiceDialog,roomGoneDialog,roomList,rulesDialog,shareDialog} from './dialogs.js'
 import {copy,dialog,modal,onClose,placeOf,refocus,toast} from './overlay.js'
-import {countDown,markPage,renderHeader} from './header.js'
+import {countDown,markPage,renderHeader,showMusic} from './header.js'
 import {icon} from './icons.js'
 import {createNews} from './news.js'
 import {isPlayer,tabTitle,WORDS} from './words.js'
@@ -39,8 +40,9 @@ const practiceMode=typeof OFFLINE_BUILD!=='undefined'&&OFFLINE_BUILD
 const $=s=>document.querySelector(s),scene=$('#arena-view .scene'),field=$('#arena-view canvas')
 const music=createMusic()
 bindVolume()
+showMusic(music.on)
 hangBackdrop()
-let state,sound=store.get('mute')!=='1',musicStarted=false,lost=false,say=null
+let state,sound=store.get('mute')!=='1',lost=false,say=null
 function play(...args){if(sound)effect(...args)}
 const sounds=(ev,answerType)=>attackSounds(ev,answerType,{effect:play,cue(...args){if(sound)cue(...args)}})
 drawArena(field)
@@ -66,6 +68,7 @@ const duelling=g=>fighting(g)&&!g.solo
 // On phones, the bar with the pages makes room for a fight.
 const markFight=()=>document.body.classList.toggle('fighting',shown==='arena'&&fighting(state?.game))
 const nameTab=()=>{document.title=tabTitle(shown,duelling(state.game)&&!state.game.mine)}
+const playMusic=()=>{if(shown)music.play(songFor({page:shown,game:state.game,attack:fight.attacking,invite:lobby.room?.code}))}
 const loginUrl=()=>'/login'+(lobby.room?'?room='+lobby.room.code:'')
 
 // The clock keeps its room for the whole fight, so nothing moves when it has something to say.
@@ -79,13 +82,12 @@ function tellTime(){
 // kept: the keyboard's place when a round began, as its buttons are off while it plays.
 let kept=null,shown=null
 function render(){
- const {game:g}=state,at=document.activeElement,place=at===document.body?kept:placeOf(at)
+ const at=document.activeElement,place=at===document.body?kept:placeOf(at)
  kept=null
  renderHeader(state,loginUrl())
  markFight()
  nameTab()
- $('#music').textContent='♫ Music '+(music.on?'on':'off')
- music.setBattle(fighting(g))
+ playMusic()
  $('#sound').innerHTML=icon('sound')+'Sound '+(sound?'on':'off')
  pages.arena.render(state)
  if(shown&&shown!=='arena')pages[shown].render(state)
@@ -132,6 +134,7 @@ function route(){
   nameTab()
  }
  pages[view].render(state)
+ playMusic()
  if(!same&&!read)scrollTo(0,0)
  pages[view].start?.(id)
  if(view==='arena')arena.layout()
@@ -280,7 +283,9 @@ async function show(v,act){
    kept=placeOf(document.activeElement)
    tutorial.hush()
    watchFight()
-   await fight.round(g.log.at(-1))
+   const round=fight.round(g.log.at(-1))
+   playMusic()
+   await round
    played=true
   }
   if(g&&g.winner!=null&&old?.winner==null){
@@ -387,7 +392,7 @@ function leave(){
 }
 const actions={
  login(){location.assign(loginUrl())},
- music(){music.toggle();render()},
+ music(){music.toggle();showMusic(music.on)},
  sound(){sound=!sound;store.set('mute',sound?'0':'1');quiet();render()},
  view:(...at)=>go(at.join('/')),
  ok(){dialog.close()},
@@ -485,8 +490,6 @@ document.addEventListener('click',e=>{
  if(emotes.open&&!e.target.closest('#emotes')){emotesAt=Date.now();return emotes.close()}
  const el=e.target.closest('button,a[href^="#"]'),[act,...rest]=(el?.dataset.do??'').split(':'),place=placeOf(el),idle=!live.sending&&!fighting(state?.game)
  if(!state||!el||occupied()&&/^(move|agentin|change|keep)$/.test(act)||!settled(startedAt)&&fighting(state.game)&&el.closest('#picker,#controls')||!settled(emotesAt)&&!el.closest('#emotes'))return
- if(music.on&&!musicStarted&&act!=='music')music.start()
- musicStarted=true
  play(act==='leave'?'back':CONFIRMS.test(act)?'confirm':'tap')
  if(Object.hasOwn(actions,act))actions[act](...rest)
  if(idle&&live.sending){

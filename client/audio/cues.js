@@ -1,9 +1,11 @@
 // Plays every sound in the game through one volume control. The sounds themselves are drawn in code by
-// element-audio.js (attacks), effects.js (everything else) and music.js.
+// element-audio.js (attacks), effects.js (everything else) and music.js (songs). player.js says which song plays.
 import {TYPES} from '../../shared/agents.js'
 import {KINDS,renderElement} from './element-audio.js'
 import {EFFECTS,renderEffect} from './effects.js'
-import {renderSong} from './music.js'
+import {drawInPieces,MIX} from './music.js'
+import {createPlayer} from './player.js'
+import {SONGS} from './songs/index.js'
 import {SR} from './synth.js'
 
 let context,output,musicBus,volume=.2,tuneEnds=0
@@ -46,7 +48,8 @@ function open(){
   musicBus.connect(output)
   warmUp()
  }
- if(context.state==='suspended')context.resume().catch(()=>{})
+ // Asleep, or interrupted by a phone call.
+ if(context.state!=='running')context.resume().catch(()=>{})
 }
 function bufferOf([l,r]){
  const b=context.createBuffer(2,l.length,SR)
@@ -90,51 +93,75 @@ export const cue=(type,kind='quick')=>start(type+kind,()=>renderElement(type,kin
 // Any other sound, by its name in EFFECTS. delay is in seconds. rate: more than 1 is higher and faster.
 export const effect=(id,options)=>start(id,()=>renderEffect(id),{...options,tune:EFFECTS[id].tune})
 
+// How fast songs rise and fade, and how fast a layer comes up for an attack and goes back down after it. All are the time
+// for two thirds of the way, in seconds.
+const FADE=.35,UP=.2,DOWN=.6
+function glide({gain},to,time){
+ gain.cancelScheduledValues(context.currentTime)
+ gain.setTargetAtTime(to,context.currentTime,time)
+}
+// Draws a song into the memory the browser plays from. An offline context gives that out, also before the first press.
+let memory
+export async function record(id,wanted=()=>true){
+ const {default:song}=await SONGS[id].load(),buffers=[]
+ memory??=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,SR)
+ const {seconds,layers}=await drawInPieces(song,(channels,length)=>{
+  const b=memory.createBuffer(channels,length,SR)
+  buffers.push(b)
+  return Array.from({length:channels},(_,c)=>b.getChannelData(c))
+ },async()=>{
+  await new Promise(r=>setTimeout(r))
+  if(!wanted())throw Error('Nobody wants this song any more')
+ })
+ return {seconds,parts:Object.keys(layers).map((layer,i)=>[layer,buffers[i]])}
+}
+// Plays a song from a second on, over and over. All layers start at the same moment, so they stay in time.
+export function sing({seconds,parts},{from=0,mood}){
+ try{
+  open()
+  const at=context.currentTime+.05,all=context.createGain()
+  all.gain.value=0;all.connect(musicBus)
+  const layers=parts.map(([layer,buffer])=>{
+   const s=context.createBufferSource(),g=context.createGain()
+   s.buffer=buffer;s.loop=true;g.gain.value=MIX[mood][layer]
+   s.connect(g);g.connect(all);s.start(at,from)
+   return {layer,s,g}
+  })
+  glide(all,1,FADE)
+  return {
+   place:()=>(from+Math.max(0,context.currentTime-at))%seconds,
+   mix(next){
+    if(next===mood)return
+    for(const {layer,g} of layers)glide(g,MIX[next][layer],MIX[next][layer]>MIX[mood][layer]?UP:DOWN)
+    mood=next
+   },
+   fade(up){glide(all,up?1:0,FADE)},
+   stop(){for(const {s} of layers)s.stop();all.disconnect()}
+  }
+ }catch{return null/* audio unavailable: the game goes on in silence */}
+}
+// The music of the game. It is on until the player switches it off, and starts at their first press.
 export function createMusic(){
- const key='agentLeagueBgm'
- let on=false,song='lobby',playing=null,source=null
- try{on=localStorage.getItem(key)==='true'}catch{/* storage or audio unavailable: ignore */}
- const songs=new Map()
- // Draws one bar at a time, so a duel doesn't freeze while its music is being made.
- function load(id){
-  if(!songs.has(id))songs.set(id,(async()=>{
-   const work=renderSong(id)
-   let step
-   while(!(step=work.next()).done)await new Promise(r=>setTimeout(r))
-   return bufferOf(step.value)
-  })())
-  return songs.get(id)
+ const key='agentLeagueBgm',player=createPlayer({draw:record,play:sing,gone:FADE*6000})
+ let on=true
+ try{on=localStorage.getItem(key)!=='false'}catch{/* storage unavailable: on */}
+ const listen=()=>player.set({heard:!!context&&!document.hidden})
+ function wake(){
+  if(!on||!allowed())return
+  try{open();listen()}catch{/* audio unavailable: ignore */}
  }
- function stop(){
-  source?.stop()
-  source=playing=null
- }
- async function play(){
-  if(!on||playing===song)return
-  stop()
-  const mine=playing=song
-  try{
-   open()
-   const buffer=await load(mine)
-   if(!on||playing!==mine||source)return
-   source=context.createBufferSource()
-   source.buffer=buffer;source.loop=true
-   source.connect(musicBus)
-   source.start()
-   load(mine==='lobby'?'battle':'lobby').catch(()=>{})
-  }catch{playing=null}
- }
+ // On the window, so a press on the music button has done its work before.
+ for(const press of ['click','keydown'])addEventListener(press,wake)
+ document.addEventListener('visibilitychange',()=>document.hidden?listen():wake())
+ player.set({on})
  return {
   get on(){return on},
-  start(){play()},
+  // The answer of songFor() in soundtrack.js.
+  play:player.set,
   toggle(){
    on=!on
-   try{localStorage.setItem(key,String(on))}catch{/* storage or audio unavailable: ignore */}
-   if(on)play();else stop()
-  },
-  setBattle(battle){
-   song=battle?'battle':'lobby'
-   if(playing)play()
+   try{localStorage.setItem(key,String(on))}catch{/* storage unavailable: ignore */}
+   player.set({on})
   }
  }
 }

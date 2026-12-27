@@ -61,7 +61,17 @@ test('every page opens at three sizes, without errors and without scrolling side
       // Not innerWidth, which grows along with the page on a phone.
       const wide = await page.run(() => document.documentElement.scrollWidth) - width
       assert.ok(wide <= 0, `${title} is ${wide} pixels too wide at ${width}`)
+      assert.ok(await page.run(width => {
+        const {left, right, height} = document.querySelector('#music').getBoundingClientRect()
+        return left >= 0 && right <= width && height > 0
+      }, width), `${title} has no music button at ${width}`)
     }
+  }
+  const music = () => page.run(() => [document.querySelector('#music').ariaPressed, localStorage.getItem('agentLeagueBgm')])
+  assert.deepEqual(await music(), ['true', null], 'on, although nobody has chosen')
+  for (const on of ['false', 'true']) {
+    await page.click('#music')
+    assert.deepEqual(await music(), [on, on])
   }
   assert.deepEqual(page.errors, [])
 })

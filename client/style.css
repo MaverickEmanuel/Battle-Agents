@@ -117,8 +117,8 @@ nav a:hover .glyph,nav a[aria-current] .glyph{transform:translateY(-2px) scale(1
 .dot{position:absolute;top:12px;left:calc(50% + 10px);width:11px;height:11px;background:var(--gold);border:2px solid var(--ink)}
 nav .turn{position:absolute;top:8px;left:calc(50% + 7px);min-width:26px;padding:2px 5px 3px;background:var(--gold);color:var(--ink);border:2px solid var(--ink);font:13px bits;text-align:center}
 .purse{display:flex;align-items:center;gap:8px;min-width:0}
-.purse a,header button,#login,#help{display:flex;align-items:center;gap:7px;height:42px;padding:0 11px;background:var(--deep);border:2px solid #3b4675;color:#fff;box-shadow:none;text-decoration:none;white-space:nowrap;font-variant-numeric:tabular-nums}
-.purse a:hover,header button:hover,#login:hover,#help:hover{border-color:var(--gold);transform:none;box-shadow:none;filter:none}
+#user,#music,.purse a,#login,#help{display:flex;align-items:center;gap:7px;height:42px;padding:0 11px;background:var(--deep);border:2px solid #3b4675;color:#fff;box-shadow:none;text-decoration:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+#user:hover,#music:hover,.purse a:hover,#login:hover,#help:hover{border-color:var(--gold);transform:none;box-shadow:none;filter:none}
 .purse b{display:inline-block}
 .purse i{display:contents}
 .purse a{flex:none}
@@ -128,7 +128,8 @@ nav .turn{position:absolute;top:8px;left:calc(50% + 7px);min-width:26px;padding:
 #user span{overflow:hidden;text-overflow:ellipsis}
 #user canvas.mini{width:40px;height:40px;margin-bottom:-4px}
 #login{background:var(--gold);color:var(--ink);border-color:var(--deep);font:15px bits}
-#help{flex:none;padding:0;width:42px;justify-content:center}
+#help,#music{flex:none;padding:0;width:42px;justify-content:center}
+#music[aria-pressed=false]{color:var(--soft)}
 #help[aria-current]{color:var(--gold);border-color:var(--gold)}
 @media(prefers-reduced-motion:no-preference){
  .brand:hover .jab{animation:jab .5s steps(4) infinite}
@@ -136,14 +137,15 @@ nav .turn{position:absolute;top:8px;left:calc(50% + 7px);min-width:26px;padding:
 }
 @keyframes jab{50%{transform:translate(0,-6px)}}
 @media(max-width:1200px){.brand strong>span{display:none}}
-@media(max-width:960px){#user{padding:0 4px}#user span{display:none}}
+@media(max-width:960px){#user{padding:0 4px}#user span{display:none}nav a{min-width:68px;padding-inline:4px}}
 @media(max-width:900px){
  body{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
  header .row{height:62px;gap:7px}
  .bee{height:42px}
  .brand{padding-right:4px}
  .purse{gap:7px}
- .purse a,header button,#login,#help{height:40px;padding-inline:8px}
+ .purse a,#user,#login,#help,#music{height:40px}
+ .purse a,#login{padding-inline:8px}
  #login span{display:none}
  nav{position:fixed;z-index:20;inset:auto 0 0;background:var(--ink);border-top:4px solid var(--deep);padding-bottom:env(safe-area-inset-bottom)}
  nav a{flex:1 1 0;min-width:0;height:62px;padding:2px 0 0;font-size:11px;gap:5px}
@@ -152,20 +154,31 @@ nav .turn{position:absolute;top:8px;left:calc(50% + 7px);min-width:26px;padding:
  .fighting nav{display:none}
  body:not(.fighting) #controls .gold{scroll-margin-bottom:calc(84px + env(safe-area-inset-bottom))}
 }
-@media(max-width:385px){
+@media(max-width:440px){
  header .row,.purse{gap:5px}
  .bee{height:34px}
- .purse a,#help{padding-inline:6px}
- .purse a{gap:4px;font-size:13px}
+ .purse a{padding-inline:6px;gap:4px;font-size:13px}
  .purse .px{height:20px}
  .purse .coin{height:18px}
  #user{padding:0 2px}
  #user canvas.mini{width:32px;height:32px}
- #help{width:34px}
+}
+/* Trophies and coins share a box, so that everything fits. */
+@media(max-width:370px){
+ .purse a{padding-inline:5px}
+ .purse .cups{margin-right:-5px;border-right:0}
+}
+@media(max-width:345px){
+ header .row{gap:4px}
+ header .brand{padding:0;min-width:0}
+ .purse a{gap:3px;font-size:12px}
+ .purse .px{height:17px}
+ .purse .coin{height:16px}
+ #help,#music{width:37px}
 }
 
 /* Before the scripts are here, and when they don't come */
-nav:empty,#help:empty{visibility:hidden}
+nav:empty,#music:empty,#help:empty{visibility:hidden}
 #loading{display:grid;justify-items:center;gap:18px;padding-top:min(24vh,220px);font:20px bits}
 #loading p{margin:0}
 #loading .bee{height:92px}
@@ -1264,7 +1277,7 @@ kbd,.kbd{font:bold 11px monospace;border:1px solid #20263f88;padding:0 4px}
  summary{padding-block:12px}
 }
 @media(max-width:360px){
- .brand,#help{min-width:40px;min-height:40px}
+ .brand{min-width:40px;min-height:40px}
  .hp .wear span{display:none}
  #cards,#dex-grid{grid-template-columns:repeat(2,1fr)}
  .unlocks td,.unlocks th{padding-inline:4px}
