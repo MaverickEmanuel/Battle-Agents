@@ -394,7 +394,7 @@ function leave(){
 const actions={
  login(){location.assign(loginUrl())},
  music(){music.toggle();showMusic(music.on)},
- sound(){sound=!sound;store.set('mute',sound?'0':'1');quiet();render()},
+ sound(){sound=!sound;store.set('mute',sound?'0':'1');music.keep();quiet();render()},
  view:(...at)=>go(at.join('/')),
  ok(){dialog.close()},
  // Past the header. The place is only there while the keyboard is on it, so a click elsewhere behaves as before.

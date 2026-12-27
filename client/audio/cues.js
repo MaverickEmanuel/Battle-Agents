@@ -145,6 +145,7 @@ export function createMusic({unless=false}={}){
  const key='agentLeagueBgm',player=createPlayer({draw:record,play:sing,gone:FADE*6000})
  let on=!unless
  try{on=(localStorage.getItem(key)??String(on))!=='false'}catch{/* storage unavailable */}
+ const keep=()=>{try{localStorage.setItem(key,String(on))}catch{/* storage unavailable: ignore */}}
  const listen=()=>player.set({heard:!!context&&!document.hidden})
  function wake(){
   if(!on||!allowed())return
@@ -160,8 +161,10 @@ export function createMusic({unless=false}={}){
   play:player.set,
   toggle(){
    on=!on
-   try{localStorage.setItem(key,String(on))}catch{/* storage unavailable: ignore */}
+   keep()
    player.set({on})
-  }
+  },
+  // What it is now is the player's own choice from here on.
+  keep
  }
 }
