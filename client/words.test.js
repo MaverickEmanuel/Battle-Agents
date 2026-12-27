@@ -91,11 +91,13 @@ test('disconnecting says what stops and what stays',()=>{
  assert.match(text(disconnectDialog(1)[1]),/^Your computer stops counting until you paste the new line on it\. The old key stops working at once\./)
  assert.match(text(disconnectDialog(1,true)[1]),/The old key stops working at once\. You are also logged out everywhere but here\./)
  assert.doesNotMatch(text(disconnectDialog(1)[1]),/logged out/)
+ assert.equal(disconnectDialog(0,true)[0],'Log out elsewhere?')
+ assert.match(text(disconnectDialog(0,true)[1]),/^You stay logged in here\. Every other browser has to log in again\. You also get a new connection key, and the old one stops working at once\. You keep everything that has counted\./)
  assert.match(text(disconnectDialog(3)[1]),/^Your 3 computers stop counting until you paste the new line on each of them\..*You keep everything that has counted\./)
 })
 test('where something would be lost, the gold button keeps it',()=>{
  const gold=html=>html.match(/class="gold" data-do="([^"]+)"/)[1]
- assert.deepEqual([gold(disconnectDialog(2)[1]),gold(giveUpDialog({p:[{},{name:'Bo'}]})[1])],['ok','ok'])
+ assert.deepEqual([gold(disconnectDialog(2)[1]),gold(disconnectDialog(0,true)[1]),gold(giveUpDialog({p:[{},{name:'Bo'}]})[1])],['ok','ok','ok'])
 })
 test('the browser tab says whose turn it is, then the page',()=>{
  assert.deepEqual([tabTitle('leagues'),tabTitle('guide'),tabTitle('home'),tabTitle('arena',true)],['Leagues · SwarmBrawl','How to play · SwarmBrawl','SwarmBrawl','Your turn · Arena · SwarmBrawl'])
