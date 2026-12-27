@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { hostname } from 'node:os'
 import { gunzipSync } from 'node:zlib'
-import { pick, report, sent, start, TEAM } from './testkit.js'
+import { online, pick, report, sent, start, TEAM } from './testkit.js'
 
 test('solo: the CPU commits first and in secret, and a win counts once', async t => {
   const {host} = start(t)
@@ -190,4 +190,12 @@ test('the tutorial only records that this player has had it', async t => {
   assert.equal(after.game,undefined)
   assert.equal((await guest('state')).me.tutored,false)
   assert.equal(saved().users.filter(u=>u.tutored).length,1)
+})
+
+test('a request names one action, as text', async t => {
+  const {host} = start(t), game = await online(t), ada = await game.player('ada')
+  for (const act of [['state'],['join'],{},7,null,undefined]) {
+    for (const who of [host,ada,game.browser()]) assert.deepEqual(await who('no text', {act,code:'000000',team:TEAM}, 400), {error:'Invalid request'})
+  }
+  assert.equal((await host('state')).local, true)
 })

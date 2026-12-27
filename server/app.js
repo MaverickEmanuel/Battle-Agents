@@ -53,7 +53,7 @@ async function readBody(req){
  for await(const c of req){body+=c;check(body.length<4096,'Too large')}
  let b
  try{b=JSON.parse(body)}catch{/* refused below */}
- check(b&&typeof b==='object','Invalid request')
+ check(typeof b?.act==='string','Invalid request')
  return b
 }
 
