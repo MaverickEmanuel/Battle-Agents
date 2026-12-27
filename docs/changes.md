@@ -4,6 +4,7 @@ What changed in the game, newest day first. Add a line here when players or the 
 
 ## 26 December 2026
 
+- You can be logged in at ten places at once. One more login ends the oldest.
 - Every fight takes place in one of 13 places, picked at random.
 - A merge to `main` puts the new version online by itself, once the checks on Linux pass. The one on Windows doesn't stop it.
 - In a fight between two players, whoever joined second read the damage the wrong way round. Now both read it right.

@@ -63,7 +63,7 @@ Every page that plays on a server keeps one event stream open, `GET /events`. Th
 
 This part is only for online mode. `server/accounts.js` sends the player to GitHub, checks who came back and starts a session. The game asks GitHub for no permissions and doesn't keep GitHub's token.
 
-- The session cookie lasts 90 days. The database keeps only a hash of it. Asking for a new connection key ends the player's other sessions.
+- The session cookie lasts 90 days. The database keeps only a hash of it. Asking for a new connection key ends the player's other sessions. A player can be logged in at ten places (`KEEP.sessions`), and one more login ends the oldest.
 - `/login?room=<code>` remembers an invite, so the player lands back on it after logging in.
 - Player names are unique online. A new player starts with a free name close to their GitHub name, and the page asks them to choose one.
 - When nobody is logged in, `/api` answers `state` with `{signedOut: true}`, and the page then plays inside the browser. `closed` in that answer says whether `PLAYERS` is a list, never who is on it. `board` works for everyone, and so does `invite`, which gives the name of whoever waits in a room, or null when nobody does. Any other request is refused. A login that ends while a page is open has the same result.

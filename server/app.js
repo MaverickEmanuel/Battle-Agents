@@ -80,8 +80,8 @@ export function createApp({save,url,github,allows,ipHeader,log=console}){
   ...(url.startsWith('https:')&&{'Strict-Transport-Security':'max-age=31536000'})
  }
  // A fight takes about 7 requests a round, so a player never gets near this. Many visitors can share one address.
+ // Requests and new keys are counted by session, so one login can't use up what the player needs to end it.
  const playing=createLimiter({burst:120,rate:10}),loggingIn=createLimiter({burst:60,rate:1}),renaming=createLimiter({burst:5,rate:.1})
- // By session, so someone who stole one can't use up the tries of the player who wants them out.
  const rekeying=createLimiter({burst:5,rate:.1})
  // Each of these makes the game ask GitHub, which limits how often it answers.
  const finishing=createLimiter({burst:30,rate:.2})
@@ -125,6 +125,7 @@ export function createApp({save,url,github,allows,ipHeader,log=console}){
   check(online||isOurs(nameIn(req)),'Open this game at '+url)
   check(!req.headers.origin||req.headers.origin===(online?url:'http://'+req.headers.host),'Invalid origin')
  }
+ const askerOf=req=>online&&whoIs(req)?accounts.sessionOf(req):addressOf(req)
  function newGuest(req){
   within(meeting(req.socket.remoteAddress))
   const key=id()
@@ -225,7 +226,7 @@ export function createApp({save,url,github,allows,ipHeader,log=console}){
  async function api(req,res){
   check(req.headers['content-type']==='application/json','Invalid request')
   checkOrigin(req)
-  limit(playing,whoIs(req)??addressOf(req))
+  limit(playing,askerOf(req))
   const b=await readBody(req)
   if(b.act==='track')return track(b)
   // Asked again: the rest of a request can take its time, and the session may have ended meanwhile.
@@ -239,7 +240,7 @@ export function createApp({save,url,github,allows,ipHeader,log=console}){
  function events(req,res,leave){
   checkOrigin(req)
   const key=whoIs(req)
-  limit(playing,key??addressOf(req))
+  limit(playing,askerOf(req))
   check(key,'Log in to do that',401)
   live.open(key,query(req).get('tab'),res,online&&accounts.sessionOf(req))
   leave() // streams have a limit of their own
@@ -282,7 +283,9 @@ export function createApp({save,url,github,allows,ipHeader,log=console}){
     limit(loggingIn,addressOf(req))
     if(path==='/login')return accounts.login(res,query(req).get('room'))
     limit(finishing,addressOf(req))
-    return await accounts.finish(req,res,query(req))
+    const key=await accounts.finish(req,res,query(req))
+    // The oldest login may have made room for this one.
+    return live.end(key,session=>!store.playerIn(session))
    }
    check(path==='/api'&&req.method==='POST','Invalid request')
    json(res,200,await api(req,res))

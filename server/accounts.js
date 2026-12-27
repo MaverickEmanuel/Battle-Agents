@@ -85,14 +85,15 @@ export function createAccounts({store,url,github,allows,log}){
   async finish(req,res,query){
    const [state,verifier,room]=cookie(req,'login').split('.'),code=query.get('code')
    const user=state&&verifier&&code&&same(query.get('state')??'',state)?await identify(code,verifier):null
-   const cookies=[loginCookie('',0)],refused=user&&!welcome(user)
-   if(user&&!refused){
+   const cookies=[loginCookie('',0)],refused=user&&!welcome(user),key=user&&!refused?playerFor(user):null
+   if(key){
     const token=secret()
-    store.addSession(sha(token),playerFor(user),Date.now()+SESSION)
+    store.addSession(sha(token),key,Date.now()+SESSION)
     cookies.push(sessionCookie(token,SESSION/1000))
    }
    res.setHeader('Set-Cookie',cookies)
    redirect(res,refused?'/?login=closed#arena':user?(room?'/?room='+room:'/')+'#arena':'/?login=failed'+(room?'&room='+room:'')+'#arena')
+   return key
   },
   logout(req,res){
    store.dropSession(sessionOf(req))

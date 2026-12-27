@@ -100,6 +100,8 @@ export function openStore(file,{local=false,log=console.log,patience=5000}={}){
   github:db.prepare('SELECT id FROM players WHERE github=?'),
   named:db.prepare('SELECT 1 FROM players WHERE github IS NOT NULL AND name=? COLLATE NOCASE AND id IS NOT ?'),
   addSession:db.prepare('INSERT INTO sessions VALUES(?,?,?)'),
+  newestSessions:db.prepare(`DELETE FROM sessions WHERE player=?1 AND rowid NOT IN (
+   SELECT rowid FROM sessions WHERE player=?1 ORDER BY expires DESC,rowid DESC LIMIT ${KEEP.sessions})`),
   session:db.prepare('SELECT player FROM sessions WHERE hash=? AND expires>?'),
   dropSession:db.prepare('DELETE FROM sessions WHERE hash=?'),
   forgetSessions:db.prepare('DELETE FROM sessions WHERE expires<=?'),
@@ -209,7 +211,10 @@ export function openStore(file,{local=false,log=console.log,patience=5000}={}){
   ownerOf:login=>sql.ownerOf.get(login)?.github,
   // The computer's name in a fight is not for players.
   nameTaken:(name,key=null)=>/^computer$/i.test(name)||!!sql.named.get(name,key),
-  addSession(hash,key,expires){sql.addSession.run(hash,key,expires)},
+  addSession(hash,key,expires){
+   sql.addSession.run(hash,key,expires)
+   sql.newestSessions.run(key)
+  },
   playerIn:hash=>sql.session.get(hash,Date.now())?.player,
   dropSession(hash){sql.dropSession.run(hash)},
   setLogin(key,login){sql.login.run(login,key)},
