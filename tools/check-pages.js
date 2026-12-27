@@ -244,6 +244,8 @@ test('the music follows the pages and the fight, and stops when it should', asyn
   await page.click('.suggested')
   await plays({neon: [1, 1, 1]}, 'the attack')
   await plays({neon: [1, .4, 0]}, 'calm again after the attack')
+  // As for somebody who has never pressed the music button.
+  await page.run(() => localStorage.removeItem('agentLeagueBgm'))
   await page.click('[data-do=sound]')
   await page.goto(url + '/?again#leagues')
   await until(() => page.run(() => location.search && document.querySelector('#music').ariaPressed === 'true').catch(() => false), 'without the other sounds, the music is still on')
