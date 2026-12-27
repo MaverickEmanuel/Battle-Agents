@@ -143,6 +143,23 @@ test('files are limited by how much is sent, and a file that has not changed is 
   assert.equal((await page('state')).signedOut, true)
 })
 
+test('files keep coming at a small rate once a network has used up its share, and a larger block has four of those', async t => {
+  let now = 1e12
+  t.mock.method(Date, 'now', () => now)
+  const {get} = start(t, { url:'https://play.test', github, ipHeader:'x-ip' }), {size} = await get('/style.css')
+  const megabytes = async ipOf => {
+    let n = 0
+    while (n < 20000 && (await get('/style.css', {'x-ip':ipOf(n)})).status === 200) n++
+    return n * size / 1e6
+  }
+  const near = (got, wanted) => assert(got > wanted * .9 && got < wanted * 1.1, `${got} MB, not ${wanted}`)
+  near(await megabytes(() => '203.0.113.5'), 100)
+  near(await megabytes(n => `2001:db8:0:${n.toString(16)}::1`), 400)
+  now += 600e3
+  near(await megabytes(() => '203.0.113.5'), 12)
+  near(await megabytes(n => `2001:db8:0:${n.toString(16)}::1`), 48)
+})
+
 test('one larger block of IPv6 addresses has a limit of its own, and other visitors do not notice', async t => {
   t.mock.method(Date, 'now', () => 1e12)
   const game = await online(t, { app:{ ipHeader:'x-ip' } })
