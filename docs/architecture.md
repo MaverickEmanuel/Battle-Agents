@@ -183,15 +183,13 @@ Before the database, players were kept in `save.json`. On the first start the st
 
 ## Songs
 
-The songs are in `client/audio/songs/`, one file each, and `index.js` lists them all with their names and places. A battle song has the id of its stage. A page loads a song's file only when it needs it. A song without a `load` in that list is still to be written.
+The songs are in `client/audio/songs/`, one file each, and `index.js` lists them all with their names and places. A battle song has the id of its stage. A page loads a song's file only when it needs it.
 
 **Which song plays.** `songFor()` in `client/audio/soundtrack.js` decides, and nothing else does. What is on the screen goes in: the page, the fight, and whether attacks are flying. Out come the song, its mood, the fight it belongs to, and a song to draw ahead. `playMusic()` in `client/app.js` asks it after everything that changes the screen. On the Arena page the fight decides. Every other page has its own song, also while a fight waits. In a waiting room or a search the code of the fight is already known, so its song is drawn ahead. That is a guess in a ranked search, because the other player's code may be the one that counts.
 
-**Songs that are still to be written.** `STAND_INS` in the same file says which battle song plays instead, always the same one for an arena. A page plays the title instead, and a result keeps the song of its fight, in its calm mood. A new song only needs its `load` in `songs/index.js`.
+**Changing songs.** `client/audio/player.js` keeps the old song going until the new one is drawn, and then fades from one to the other. It keeps two songs in memory at most, so before it draws a third one it drops the song that isn't playing. It stops drawing a song that nobody wants any more. A song that comes back goes on where it stopped, but a new fight starts its song from the top, unless that song is still playing. A song that can't be drawn gets another try once a different song is wanted. It has no DOM and no sound, so tests run it in Node.
 
-**Changing songs.** `client/audio/player.js` keeps the old song going until the new one is drawn, and then fades from one to the other. It keeps two songs in memory at most, so before it draws a third one it drops the song that isn't playing. It stops drawing a song that nobody wants any more. A song that comes back goes on where it stopped, but a new fight starts its song from the top. It has no DOM and no sound, so tests run it in Node.
-
-**In the browser.** `client/audio/cues.js` draws a song into audio buffers with `record()` and plays it with `sing()`. All layers start at the same moment of the audio clock and loop by themselves, so they stay in time. Drawing starts before the first press, and the music starts with it, because browsers allow no sound before that. A hidden tab fades out and remembers the place. Everything that can fail in there fails silently, and every press wakes a sound system that the browser has put to sleep. The music button writes `agentLeagueBgm` in `localStorage`. As long as nobody has pressed it, the key is missing and the music is on.
+**In the browser.** `client/audio/cues.js` draws a song into audio buffers with `record()` and plays it with `sing()`. All layers start at the same moment of the audio clock and loop by themselves, so they stay in time. Drawing starts before the first press, and the music starts with it, because browsers allow no sound before that. A hidden tab fades out and remembers the place. Without sound the game goes on: a song that can't be drawn leaves one warning in the console. Every press wakes a sound system that the browser has put to sleep. The music button writes `agentLeagueBgm` in `localStorage`. So does the switch for the other sounds, with what the music does at that moment. Until one of the two is pressed, the key is missing and the music is on.
 
 `score.js` turns the text of a song into notes, `instruments.js` has the band, and `music.js` draws the notes. `drawSong()` is a generator that yields after about a millisecond of work. `drawInPieces()` does the same for a page. Both can draw into audio buffers that the page hands out, so that a song is never in memory twice.
 
@@ -238,7 +236,7 @@ A bar has 16 steps, four to a beat. Set `bar:12` for a waltz, or `beat:3,bar:12`
 
 A bar that doesn't add up, a chord or an instrument that doesn't exist: every mistake stops the song with an error that names the part, the line and the bar.
 
-An instrument that only one song needs goes into that song as `band`, the way `forge.js` brings its anvil. An instrument that several songs need goes into `instruments.js`.
+An instrument that only one song needs goes into that song as `band`, the way `forge.js` brings its anvil. An instrument that several songs need goes into `instruments.js`. `transpose()` in `score.js` moves a tune into another key, and `crush()` in `instruments.js` turns a drum up too far.
 
 Every song comes out equally loud, because `music.js` measures it and sets the volume. So `v` only balances the lines. `soft:5` beside the tempo makes a song 5 decibels quieter than the others. Only songs for pages may have it.
 
@@ -260,9 +258,9 @@ Check a song with `node tools/draw-songs.js <folder> [song]`. It prints the rang
 
 **Change a sound.** Edit its `draw` in `client/audio/effects.js` (or `element-audio.js` for an element's attacks), then listen with `npm run build:sound`. `loud` sets how loud it is next to the others. Mark something `tune` if it should wait for the tune before it and turn the music down.
 
-**Write or change a song.** Follow [Songs](#songs). A new one plays as soon as its line in `client/audio/songs/index.js` has a `load`.
+**Write or change a song.** Follow [Songs](#songs). A new one also needs its line in `client/audio/songs/index.js`.
 
-**Add a stage.** Its song needs a line in `client/audio/songs/index.js`, with the same id. Until it is written, name who plays instead in `STAND_INS` in `client/audio/soundtrack.js`. A test fails without them.
+**Add a stage.** Its song needs a line in `client/audio/songs/index.js`, with the same id. A test fails without it.
 
 **Change an attack's art or timing.** Work in `tools/art/`, following [art-style.md](art-style.md). `client/fx/attacks.js` must keep drawing exactly what the review pages show.
 

@@ -4,7 +4,7 @@ What changed in the game, newest day first. Add a line here when players or the 
 
 ## 27 December 2026
 
-- The game has music on every page and in every fight. It starts with your first click or key. In a fight it rises for the attacks, and it stays up when someone's last agent is nearly out.
+- The game has a soundtrack of 20 songs. Every arena has its own, and so do the Boss, a win, a loss and the search for an opponent. It starts with your first click or key. In a fight it rises for the attacks, and it stays up when someone's last agent is nearly out.
 - The button with the note, at the top of every page, turns the music off and on. Your browser remembers it.
 - When you open another tab, the music stops. It goes on at the same place when you come back.
 

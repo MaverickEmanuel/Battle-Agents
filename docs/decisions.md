@@ -6,11 +6,11 @@ Why the game works the way it does. Each entry says what was decided, the reason
 
 ### Music plays everywhere, and it is on from the start (2026-12-26)
 
-Robert asked for a soundtrack for the game, everywhere but especially in fights. So every page has music, and in a fight it follows what happens: calmer while you choose, everything during the attacks.
+Robert asked for a soundtrack for the game, everywhere but especially in fights. So every page has music, and in a fight it follows what happens: calmer while you choose, everything during the attacks. He heard the first three songs, liked the style, and asked for many more (2026-12-27). So every arena has a song in a style of its own, and six notes that all 20 songs share hold them together.
 
 Robert didn't say whether it should be on for people who never chose. Claude decided that it is, and Robert can still change it. Someone who has to find a switch first would never hear it. Before this the music was off, and its button was only in the Arena. The price is that a page makes sound after the first click, which some people don't expect. So the button that turns it off is at the top of every page, and the browser remembers it. Whoever had switched the music on or off before keeps that.
 
-"Sound off" in the Arena still turns off only the other sounds. But someone who had already pressed it, and never the music button, has asked for quiet. For them the music stays off until they press its button.
+"Sound off" in the Arena still turns off only the other sounds. But someone who had pressed it before there was a soundtrack has asked for quiet. For them the music stays off until they press its button.
 
 ### Players can send each other emotes, but only ours (2026-12-26)
 
