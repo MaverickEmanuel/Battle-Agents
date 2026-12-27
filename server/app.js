@@ -12,7 +12,7 @@ import {isOpen,recordReport,upgrade,upgradeProblem} from '../shared/rewards.js'
 import {KEEP} from '../shared/settings.js'
 import {createAccounts} from './accounts.js'
 import {check,createFights} from './fights.js'
-import {createLimiter,createPlaces,largerBlock,networkOf} from './limits.js'
+import {createLimiter,createPlaces,networkOf} from './limits.js'
 import {createLive} from './live.js'
 import {id,isId} from './save.js'
 import {openStore} from './store.js'
@@ -87,18 +87,22 @@ export function createApp({save,url,github,allows,ipHeader,log=console}){
  // 52 GB a month, and traffic costs money.
  const loading=createLimiter({burst:100e6,rate:20e3,more:4})
  const meeting=createLimiter({burst:30,rate:.1})
- // Requests whose body is still on its way, each of which holds a connection. A real one is small and arrives at once.
- const arriving=createPlaces()
+ // Requests that are still open, each of which holds a connection. A first visit asks for about 40 files at once, but the
+ // game is done with each of them in a moment.
+ const open=createPlaces(100,300)
  const within=ok=>check(ok,'Too many requests. Wait a moment and try again.',429)
  const limit=(take,key,cost)=>within(!online||take(key,cost))
  const addressOf=req=>networkOf(ipHeader&&req.headers[ipHeader.toLowerCase()]||req.socket.remoteAddress)
- // The request closes once its body is here, and also when it is refused, breaks off or takes too long.
- function awaitBody(req,res){
-  if(!online||!Number(req.headers['content-length'])&&!req.headers['transfer-encoding'])return
-  const network=addressOf(req),block=largerBlock(network),done=arriving([[network,50],...(block?[[block,200]]:[])])
-  if(!done)res.setHeader('Connection','close')
-  within(done)
-  req.once('close',done)
+ // A place is held until the body is here and the answer is out, or the connection is gone. Without a socket, an answer has
+ // to wait for the one before it. No browser or proxy asks like that, and such an answer may never close.
+ function enter(req,res){
+  if(!online)return ()=>{}
+  const leave=res.socket&&open(addressOf(req))
+  if(!leave)res.setHeader('Connection','close')
+  within(leave)
+  let waiting=2
+  for(const side of [req,res])side.once('close',()=>{--waiting||leave()})
+  return leave
  }
  every(1000,fights.tick)
  every(60000,fights.sweep)
@@ -226,12 +230,13 @@ export function createApp({save,url,github,allows,ipHeader,log=console}){
   return play(key,b,online&&accounts.sessionOf(req))
  }
  const query=req=>new URLSearchParams(req.url.split('?')[1])
- function events(req,res){
+ function events(req,res,leave){
   checkOrigin(req)
   const key=whoIs(req)
   limit(playing,key??addressOf(req))
   check(key,'Log in to do that',401)
   live.open(key,query(req).get('tab'),res,online&&accounts.sessionOf(req))
+  leave() // streams have a limit of their own
  }
  function json(res,status,body){
   res.statusCode=status
@@ -243,7 +248,7 @@ export function createApp({save,url,github,allows,ipHeader,log=console}){
   try{
    res.setHeader('Cache-Control','no-store')
    for(const [k,v] of Object.entries(headers))res.setHeader(k,v)
-   awaitBody(req,res)
+   const leave=enter(req,res)
    if(path==='/health')return res.end('battle-agents-v2')
    // Logins and moves only work at the public address, so a link to an older one goes there.
    if(online&&get&&(path==='/'||path==='/login')&&req.headers.host!==new URL(url).host){
@@ -266,7 +271,7 @@ export function createApp({save,url,github,allows,ipHeader,log=console}){
     if(packed)res.setHeader('Content-Encoding','gzip')
     return res.end(body)
    }
-   if(get&&path==='/events')return events(req,res)
+   if(get&&path==='/events')return events(req,res,leave)
    if(online&&get&&/^\/login(\/callback)?$/.test(path)){
     limit(loggingIn,addressOf(req))
     if(path==='/login')return accounts.login(res,query(req).get('room'))

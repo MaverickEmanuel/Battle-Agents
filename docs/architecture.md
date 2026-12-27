@@ -70,7 +70,7 @@ This part is only for online mode. `server/accounts.js` sends the player to GitH
 - `PLAYERS` lists the GitHub names that may log in, or is `*` for everyone. The game doesn't start without it. Someone else is sent back to `/?login=closed#arena`, and no account is made. When the game starts, it ends the sessions of players who are no longer listed.
 - With a list, a name on it belongs to the first GitHub account that used it here. Someone who takes over a name later is refused, and the log says so.
 - Rooms are private: only someone with the code or the link gets in.
-- `server/limits.js` slows down whoever asks too much: requests, requests that are still arriving, logins, room codes and the bytes of files each have a limit, set at the top of `createApp()` in `server/app.js`. A local game has none, apart from how many guests one address can start.
+- `server/limits.js` slows down whoever asks too much: requests, requests that are open at the same time, logins, room codes and the bytes of files each have a limit, set at the top of `createApp()` in `server/app.js`. A local game has none, apart from how many guests one address can start.
 
 ## Fights and what they pay
 

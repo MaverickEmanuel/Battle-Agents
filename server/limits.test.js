@@ -9,7 +9,7 @@ import { join } from 'node:path'
 import { createLimiter, largerBlock, networkOf } from './limits.js'
 import { text } from 'node:stream/consumers'
 import { setTimeout as wait } from 'node:timers/promises'
-import { folder, launch, online, start, TEAM } from './testkit.js'
+import { folder, launch, listen, online, start, TEAM } from './testkit.js'
 
 const CSP = `script-src 'self' 'sha256-${createHash('sha256').update(readFileSync(new URL('../client/index.html', import.meta.url), 'utf8').replaceAll('\r\n', '\n').split('<script id="boot">')[1].split('</script>')[0]).digest('base64')}'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'`
 const github = { clientId:'id', clientSecret:'secret', url:'http://github.test', apiUrl:'http://github.test' }
@@ -206,54 +206,78 @@ test('someone on the Wi-Fi can not fill a local game with guests', async t => {
   await game.host('state')
 })
 
-// A request whose body stops halfway. ended: once the game has closed the connection.
 const BODY = '{"act":"state"}'
-async function half(t, url, ip, { path = 'POST /api', type = 'application/json' } = {}) {
+// A connection that sends this and then waits.
+async function send(t, url, ip, path, { headers = '', body = '' } = {}) {
   const {port} = new URL(url), socket = net.connect(port, '127.0.0.1').on('error', () => {}), sender = { socket, said:'', ended:once(socket, 'close') }
   t.after(() => socket.destroy())
   socket.on('data', data => { sender.said += data })
   await once(socket, 'connect')
-  socket.write(`${path} HTTP/1.1\r\nHost: 127.0.0.1:${port}\r\nX-IP: ${ip}\r\nContent-Type: ${type}\r\nContent-Length: ${BODY.length}\r\n\r\n${BODY.slice(0, 5)}`)
+  socket.write(`${path} HTTP/1.1\r\nHost: 127.0.0.1:${port}\r\nX-IP: ${ip}\r\n${headers}\r\n${body}`)
   return sender
 }
-// Sends many of them, and returns those that still hold a connection.
-async function fill(t, url, ipOf, options) {
+const half = (t, url, ip, path = 'POST /api', type = 'application/json') => send(t, url, ip, path, { headers:`Content-Type: ${type}\r\nContent-Length: ${BODY.length}\r\n`, body:BODY.slice(0, 5) })
+// Sends many, and returns those that still hold a connection.
+async function fill(one) {
   const senders = []
-  while (senders.length < 300) senders.push(await half(t, url, ipOf(senders.length), options))
+  while (senders.length < 400) senders.push(await one(senders.length))
   await wait(100)
   return senders.filter(sender => !sender.socket.closed)
 }
-const halves = (t, more) => online(t, { app:{ ipHeader:'x-ip' }, ...more })
+const behindProxy = (t, more) => online(t, { app:{ ipHeader:'x-ip' }, ...more })
 const asks = (game, ip) => game.browser().visit('/api', { method:'POST', headers:{'content-type':'application/json','x-ip':ip}, body:BODY }).then(answer => { answer.res.resume(); return answer.status })
+const HOME = '203.0.113.5', inBlock = n => `2001:db8:0:${n.toString(16)}::1`
 
-test('one network has only so many requests on their way at once, and gets its places back', async t => {
-  const game = await halves(t, { patience:{ requestTimeout:3000, connectionsCheckingInterval:200 } }), home = '203.0.113.5'
-  const full = await fill(t, game.url, () => home)
-  assert(full.length >= 20 && full.length <= 60, `${full.length} at once`)
-  assert.deepEqual([await asks(game, home),await asks(game, '203.0.113.6')], [429,200])
+test('one network can have 100 requests open at once, and gets its places back', async t => {
+  const game = await behindProxy(t, { patience:{ requestTimeout:3000, connectionsCheckingInterval:200 } })
+  const full = await fill(() => half(t, game.url, HOME))
+  assert.equal(full.length, 100)
+  assert.deepEqual([await asks(game, HOME),await asks(game, '203.0.113.6')], [429,200])
   full[0].socket.write(BODY.slice(5))
   await wait(50)
   assert.match(full[0].said, /^HTTP\/1\.1 200 /)
-  assert.equal(await asks(game, home), 200, 'after one arrived')
-  const again = await half(t, game.url, home)
+  assert.equal(await asks(game, HOME), 200, 'after one arrived')
+  const again = await half(t, game.url, HOME)
   await wait(50)
-  assert.equal(await asks(game, home), 429)
+  assert.equal(await asks(game, HOME), 429)
   again.socket.destroy()
   await wait(50)
-  assert.equal(await asks(game, home), 200, 'after one hung up')
+  assert.equal(await asks(game, HOME), 200, 'after one hung up')
   await Promise.all(full.slice(1).map(sender => sender.ended))
-  assert.equal((await fill(t, game.url, () => home)).length, full.length, 'after the rest took too long')
+  assert.equal((await fill(() => half(t, game.url, HOME))).length, 100, 'after the rest took too long')
 })
 
-test('a request that needs no body holds a place too while one is on its way', async t => {
-  for (const options of [{ path:'GET /health' },{ path:'GET /' },{ type:'text/plain' }]) {
-    const {length} = await fill(t, (await halves(t)).url, () => '203.0.113.5', options)
-    assert(length >= 20 && length <= 60, `${length} at once for ${JSON.stringify(options)}`)
+test('a request holds a place until its body is here, whatever it asks for', async t => {
+  for (const options of [['GET /health'],['GET /'],['GET /events'],['POST /api','text/plain']]) {
+    const game = await behindProxy(t)
+    assert.equal((await fill(() => half(t, game.url, HOME, ...options))).length, 100, options.join())
   }
 })
 
-test('one larger block of IPv6 addresses has only so many places as well', async t => {
-  const game = await halves(t), {length} = await fill(t, game.url, i => `2001:db8:0:${i.toString(16)}::1`)
-  assert(length >= 100 && length <= 250, `${length} at once`)
-  assert.deepEqual([await asks(game, '2001:db8:0:ffff::1'),await asks(game, '2001:db8:1:1::1')], [429,200])
+test('a larger block of IPv6 addresses has 300 places, and an answer that is not out yet holds one', async t => {
+  const game = await behindProxy(t, { github:{ url:await listen(t, () => {}) } })
+  const login = n => send(t, game.url, inBlock(n), 'GET /login/callback?state=x&code=y', { headers:'Cookie: login=x.v.\r\n' })
+  const waiting = await fill(login)
+  assert.equal(waiting.length, 300)
+  assert.deepEqual([await asks(game, inBlock(999)),await asks(game, '2001:db8:1:1::1')], [429,200])
+  for (const {socket} of waiting) socket.destroy()
+  await wait(100)
+  assert.equal(await asks(game, inBlock(999)), 200)
+})
+
+test('requests that did not wait for the answer before them leave no place taken when they hang up', async t => {
+  const game = await behindProxy(t, { github:{ url:await listen(t, () => {}) } }), second = `POST /api HTTP/1.1\r\nHost: a\r\nContent-Type: application/json\r\nContent-Length: ${BODY.length}\r\nX-IP: ${HOME}\r\n\r\n${BODY}`
+  for (const {socket} of await fill(n => send(t, game.url, inBlock(n), 'GET /login/callback?state=x&code=y', { headers:'Cookie: login=x.v.\r\n', body:second }))) socket.destroy()
+  await wait(100)
+  assert.deepEqual([await asks(game, HOME),await asks(game, inBlock(999))], [200,200])
+})
+
+test('open pages take no places from their player', async t => {
+  const game = await online(t), pages = []
+  for (let i = 0; i < 30; i++) {
+    const player = await game.player('p' + i)
+    for (const tab of ['a','b','c','d']) pages.push(await player.listen(tab))
+  }
+  assert.deepEqual([pages.length,...new Set(pages.map(page => page.status))], [120,200])
+  assert.equal((await game.browser()('state')).signedOut, true)
 })

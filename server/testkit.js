@@ -38,6 +38,14 @@ export function clock(t, now = 1e12) {
   t.mock.timers.enable({ apis:['setInterval','Date'], now })
   return ms => t.mock.timers.tick(ms)
 }
+// Both sides of a request close once it is answered, as over a real connection.
+function answerTo(req, { end, ...more }) {
+  return Object.assign(new EventEmitter(), { statusCode:200, socket:req.socket, ...more, end(value) {
+    end(value)
+    req.emit('close')
+    this.emit('close')
+  } })
+}
 export function start(t, options) {
   const save = join(folder(t), 'test.db')
   const open = () => createApp({ save, url:'http://game.test', allows:accessList('*'), ...options })
@@ -55,20 +63,19 @@ export function start(t, options) {
         socket:{remoteAddress:ip}
       })
       let body
-      const res = {
-        statusCode:200,
+      const res = answerTo(req, {
         setHeader(name,value) {
           if(name.toLowerCase()==='set-cookie') cookie=value.split(';')[0]
         },
         end(value) { body=JSON.parse(value) }
-      }
+      })
       await app.handler(req,res)
       assert.equal(res.statusCode, expected, body.error || act)
       return body
     }
     ask.listen = async tab => {
       const res = Object.assign(new EventEmitter(), {
-        statusCode:200, text:'', setHeader() {}, write(x) { this.text+=x }, end() { this.emit('close') }
+        statusCode:200, socket:{}, text:'', setHeader() {}, write(x) { this.text+=x }, end() { this.emit('close') }
       })
       await app.handler(Object.assign(Readable.from([]), { method:'GET', url:'/events?tab='+tab, headers:{cookie}, socket:{remoteAddress:ip} }), res)
       let read = 0
@@ -86,8 +93,9 @@ export function start(t, options) {
   // Pages and art are plain GETs.
   async function get(url, sent = {}) {
     const headers = {}, out = {body:''}
-    const res = { statusCode:200, setHeader(k,v) { headers[k.toLowerCase()]=v }, end(v = '') { out.body=v } }
-    await app.handler(Object.assign(Readable.from([]), { method:'GET', url, headers:sent, socket:{remoteAddress:'127.0.0.1'} }), res)
+    const req = Object.assign(Readable.from([]), { method:'GET', url, headers:sent, socket:{remoteAddress:'127.0.0.1'} })
+    const res = answerTo(req, { setHeader(k,v) { headers[k.toLowerCase()]=v }, end(v = '') { out.body=v } })
+    await app.handler(req, res)
     return { status:res.statusCode, headers, body:out.body, type:headers['content-type'], tag:headers.etag, size:out.body.length, text:String(out.body) }
   }
   return { get, save, host: client('127.0.0.1'), client, restart, saved: () => onDisk(save), adjust: (name, data) => adjust(save, name, data) }

@@ -27,13 +27,14 @@ export function createLimiter({burst,rate,more=16,most=20000}){
   return block?left(whole,block)>=cost/more&&take(parts,key,cost)&&take(whole,block,cost/more):take(whole,key,cost)
  }
 }
-// Places that are held for a while. take([[key,most],...]) needs one for each key. It returns a function that gives them
-// back, or null when a key has all of its places taken.
-export function createPlaces(){
+// How many places a network can hold at the same time, and a larger block. take() returns a function that gives the place
+// back, once however often it is called, or null when there is none left.
+export function createPlaces(most,mostOfBlock){
  const taken=new Map(),of=key=>taken.get(key)??0
- return function take(wanted){
-  if(wanted.some(([key,most])=>of(key)>=most))return null
-  for(const [key] of wanted)taken.set(key,of(key)+1)
-  return ()=>{for(const [key] of wanted)if(of(key)>1)taken.set(key,of(key)-1);else taken.delete(key)}
+ return function take(network){
+  const block=largerBlock(network),keys=block?[network,block]:[network]
+  if(of(network)>=most||of(block)>=mostOfBlock)return null
+  for(const key of keys)taken.set(key,of(key)+1)
+  return ()=>{for(const key of keys.splice(0))if(of(key)>1)taken.set(key,of(key)-1);else taken.delete(key)}
  }
 }
