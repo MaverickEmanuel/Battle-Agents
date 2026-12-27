@@ -1,7 +1,11 @@
 #!/usr/bin/env node
 // Counts for as long as it runs, without a plugin: node watch.js <game address> <key>
-import { Busy } from '../lib/position.js'
-import { startTracker } from '../lib/watch.js'
+
+// The computer's list of running programs shows what each one was started with. This title takes the place of the key
+// there, and comes before the imports because they take time.
+process.title = 'swarmbrawl'
+const { Busy } = await import('../lib/position.js')
+const { startTracker } = await import('../lib/watch.js')
 
 const [game, key] = process.argv.slice(2)
 try {

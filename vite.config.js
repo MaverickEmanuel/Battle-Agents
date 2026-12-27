@@ -9,5 +9,6 @@ const proxy = {target, changeOrigin: true, headers: {Origin: target}}
 
 export default defineConfig({
   root: 'client',
-  server: {proxy: {'/api': proxy, '/events': proxy, '/login': proxy, '/health': proxy, '/sprites': proxy}},
+  // Only for the page itself, from the folders it uses. The paths start from client/.
+  server: {cors: false, fs: {allow: ['.', '../shared']}, proxy: {'/api': proxy, '/events': proxy, '/login': proxy, '/health': proxy, '/sprites': proxy}},
 })
