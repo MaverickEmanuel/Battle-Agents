@@ -2,6 +2,12 @@
 
 What changed in the game, newest day first. Add a line here when players or the owners will notice your change.
 
+## 27 December 2026
+
+- The game has music on every page and in every fight. It starts with your first click or key. In a fight it rises for the attacks, and it stays up when someone's last agent is nearly out.
+- The button with the note, at the top of every page, turns the music off and on. Your browser remembers it.
+- When you open another tab, the music stops. It goes on at the same place when you come back.
+
 ## 26 December 2026
 
 - You can say something in a fight. The round button at the bottom left, or **T**, has ten faces of the bee and ten remarks. The computer answers, each opponent in its own way. **Mute the other side** in the same menu hides what the other side says.
