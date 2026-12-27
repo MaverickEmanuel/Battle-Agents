@@ -77,7 +77,7 @@ export function start(t, options) {
       const res = Object.assign(new EventEmitter(), {
         statusCode:200, socket:{}, text:'', setHeader() {}, write(x) { this.text+=x }, end() { this.emit('close') }
       })
-      await app.handler(Object.assign(Readable.from([]), { method:'GET', url:'/events?tab='+tab, headers:{cookie}, socket:{remoteAddress:ip} }), res)
+      await app.handler(Object.assign(Readable.from([]), { method:'GET', url:'/events?tab='+tab, headers:{cookie,...headers}, socket:{remoteAddress:ip} }), res)
       let read = 0
       return {
         status:res.statusCode, close:() => res.emit('close'), text:() => res.text,

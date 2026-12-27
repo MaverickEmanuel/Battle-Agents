@@ -1,6 +1,7 @@
 // The game over HTTP: pages and art, who is asking, and what they get back. It opens no port: server.js does that.
 import {createHash} from 'node:crypto'
 import fs from 'node:fs'
+import {isIP} from 'node:net'
 import {hostname} from 'node:os'
 import {extname,join,resolve} from 'node:path'
 import {gzipSync} from 'node:zlib'
@@ -52,6 +53,9 @@ const takesGzip=req=>/(?:^|,)\s*gzip\s*(?:;\s*q=(?!0(?:\.0*)?\s*(?:,|$))|,|$)/i.
 const boot=createHash('sha256').update(fs.readFileSync(join(root,'client/index.html'),'utf8').replaceAll('\r\n','\n').match(/<script id="boot">([^]*?)<\/script>/)[1]).digest('base64')
 // The names of this computer itself.
 const own=hostname().toLowerCase(),ownNames=['localhost','127.0.0.1','0.0.0.0',own,own.split('.')[0]+'.local']
+const nameIn=req=>(req.headers.host??'localhost').replace(/:\d+$/,'').replace(/^\[|\]$/g,'').toLowerCase()
+// Another website can lead a name of its own to this computer, but not an address. A router may add an ending to our name.
+const isOurs=name=>!!isIP(name)||name==='localhost'||name.split('.')[0]===own.split('.')[0]
 async function readBody(req){
  let body=''
  for await(const c of req){body+=c;check(body.length<4096,'Too large')}
@@ -110,15 +114,17 @@ export function createApp({save,url,github,allows,ipHeader,log=console}){
  every(1000,live.beat)
 
  // Online only a session counts: behind a proxy, everyone's requests can come from this same computer.
- // Otherwise whoever plays on this computer is the host, and guests are known by their cookie. Another website can lead its
- // own name to this computer, so the page has to be open at one of ours.
+ // Otherwise whoever plays on this computer is the host, and guests are known by their cookie.
  function whoIs(req){
   if(online)return accounts.playerOf(req)
-  if(req.socket.remoteAddress==='127.0.0.1'&&ownNames.includes((req.headers.host??'localhost').replace(/:\d+$/,'').toLowerCase()))return store.host
+  if(req.socket.remoteAddress==='127.0.0.1'&&ownNames.includes(nameIn(req)))return store.host
   const key=req.headers.cookie?.match(/(?:^|; )league=([a-f0-9]{32})/)?.[1]
   return key&&key!==store.host&&store.player(key)?key:null
  }
- const checkOrigin=req=>check(!req.headers.origin||req.headers.origin===(online?url:'http://'+req.headers.host),'Invalid origin')
+ function checkOrigin(req){
+  check(online||isOurs(nameIn(req)),'Open this game at '+url)
+  check(!req.headers.origin||req.headers.origin===(online?url:'http://'+req.headers.host),'Invalid origin')
+ }
  function newGuest(req){
   within(meeting(req.socket.remoteAddress))
   const key=id()

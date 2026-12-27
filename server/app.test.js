@@ -176,14 +176,21 @@ test('packs text for a browser that can unpack it, and nothing else',async t=>{
  for(const accept of ['gzip;q=0.5','br, gzip','GZIP'])assert.equal((await ask('/style.css',accept)).headers['content-encoding'],'gzip',accept)
  for(const path of ['/bits.ttf','/sprites/clawd/barista.1x.png','/health'])assert.deepEqual([(await ask(path,'gzip')).headers['content-encoding'],(await ask(path,'gzip')).headers.vary],[undefined,undefined],path)
 })
-test('another website that leads its name to this computer is not the host', async t => {
-  const game = start(t), {tracker} = (await game.host('state')).me
-  for (const host of ['127.0.0.1:4321','localhost:4321','localhost','0.0.0.0:4321',hostname() + ':4321',hostname().split('.')[0] + '.local:4321']) assert.equal((await game.client('127.0.0.1', {host})('state')).me.tracker, tracker)
-  for (const host of ['evil.example:4321','localhost.evil.example','127.0.0.1.evil.example:4321']) {
-    const seen = await game.client('127.0.0.1', {host,origin:'http://' + host})('state')
-    assert.equal(seen.local, false)
-    assert.notEqual(seen.me.tracker, tracker)
+test('a local game is open at an address, at localhost and at the name of its computer', async t => {
+  const game = start(t), {tracker} = (await game.host('state')).me, own = hostname().split('.')[0], before = game.saved().users.length
+  for (const host of ['127.0.0.1:4321','localhost:4321','localhost','0.0.0.0:4321',hostname() + ':4321',own + '.local:4321']) assert.equal((await game.client('127.0.0.1', {host})('state')).me.tracker, tracker)
+  const friend = host => game.client(lan, {host,origin:'http://' + host})
+  for (const host of ['192.168.1.9:4321','[fe80::1]:4321',own + ':4321',own.toUpperCase() + '.fritz.box:4321',own + '.local']) assert.equal((await friend(host)('state')).local, false)
+  assert.equal(game.saved().users.length, before + 5)
+  const refused = {error:'Open this game at http://game.test'}
+  for (const host of ['other.example:4321','localhost.other.example','127.0.0.1.other.example:4321','192.168.1.9.other.example','not' + own + '.local','']) {
+    for (const who of [friend(host),game.client('127.0.0.1', {host,origin:'http://' + host})]) {
+      assert.deepEqual(await who('state', {}, 400), refused, host)
+      assert.equal((await who.listen('a')).status, 400, host)
+    }
   }
+  assert.deepEqual(await friend('other.example')('track', sent(tracker, []), 400), refused)
+  assert.equal(game.saved().users.length, before + 5)
 })
 
 test('the tutorial only records that this player has had it', async t => {

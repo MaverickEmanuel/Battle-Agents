@@ -6,7 +6,7 @@ How the game fits together, and where to make common changes. The rules that mus
 
 One Node process does everything: it serves the browser files, runs every fight and keeps the database. It runs in one of two modes.
 
-- **Local** is a game on someone's own computer, started with `npm start`. It also reads the host's usage logs. Friends on the same Wi-Fi open it in a browser, and a cookie tells players apart.
+- **Local** is a game on someone's own computer, started with `npm start`. It also reads the host's usage logs. Friends on the same Wi-Fi open it in a browser, and a cookie tells players apart. It answers only when it is opened at an IP address, at `localhost` or at the computer's own name.
 - **Online** is a public game. It is on when `PUBLIC_URL` is set. Players log in with GitHub, and the server reads no logs. [deploy.md](deploy.md) explains how to put it on the internet. `npm run online` starts one on your own computer, with a stand-in for GitHub.
 
 ```mermaid
