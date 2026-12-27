@@ -2,11 +2,11 @@
 // The battle songs have the ids of the stages in client/art/stages/index.js.
 export const SONGS={
  title:{name:'Hello, World',place:'The landing page',load:()=>import('./title.js')},
- lobby:{name:'Daily Stand-Up',place:'Arena and Agents'},
- calm:{name:'Reading the Docs',place:'Leagues, Leaderboard, Progress, Connect and How to play'},
- search:{name:'Pending Promise',place:'Looking for an opponent, or waiting for a friend'},
- victory:{name:'All Green',place:'After a win'},
- defeat:{name:'Try, Catch, Try Again',place:'After a loss'},
+ lobby:{name:'Daily Stand-Up',place:'Arena and Agents',load:()=>import('./lobby.js')},
+ calm:{name:'Reading the Docs',place:'Leagues, Leaderboard, Progress, Connect and How to play',load:()=>import('./calm.js')},
+ search:{name:'Pending Promise',place:'Looking for an opponent, or waiting for a friend',load:()=>import('./search.js')},
+ victory:{name:'All Green',place:'After a win',load:()=>import('./victory.js')},
+ defeat:{name:'Try, Catch, Try Again',place:'After a loss',load:()=>import('./defeat.js')},
  neon:{name:'Night Build',place:'Fights on the Neon Rooftops',load:()=>import('./neon.js')},
  desk:{name:'Rubber Duck Rumble',place:'Fights on The Desk'},
  server:{name:'Root Access',place:'Fights in Core Zero'},
