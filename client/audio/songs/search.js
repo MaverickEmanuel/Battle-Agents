@@ -1,8 +1,7 @@
 // Pending Promise: somebody tiptoes up a staircase in the dark, and the clock counts along. Every four bars are a minor third
 // higher, so after four floors the stairs are back where they began. The motif walks in the bass, and the last note never lands.
 import {drum} from '../instruments.js'
-import {midi,noteName} from '../score.js'
-const up=(text,by)=>text.replace(/[A-G][#b]?\d/g,n=>noteName(midi(n)+by))
+import {transpose} from '../score.js'
 // Four quick notes to a beat, a bar of each group.
 const run=(...groups)=>groups.map(g=>Array(4).fill(g).join(' ')).join(' | ')
 // One floor: the tune, which ends with a question, somebody who is right behind, and the feet.
@@ -43,7 +42,7 @@ export default {
  parts:{
   one:{
    chords:'Bm7 | E9 | Bm7 | A7',
-   lead:up(TUNE,-12),
+   lead:transpose(TUNE,-12),
    bass:FEET,
    blip:'.:14 F#6:2 | rest *3',
    tick:'x... .... x... ....',
@@ -52,10 +51,10 @@ export default {
   },
   two:{
    chords:'Dm7 | G9 | Dm7 | C7',
-   lead:up(TUNE,-9),
+   lead:transpose(TUNE,-9),
    pizz:'rest | .:14 A5:1 B5:1 | rest | .:12 E5:1 G5:1 Bb5:1 C6:1',
    stab:'.:6 c:1 .:7 c:1 .:1',
-   bass:up(FEET,3),
+   bass:transpose(FEET,3),
    blip:'.:14 A5:2 | rest *3',
    tick:'x... .... x... ....',
    tock:'.... x... .... x...',
@@ -64,11 +63,11 @@ export default {
   },
   three:{
    chords:'Fm7 | Bb9 | Fm7 | Eb7',
-   lead:up(TUNE,-6),
-   pizz:up(BEHIND,6),
+   lead:transpose(TUNE,-6),
+   pizz:transpose(BEHIND,6),
    stab:'.:6 c:1 .:7 c:1 .:1',
    pad:'c:16',
-   bass:up(FEET,-6),
+   bass:transpose(FEET,-6),
    blip:'.:14 C6:2 | rest *3',
    tick:'x.o. x.o. x.o. x.o.',
    tock:'..x. ..x. ..x. ..x.',
@@ -78,12 +77,12 @@ export default {
   },
   four:{
    chords:'G#m7 | C#9 | G#m7 | A#dim7/F#',
-   lead:up(TUNE,-3),
-   brass:up(TUNE,-15),
+   lead:transpose(TUNE,-3),
+   brass:transpose(TUNE,-15),
    pizz:run('G#4:1 B4:1 D#5:1 F#5:1','C#5:1 F5:1 G#5:1 B5:1','D#5:1 F#5:1 G#5:1 B5:1','E5:1 G5:1 A#5:1 C#6:1'),
    stab:'.:6 c:1 .:7 c:1 .:1',
    pad:'c:16',
-   bass:up(FEET,-3),
+   bass:transpose(FEET,-3),
    tick:'x.o. x.o. x.o. x.o.',
    tock:'..x. ..x. ..x. ..x.',
    kick:'x..x .... x..x .... *3 | x... x... x.x. x...',

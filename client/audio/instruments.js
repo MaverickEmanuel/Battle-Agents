@@ -113,6 +113,8 @@ export const drum=(seconds,...strokes)=>function*(){
  for(const stroke of strokes){stroke(m);yield}
  return m.L
 }
+// A last stroke that turns the whole drum up too far.
+export const crush=(by,to)=>m=>{for(let i=0;i<m.L.length;i++)m.L[i]=Math.tanh(m.L[i]*by)*to}
 const metal=(d,v,f=1)=>[2140,3190,3853,5211,5907].map(h=>m=>m.osc(0,d,h*f,{v}))
 export const KIT={
  kick:drum(.26,m=>{m.thump(0,.25,210,{to:47,drop:34,v:.95});m.osc(0,.05,330,{to:90,w:'tri',v:.35});m.air(0,.008,3000,{v:.5})}),

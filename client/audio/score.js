@@ -10,6 +10,8 @@ const HITS={'.':0,o:.5,x:1,X:1.4,r:.75}
 const pitchClass=s=>(SEMI[s[0]]+(s[1]==='#')-(s[1]==='b')+12)%12
 export const midi=s=>SEMI[s[0]]+(s[1]==='#')-(s[1]==='b')+12*(+s.at(-1)+1)
 export const noteName=n=>['C','C#','D','Eb','E','F','F#','G','G#','A','Bb','B'][n%12]+(Math.floor(n/12)-1)
+// The same notes that many half tones higher, for a part that comes back in another key.
+export const transpose=(text,by)=>text.replace(/[A-G][#b]?\d/g,n=>noteName(midi(n)+by))
 // The lowest note of this kind that isn't below another one.
 const above=(low,pc)=>low+((pc-low)%12+12)%12
 // The bars of a line. *3 behind one plays it three times.

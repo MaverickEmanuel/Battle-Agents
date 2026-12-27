@@ -1,9 +1,8 @@
 // Escape Sequence: the sun comes up behind the world, and somebody has pressed the button. C lydian floats, because its fourth is too high to fall.
 // Three beeps, two beeps, one beep, nothing. Then everything lifts off a minor third higher, and the way home leads through A flat and B flat.
-import {drum} from '../instruments.js'
+import {crush,drum} from '../instruments.js'
 import {SR} from '../synth.js'
 const saws=(...tune)=>tune.map(t=>['saw',t,.27])
-const crush=(by,to)=>m=>{for(let i=0;i<m.L.length;i++)m.L[i]=Math.tanh(m.L[i]*by)*to}
 // Three and a half bars of an engine that means it: air and two saws, and both climb. Pieces of it, so that a phone can breathe in between.
 function*engine(){
  const n=Math.round(6.27*SR),out=new Float32Array(n)

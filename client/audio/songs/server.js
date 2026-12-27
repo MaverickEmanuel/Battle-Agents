@@ -1,9 +1,8 @@
 // Root Access: a cold hall of machines that somebody talks their way into. The knock on the door is x.xx.x.. and it never changes.
 // F phrygian and D flat major are the same seven notes. In the middle something warm sings the motif in major, and at the end the machine knows it too.
-import {drum} from '../instruments.js'
+import {crush,drum} from '../instruments.js'
 // The acid box: one saw, a filter that whistles, and a hand that turns it open.
 const acid=(low,open,fall,q)=>({osc:[['saw',0,.75],['pulse',0,.12,.5]],drive:1.5,amp:[.002,.14,.5,.03],cut:[low,1.5,open,.002,fall],q,gate:.92})
-const crush=(by,to)=>m=>{for(let i=0;i<m.L.length;i++)m.L[i]=Math.tanh(m.L[i]*by)*to}
 export default {
  key:'F phrygian',bpm:140,room:1.6,echo:3,
  band:{

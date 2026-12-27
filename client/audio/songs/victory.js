@@ -1,8 +1,7 @@
 // All Green: every check has passed, and the whole street comes out. The brass opens with the motif in major, and the crowd claps
 // where the tune takes a breath. The middle is the sunny side of the march, and one half tone in the tune lifts everybody a step up.
 import {drum} from '../instruments.js'
-import {midi,noteName} from '../score.js'
-const up=(text,by)=>text.replace(/[A-G][#b]?\d/g,n=>noteName(midi(n)+by))
+import {transpose} from '../score.js'
 const TUNE=`D5:3 .:1 D5:2 G5:5 .:1 A5:2 B5:2     | .:4 A5:3 .:1 G5:5 .:3
             E5:3 .:1 E5:2 A5:5 .:1 B5:2 C6:2     | .:4 B5:3 .:1 A5:5 .:3
             C6:3 .:1 B5:2 A5:2 G5:4 E5:2 G5:2    | Bb5:6 G5:2 E5:4 G5:4
@@ -52,7 +51,7 @@ export default {
   A:{
    chords:'G | D/F# G | Am | E/G# Am | C | C#dim7 | G/D E7 | Am7 D7',
    lead:TUNE+'A5:3 .:1 C6:2 B5:2 A5:4 F#5:4',
-   brass:up(TUNE,-12)+'A4:3 .:1 C5:2 B4:2 A4:4 F#4:4',
+   brass:transpose(TUNE,-12)+'A4:3 .:1 C5:2 B4:2 A4:4 F#4:4',
    bell:'rest | F#5:2 A5:2 .:12 | rest | G#5:2 B5:2 .:12 | rest *4',
    hey:'rest | .:4 c:3 .:1 c:3 .:5 | rest | .:4 c:3 .:1 c:3 .:5 | rest *4',
    stab:'rest *4 | .:4 c:2 .:6 c:2 .:2 | .:4 c:2 .:6 c:2 .:2 | .:4 c:2 .:2 .:4 c:2 .:2 *2',
@@ -81,8 +80,8 @@ export default {
   },
   A2:{
    chords:'A | E/G# A | Bm | F#/A# Bm | D | D#dim7 | A/E F#7 | Bm7 D7',
-   lead:up(TUNE,2)+'B5:3 .:1 D6:2 C#6:2 C6:4 A5:4',
-   brass:up(TUNE,-10)+'B4:3 .:1 D5:2 C#5:2 C5:4 A4:4',
+   lead:transpose(TUNE,2)+'B5:3 .:1 D6:2 C#6:2 C6:4 A5:4',
+   brass:transpose(TUNE,-10)+'B4:3 .:1 D5:2 C#5:2 C5:4 A4:4',
    second:`C#4:3 .:1 C#4:2 E4:5 .:1 E4:4     | .:4 G#4:3 .:1 A4:5 .:3
            D4:3 .:1 D4:2 F#4:5 .:1 F#4:4     | .:4 A#4:3 .:1 B4:5 .:3
            A4:3 .:1 F#4:4 A4:4 F#4:4         | A4:6 F#4:2 D#4:4 F#4:4

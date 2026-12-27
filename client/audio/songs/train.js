@@ -1,13 +1,12 @@
 // Express Pipeline: a fight on the roof of a night train. The wheels say da-DUM, da-DUM, and the tune is the signal before a crossing:
 // long, long, short, long. In the tunnel only the wheels are left, and behind it the moon is out and everything is a tone higher.
-import {drum,voice} from '../instruments.js'
+import {crush,drum,voice} from '../instruments.js'
 import {hz,SR} from '../synth.js'
 const PIPE={osc:[['tri',0,.6],['pulse',.06,.2,.5],['sine',12.05,.14]],amp:[.05,.3,.88,.16],cut:[900,2,2600,.05,1.5],q:.7,vib:[.004,6.2,.15]}
 // Four pipes as one chord. bend says how far off its note a pipe is, and when.
 const chord=(notes,seconds,bend)=>notes.map(n=>m=>voice(PIPE,bend.map(([t,by])=>[t,hz(n)*by]),seconds).forEach((x,i)=>{m.L[i]+=x*.3}))
 // A steam whistle needs a moment to reach its note, and some steam gets past it.
 const whistle=(notes,seconds)=>drum(seconds,...chord(notes,seconds-.18,[[0,.88],[.035,.94],[.08,.98],[.13,1]]),m=>m.air(0,seconds,2700,{v:.16,q:.6,a:.05,hold:.7}))
-const crush=(by,to)=>m=>{for(let i=0;i<m.L.length;i++)m.L[i]=Math.tanh(m.L[i]*by)*to}
 // Comes closer, goes by, and is gone.
 const pass=m=>{for(let i=0;i<m.L.length;i++){const t=i/SR;m.L[i]*=t<1.1?(t/1.1)**2.2:Math.exp((1.1-t)*3)}}
 export default {
