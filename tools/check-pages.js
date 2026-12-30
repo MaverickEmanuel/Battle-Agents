@@ -54,7 +54,7 @@ async function say(page, id) {
   await page.see('.say:not(.theirs)')
 }
 const turn = page => page.run(() => document.querySelector('#turn').textContent)
-const KEYS = {End: 35, Escape: 27}
+const KEYS = {End: 35, Home: 36, ArrowLeft: 37, ArrowRight: 39, Escape: 27}
 async function press(page, key) {
   for (const type of ['keyDown', 'keyUp']) await page.send('Input.dispatchKeyEvent', {type, key, code: key, windowsVirtualKeyCode: KEYS[key]})
 }
@@ -247,6 +247,11 @@ test('the music follows the pages and the fight, and the settings', async t => {
   await plays({}, 'silence after the button')
   await page.click('[data-do="flip:music"]')
   await plays({calm: [1]}, 'the same song again, as loud as before', 1)
+  await page.run(() => document.querySelector('#music').focus())
+  for (const key of ['Home', 'ArrowRight', 'ArrowLeft']) await press(page, key)
+  await plays({}, 'silence at the end of the slider')
+  await page.click('[data-do="flip:music"]')
+  await plays({calm: [1]}, 'loud enough to hear, although the slider went down in steps', 1)
   await page.click('[data-do="flip:effects"]')
   await open('?reload')
   assert.deepEqual(await levels(page), ['Music volume: 100%, on', 'Sound effects volume: Off, off'], 'after a reload')

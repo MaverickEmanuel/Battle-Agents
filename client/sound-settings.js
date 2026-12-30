@@ -6,9 +6,11 @@ import {store} from './store.js'
 import {write} from './ui.js'
 
 const $=s=>document.querySelector(s)
+// The arrow keys pass every level on their way to 0. Below this one, nobody would hear that it is on again.
+const AUDIBLE=20
 const DRAWINGS={music:['music','silence'],effects:['sound','mute']} // on, off
 export function createSoundSettings(){
- // Where a volume goes back to when it is switched on: the last level above 0 at which the player let go of the slider.
+ // Where a volume goes back to when it is switched on.
  const before={}
  for(const [name,level] of Object.entries(readVolumes(store.get))){
   setVolume(name,level)
@@ -35,11 +37,13 @@ export function createSoundSettings(){
   set,
   // The player has let go of a slider.
   settle(name){
-   before[name]=volumes[name]||before[name]
+   if(volumes[name]>=AUDIBLE)before[name]=volumes[name]
    if(name==='effects')effect('tap')
   },
   flip(name){
-   set(name,volumes[name]?0:before[name])
+   const level=volumes[name]
+   if(level)before[name]=level
+   set(name,level?0:before[name])
    // Not at once, as the volume takes a moment to come up.
    if(name==='effects')effect('tap',{delay:.04})
   }

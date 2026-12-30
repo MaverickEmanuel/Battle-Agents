@@ -508,7 +508,7 @@ dialog.addEventListener('change',e=>{
  $('[data-rival="'+place+'"]').focus()
 })
 document.addEventListener('keydown',e=>{
- if(!state||dialog.open||e.metaKey||e.ctrlKey||e.altKey||document.activeElement?.matches('input:not([type=range]),select,textarea'))return
+ if(!state||dialog.open||e.metaKey||e.ctrlKey||e.altKey||document.activeElement?.matches('input,select,textarea'))return
  const g=state.game,main=e.key==='Enter'&&!/^(A|BUTTON)$/.test(document.activeElement?.tagName)
  if(shown==='home'&&main){
   e.preventDefault()
