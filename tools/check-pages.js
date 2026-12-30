@@ -54,6 +54,19 @@ async function say(page, id) {
   await page.see('.say:not(.theirs)')
 }
 const turn = page => page.run(() => document.querySelector('#turn').textContent)
+const KEYS = {End: 35, Escape: 27}
+async function press(page, key) {
+  for (const type of ['keyDown', 'keyUp']) await page.send('Input.dispatchKeyEvent', {type, key, code: key, windowsVirtualKeyCode: KEYS[key]})
+}
+// What the Settings dialog says about each volume.
+async function levels(page) {
+  await page.click('#gear')
+  await page.see('dialog .slider')
+  return page.run(() => [...document.querySelectorAll('.sound-row')].map(row => {
+    const [button, slider] = row.querySelectorAll('button,input')
+    return `${slider.labels[0].textContent}: ${slider.ariaValueText}, ${button.ariaChecked === 'true' ? 'on' : 'off'}`
+  }))
+}
 
 test('every page opens at three sizes, without errors and without scrolling sideways', async t => {
   const {url} = await online(t, ONLINE), page = await player(t, url)
@@ -66,23 +79,11 @@ test('every page opens at three sizes, without errors and without scrolling side
       const wide = await page.run(() => document.documentElement.scrollWidth) - width
       assert.ok(wide <= 0, `${title} is ${wide} pixels too wide at ${width}`)
       assert.ok(await page.run(width => {
-        const {left, right, height} = document.querySelector('#music').getBoundingClientRect()
+        const {left, right, height} = document.querySelector('#gear').getBoundingClientRect()
         return left >= 0 && right <= width && height > 0
-      }, width), `${title} has no music button at ${width}`)
+      }, width), `${title} has no button for the settings at ${width}`)
     }
   }
-  const music = () => page.run(() => [document.querySelector('#music').ariaPressed, localStorage.getItem('agentLeagueBgm')])
-  assert.deepEqual(await music(), ['true', null], 'on, although nobody has chosen')
-  for (const on of ['false', 'true']) {
-    await page.click('#music')
-    assert.deepEqual(await music(), [on, on])
-  }
-  await page.run(() => {
-    localStorage.removeItem('agentLeagueBgm')
-    localStorage.setItem('mute', '1')
-  })
-  await page.goto(`${url}/?mute`)
-  await until(async () => (await music().catch(() => []))[0] === 'false', 'no music for someone who has switched the sounds off')
   assert.deepEqual(page.errors, [])
 })
 
@@ -177,46 +178,56 @@ test('two friends log in, meet by an invite and fight until one gives up', async
   assert(await ada.find('.result', 'Victory'), 'the result is still there')
 })
 
-// Keeps every song that starts in the page, and says how loud each of its layers comes out of the last volume control.
+// Says how loud each layer of every song in the page comes out, and the last of the other sounds.
 function listen() {
   const {connect} = AudioNode.prototype, {start, stop} = AudioBufferSourceNode.prototype, next = new WeakMap(), playing = new Set()
+  let last = null
   AudioNode.prototype.connect = function (to, ...rest) {
     next.set(this, to)
     return connect.call(this, to, ...rest)
   }
   AudioBufferSourceNode.prototype.start = function (...args) {
     if (this.loop) playing.add(this)
+    else last = this
     return start.apply(this, args)
   }
   AudioBufferSourceNode.prototype.stop = function (...args) {
     playing.delete(this)
     return stop.apply(this, args)
   }
+  const loudness = source => {
+    let loud = 1
+    for (let node = next.get(source); node.gain; node = next.get(node)) loud *= node.gain.value
+    return loud
+  }
   window.songs = () => {
     const found = {}
-    for (const source of playing) {
-      let loud = 1
-      for (let node = next.get(source); node.gain; node = next.get(node)) loud *= node.gain.value
-      const song = found[source.buffer.duration.toFixed(3)] ??= []
-      song.push(loud / document.querySelector('#volume').value * 100)
-    }
+    for (const source of playing) (found[source.buffer.duration.toFixed(3)] ??= []).push(loudness(source))
     return found
   }
+  window.effect = () => last && loudness(last)
 }
-test('the music follows the pages and the fight, and stops when it should', async t => {
+// The middle of a slider is as loud as the game was before it had two.
+const HALF = .203
+test('the music follows the pages and the fight, and the settings', async t => {
   // Told apart by their length. A song that is not expected here has no name.
   const names = new Map(await Promise.all(['title', 'calm', 'neon'].map(async id => [readSong((await SONGS[id].load()).default).seconds.toFixed(3), id])))
   const {url} = await online(t, ONLINE), page = await player(t, 'about:blank')
   await page.send('Page.addScriptToEvaluateOnNewDocument', {source: `(${listen})()`})
   await page.goto(url)
   // Every layer of every song that plays, as it should be once nothing fades any more.
-  const plays = async (expected, what) => {
+  const plays = async (expected, what, volume = HALF) => {
     let heard
     await until(async () => {
       heard = Object.fromEntries(Object.entries(await page.run(() => window.songs())).map(([length, layers]) => [names.get(length), layers]))
       return Object.keys(heard).join() === Object.keys(expected).join()
-        && Object.entries(expected).every(([id, layers]) => layers.length === heard[id].length && layers.every((loud, i) => Math.abs(loud - heard[id][i]) < .03))
+        && Object.entries(expected).every(([id, layers]) => layers.length === heard[id].length && layers.every((loud, i) => Math.abs(loud * volume - heard[id][i]) < .03 * volume))
     }, what).catch(e => { throw Error(`${e.message}. Heard: ${JSON.stringify(heard)}`) })
+  }
+  const effect = () => page.run(() => window.effect())
+  const open = async query => {
+    await page.goto(`${url}/${query}#leagues`)
+    await until(() => page.run(query => location.search === query && !document.querySelector('#loading'), query).catch(() => false), 'the page opens again')
   }
   const hide = hidden => page.run(hidden => {
     Object.defineProperty(document, 'hidden', {value: hidden, configurable: true})
@@ -227,10 +238,31 @@ test('the music follows the pages and the fight, and stops when it should', asyn
   await plays({}, 'silence before the first press')
   await page.click('nav a[href="#leagues"]')
   await plays({calm: [1]}, 'the song of the quiet pages')
-  await page.click('#music')
+  assert.deepEqual(await levels(page), ['Music volume: 50%, on', 'Sound effects volume: 50%, on'], 'for someone new')
+  // The dialog opens with the keyboard on the first slider.
+  await press(page, 'End')
+  await plays({calm: [1]}, 'the same song at full volume', 1)
+  await page.click('[data-do="flip:music"]')
+  assert.equal((await effect()).toFixed(2), '0.20', 'the other sounds have a volume of their own')
   await plays({}, 'silence after the button')
-  await page.click('#music')
-  await plays({calm: [1]}, 'the same song again')
+  await page.click('[data-do="flip:music"]')
+  await plays({calm: [1]}, 'the same song again, as loud as before', 1)
+  await page.click('[data-do="flip:effects"]')
+  await open('?reload')
+  assert.deepEqual(await levels(page), ['Music volume: 100%, on', 'Sound effects volume: Off, off'], 'after a reload')
+  // What the game saved before it had settings: the music of that time off, and the other sounds off.
+  await page.run(() => {
+    localStorage.clear()
+    localStorage.setItem('agentLeagueBgm', 'false')
+    localStorage.setItem('mute', '1')
+  })
+  await open('?old')
+  assert.deepEqual(await levels(page), ['Music volume: 50%, on', 'Sound effects volume: Off, off'], 'for someone from before')
+  await plays({calm: [1]}, 'music for someone from before')
+  assert.equal(await effect(), null, 'and no other sound')
+  await page.click('[data-do="flip:effects"]')
+  await until(async () => (await effect())?.toFixed(2) === '0.20', 'a sound, now that they are on')
+  await press(page, 'Escape')
   await hide(true)
   await plays({}, 'silence in a hidden tab')
   await hide(false)
@@ -244,11 +276,7 @@ test('the music follows the pages and the fight, and stops when it should', asyn
   await page.click('.suggested')
   await plays({neon: [1, 1, 1]}, 'the attack')
   await plays({neon: [1, .4, 0]}, 'calm again after the attack')
-  // As for somebody who has never pressed the music button.
-  await page.run(() => localStorage.removeItem('agentLeagueBgm'))
-  await page.click('[data-do=sound]')
-  await page.goto(url + '/?again#leagues')
-  await until(() => page.run(() => location.search && document.querySelector('#music').ariaPressed === 'true').catch(() => false), 'without the other sounds, the music is still on')
+  assert.deepEqual(await page.run(() => [...document.querySelectorAll('#arena-opts :is(button,input)')].map(e => e.dataset.do)), ['rules'], 'no controls for sound under a fight')
   assert.deepEqual(page.errors, [])
 })
 

@@ -1,5 +1,5 @@
-// Plays every sound in the game through one volume control. The sounds themselves are drawn in code by
-// element-audio.js (attacks), effects.js (everything else) and music.js (songs). player.js says which song plays.
+// Plays every sound in the game, and is the only file that talks to the browser's sound. The sounds themselves are drawn in
+// code by element-audio.js (attacks), effects.js (everything else) and music.js (songs). player.js says which song plays.
 import {TYPES} from '../../shared/agents.js'
 import {KINDS,renderElement} from './element-audio.js'
 import {EFFECTS,renderEffect} from './effects.js'
@@ -7,27 +7,18 @@ import {drawInPieces,MIX} from './music.js'
 import {createPlayer} from './player.js'
 import {SONGS} from './songs/index.js'
 import {SR} from './synth.js'
+import {DEFAULT,gainOf} from './volume.js'
 
-let context,output,musicBus,volume=.2,tuneEnds=0
+// Both levels, from 0 (off) to 100. Only setVolume() changes them.
+export const volumes={music:DEFAULT,effects:DEFAULT}
+// outputs: the last thing each kind of sound goes through. musicBus: turned down while a tune plays. player: only in the game.
+let context,outputs,musicBus,player,tuneEnds=0
 const live=new Set(),buffers=new Map()
-export function bindVolume(){
- const slider=document.getElementById('volume'),level=document.getElementById('level')
- const key='agentLeagueVolume'
- try{
-  const saved=localStorage.getItem(key)
-  if(saved!==null&&/^([0-9]{1,2}|100)$/.test(saved))slider.value=saved
- }catch{/* storage or audio unavailable: ignore */}
- function update(){
-  volume=Number(slider.value)/100
-  level.textContent=slider.value+'%'
-  slider.setAttribute('aria-valuetext',level.textContent)
-  if(output)output.gain.setTargetAtTime(volume,context.currentTime,.009)
- }
- update()
- slider.addEventListener('input',()=>{
-  update()
-  try{localStorage.setItem(key,slider.value)}catch{/* storage or audio unavailable: ignore */}
- })
+export function setVolume(name,level){
+ volumes[name]=level
+ outputs?.[name].gain.setTargetAtTime(gainOf(level),context.currentTime,.009)
+ if(name==='music'&&player)wake()
+ if(name==='effects'&&!level)quiet()
 }
 export function quiet(){
  for(const source of live)source.stop()
@@ -41,11 +32,14 @@ export function quiet(){
 function open(){
  if(!context){
   context=new (window.AudioContext||window.webkitAudioContext)()
-  output=context.createGain()
-  output.gain.value=volume
-  output.connect(context.destination)
+  outputs=Object.fromEntries(Object.entries(volumes).map(([name,level])=>{
+   const output=context.createGain()
+   output.gain.value=gainOf(level)
+   output.connect(context.destination)
+   return [name,output]
+  }))
   musicBus=context.createGain()
-  musicBus.connect(output)
+  musicBus.connect(outputs.music)
   warmUp()
  }
  // Asleep, or interrupted by a phone call.
@@ -68,7 +62,8 @@ async function warmUp(){
 // Browsers stay silent until the first click or key press. Sounds from before then would all burst out at once.
 const allowed=()=>navigator.userActivation?.hasBeenActive!==false
 function start(key,make,{gain=1,delay=0,rate=1,tune=false}={}){
- if(!allowed())return
+ // A tune that nobody hears would still turn the music down.
+ if(!volumes.effects||!allowed())return
  try{
   open()
   let b=buffers.get(key)
@@ -76,7 +71,7 @@ function start(key,make,{gain=1,delay=0,rate=1,tune=false}={}){
   const s=context.createBufferSource(),g=context.createGain(),now=context.currentTime
   const at=tune?Math.max(now+delay,tuneEnds):now+delay
   s.buffer=b;s.playbackRate.value=rate;g.gain.value=gain
-  s.connect(g);g.connect(output)
+  s.connect(g);g.connect(outputs.effects)
   live.add(s);s.onended=()=>live.delete(s)
   s.start(at)
   if(tune){
@@ -140,31 +135,17 @@ export function sing({seconds,parts},{from=0,mood}){
   }
  }catch{return null/* audio unavailable: the game goes on in silence */}
 }
-// The music of the game. It starts at the player's first press. unless: off for those who have never chosen.
-export function createMusic({unless=false}={}){
- const key='agentLeagueBgm',player=createPlayer({draw:record,play:sing,gone:FADE*6000})
- let on=!unless
- try{on=(localStorage.getItem(key)??String(on))!=='false'}catch{/* storage unavailable */}
- const keep=()=>{try{localStorage.setItem(key,String(on))}catch{/* storage unavailable: ignore */}}
- const listen=()=>player.set({heard:!!context&&!document.hidden})
- function wake(){
-  if(!on||!allowed())return
-  try{open();listen()}catch{/* audio unavailable: ignore */}
- }
- // On the window, so a press on the music button has done its work before.
+// A slider can wake the music too: on a phone, no click follows a drag.
+function wake(){
+ if(volumes.music&&!document.hidden&&allowed())try{open()}catch{/* audio unavailable: ignore */}
+ player.set({on:volumes.music>0,heard:!!context&&!document.hidden})
+}
+// The music of the game. It starts at the player's first press.
+export function createMusic(){
+ player=createPlayer({draw:record,play:sing,gone:FADE*6000})
+ player.set({on:volumes.music>0})
  for(const press of ['click','keydown'])addEventListener(press,wake)
- document.addEventListener('visibilitychange',()=>document.hidden?listen():wake())
- player.set({on})
- return {
-  get on(){return on},
-  // The answer of songFor() in soundtrack.js.
-  play:player.set,
-  toggle(){
-   on=!on
-   keep()
-   player.set({on})
-  },
-  // What it is now is the player's own choice from here on.
-  keep
- }
+ document.addEventListener('visibilitychange',wake)
+ // play: takes the answer of songFor() in soundtrack.js.
+ return {play:player.set}
 }

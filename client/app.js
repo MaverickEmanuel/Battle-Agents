@@ -1,5 +1,5 @@
 import {createPractice,SAVED} from './practice.js'
-import {bindVolume,createMusic,cue,effect,quiet} from './audio/cues.js'
+import {createMusic,cue,effect} from './audio/cues.js'
 import {attackSounds} from './audio/attack-sounds.js'
 import {songFor} from './audio/soundtrack.js'
 import './art/minis.js'
@@ -16,10 +16,9 @@ import {createLanding} from './landing.js'
 import {createLeaderboardPage} from './leaderboard-page.js'
 import {createLeaguesPage} from './leagues-page.js'
 import {createProgressPage} from './progress-page.js'
-import {accountDialog,badgeNews,disconnectDialog,friendDialog,giveUpDialog,inviteDialog,loginClosedDialog,loginEndedDialog,loginFailedDialog,newAgentsDialog,practiceDialog,roomGoneDialog,roomList,rulesDialog,shareDialog} from './dialogs.js'
+import {accountDialog,badgeNews,disconnectDialog,friendDialog,giveUpDialog,inviteDialog,loginClosedDialog,loginEndedDialog,loginFailedDialog,newAgentsDialog,practiceDialog,roomGoneDialog,roomList,rulesDialog,settingsDialog,shareDialog} from './dialogs.js'
 import {copy,dialog,modal,onClose,placeOf,refocus,toast} from './overlay.js'
-import {countDown,markPage,renderHeader,showMusic} from './header.js'
-import {icon} from './icons.js'
+import {countDown,markPage,renderHeader} from './header.js'
 import {createNews} from './news.js'
 import {isPlayer,tabTitle,WORDS} from './words.js'
 import {createArena} from './art/arena.js'
@@ -28,6 +27,7 @@ import {createStage} from './art/stage.js'
 import {createVfx} from './fx/vfx.js'
 import {clockOf,createFight} from './fight.js'
 import {gaveUp} from './result.js'
+import {createSoundSettings} from './sound-settings.js'
 import {store,tabStore} from './store.js'
 import {write} from './ui.js'
 import {post,stream} from './api.js'
@@ -38,18 +38,14 @@ import {createEmotes} from './emotes.js'
 
 const practiceMode=typeof OFFLINE_BUILD!=='undefined'&&OFFLINE_BUILD
 const $=s=>document.querySelector(s),scene=$('#arena-view .scene'),field=$('#arena-view canvas')
-// Whoever has switched the other sounds off wants no music either, until they say so.
-const music=createMusic({unless:store.get('mute')==='1'})
-bindVolume()
-showMusic(music.on)
+const volume=createSoundSettings(),music=createMusic()
 hangBackdrop()
-let state,sound=store.get('mute')!=='1',lost=false,say=null
-function play(...args){if(sound)effect(...args)}
-const sounds=(ev,answerType)=>attackSounds(ev,answerType,{effect:play,cue(...args){if(sound)cue(...args)}})
+let state,lost=false,say=null
+const sounds=(ev,answerType)=>attackSounds(ev,answerType,{cue,effect})
 drawArena(field)
 const vfx=createVfx(scene),arena=createArena(scene,field,{rows:92}),goTo=createStage(scene,{onPlace:on=>vfx.inValley(!on)})
-const fight=createFight($('#arena-view'),{arena,vfx,play,sounds}),tutorial=createTutorial(),news=createNews()
-const emotes=createEmotes($('#arena-view'),{arena,play,send:emote=>post({act:'emote',emote,code:state.game.code}).catch(()=>{/* only the other player misses something */})})
+const fight=createFight($('#arena-view'),{arena,vfx,play:effect,sounds}),tutorial=createTutorial(),news=createNews()
+const emotes=createEmotes($('#arena-view'),{arena,play:effect,send:emote=>post({act:'emote',emote,code:state.game.code}).catch(()=>{/* only the other player misses something */})})
 const lobby=createArenaPage($('#arena-view'),{arena,vfx,fight,goTo})
 const landing=createLanding($('#home')),dex=createAgentsPage($('#agents-view'),{team:()=>lobby.team,sounds})
 const leagues=createLeaguesPage($('#leagues-view'),{ask:post}),leaderboard=createLeaderboardPage($('#leaderboard-view'),{ask:post}),progress=createProgressPage($('#progress-view')),connect=createConnectPage($('#connect-view'),{copy,toast}),guide=createGuidePage($('#guide-view'),{sounds})
@@ -89,7 +85,6 @@ function render(){
  markFight()
  nameTab()
  playMusic()
- $('#sound').innerHTML=icon('sound')+'Sound '+(sound?'on':'off')
  pages.arena.render(state)
  if(shown&&shown!=='arena')pages[shown].render(state)
  tellTime()
@@ -114,11 +109,11 @@ function showNext(){
  if(dialog.open)return
  const agents=news.take('agent')
  if(agents.length){
-  play('unlock');vfx.playUnlock()
+  effect('unlock');vfx.playUnlock()
   return modal(...newAgentsDialog(agents))
  }
  const badges=news.take('badge')
- if(badges.length){play('badge');toast(badgeNews(badges),{ms:5000,wait:true})}
+ if(badges.length){effect('badge');toast(badgeNews(badges),{ms:5000,wait:true})}
 }
 function route(){
  const [name,id]=location.hash.slice(1).split('/'),view=Object.hasOwn(pages,name)?name:'home',same=view===shown,place=same&&placeOf(document.activeElement)
@@ -153,10 +148,10 @@ function turnSounds(g,old){
  if(!g||g.p.length!==2)return
  const same=old?.code===g.code
  if(!same||old.p.length!==2){
-  if(same)play('joined')
-  return play('start',{delay:.2})
+  if(same)effect('joined')
+  return effect('start',{delay:.2})
  }
- if(!g.solo&&g.round!==old.round)play('turn')
+ if(!g.solo&&g.round!==old.round)effect('turn')
 }
 
 let inPage=practiceMode?createPractice({everyone:true,storage:tabStore}):null,closed=false
@@ -290,7 +285,7 @@ async function show(v,act){
    played=true
   }
   if(g&&g.winner!=null&&old?.winner==null){
-   play(['win','lose','draw'][g.winner])
+   effect(['win','lose','draw'][g.winner])
    setTimeout(()=>vfx.playVictory(g.winner),80)
   }
   if(state&&g?.winner==null)turnSounds(g,old)
@@ -319,7 +314,7 @@ async function show(v,act){
   if(act==='state'&&old?.looking!=null&&!g)toast('Your search has ended. Press Ranked fight to search again.',{ms:6000})
   // The fight began before the game heard that this player wanted to go. Now leaving has a price, so it asks.
   if(act==='leave'&&fighting(g))actions.askgiveup()
-  if(act==='upgrade'){upgradedAt=Date.now();play('unlock');dex.celebrate()}
+  if(act==='upgrade'){upgradedAt=Date.now();effect('unlock');dex.celebrate()}
   if(act==='newkey'){go('connect');toast('Done. These lines have your new key.',{ms:5000})}
  }
  // Only what is done in a dialog closes one. The player may have opened another since.
@@ -329,7 +324,7 @@ function missed(open){toast(open?'Your pick didn’t arrive, so pick again.':'Yo
 function failed(e,act){
  // It is sent again, and what comes of that is said then.
  if(act==='pick'&&!e.refused)return
- if(!lost)play('error')
+ if(!lost)effect('error')
  if(act==='join'&&e.refused&&lobby.room)askRoom()
  if(act==='state'){
   if(lost&&!state)dispatchEvent(new Event('stuck'))
@@ -344,7 +339,7 @@ function complain(text){
  else toast(text)
 }
 // Something in the dialog that the game would refuse, so it isn't asked.
-function refuse(input,text){play('error');complain(text);input.focus()}
+function refuse(input,text){effect('error');complain(text);input.focus()}
 function free(){
  if(!live.sending)pressed?.removeAttribute('aria-busy')
  if(!state)return
@@ -393,8 +388,8 @@ function leave(){
 }
 const actions={
  login(){location.assign(loginUrl())},
- music(){music.toggle();showMusic(music.on)},
- sound(){sound=!sound;store.set('mute',sound?'0':'1');music.keep();quiet();render()},
+ settings(){modal(...settingsDialog());volume.show()},
+ flip(name){volume.flip(name)},
  view:(...at)=>go(at.join('/')),
  ok(){dialog.close()},
  // Past the header. The place is only there while the keyboard is on it, so a click elsewhere behaves as before.
@@ -494,7 +489,7 @@ document.addEventListener('click',e=>{
  if(!settled(emotesAt)&&!el.closest('#emotes'))return e.preventDefault()
  // In a small window the emotes open right over their button. A press with the keyboard has no detail.
  if(act==='emote'&&e.detail&&Date.now()-openedAt<250)return
- play(act==='leave'?'back':CONFIRMS.test(act)?'confirm':'tap')
+ effect(act==='leave'?'back':CONFIRMS.test(act)?'confirm':'tap')
  if(Object.hasOwn(actions,act))actions[act](...rest)
  if(idle&&live.sending){
   pressed=el;el.setAttribute('aria-busy','true')
@@ -503,8 +498,10 @@ document.addEventListener('click',e=>{
  refocus(place)
 })
 document.addEventListener('change',e=>refocus(placeOf(e.target)))
+dialog.addEventListener('input',e=>{const name=e.target.dataset.volume;if(name)volume.set(name,+e.target.value)})
 dialog.addEventListener('change',e=>{
- const place=e.target.dataset.rival
+ const {rival:place,volume:name}=e.target.dataset
+ if(name)return volume.settle(name)
  if(place==null)return
  lobby.setRival(+place,e.target.value)
  openPractice()
@@ -527,17 +524,17 @@ document.addEventListener('keydown',e=>{
  if(fighting(g)&&!occupied()&&!e.repeat){
   const m='qwe'.indexOf(e.key.toLowerCase()),n='123'.indexOf(e.key)
   if(!tutorial.allows(m>=0?'move:'+m:n>=0?'agentin:'+n:e.key==='Escape'?'keep':'change'))return
-  if(m>=0){if(fight.pick(m))play('confirm');send(m)}
-  else if(n>=0){if(fight.select(n)){play('confirm');redraw()}}
-  else if(e.key.toLowerCase()==='c'){if(fight.change()){play('tap');redraw()}}
-  else if(e.key==='Escape'&&fight.keep()){play('back');redraw()}
+  if(m>=0){if(fight.pick(m))effect('confirm');send(m)}
+  else if(n>=0){if(fight.select(n)){effect('confirm');redraw()}}
+  else if(e.key.toLowerCase()==='c'){if(fight.change()){effect('tap');redraw()}}
+  else if(e.key==='Escape'&&fight.keep()){effect('back');redraw()}
  }else if(main&&!fighting(g)){
   e.preventDefault()
   if(!e.repeat)[...document.querySelectorAll('#arena-view .gold:not(:disabled)')].find(b=>b.offsetParent)?.click()
  }
 })
-$('#close').onclick=()=>{play('back');dialog.close()}
-dialog.addEventListener('cancel',()=>play('back'))
+$('#close').onclick=()=>{effect('back');dialog.close()}
+dialog.addEventListener('cancel',()=>effect('back'))
 dialog.addEventListener('keydown',e=>{
  if(e.key!=='Enter'||!e.target.matches('input'))return
  // The dialog may be gone at once. This press must not also reach the button that gets the keyboard back.

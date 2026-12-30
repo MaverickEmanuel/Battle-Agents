@@ -1,5 +1,5 @@
 // The top of every page: the bee, the pages, and what the player has. On phones the pages are a bar at the bottom.
-import {coin,glyph,icon,shield} from './icons.js'
+import {coin,glyph,shield} from './icons.js'
 import {leagueOf} from '../shared/league.js'
 import {upgradable} from './goals.js'
 import {esc,mini,plural,short,write} from './ui.js'
@@ -8,6 +8,7 @@ import {isPlayer,pageName,PAGES} from './words.js'
 const $=s=>document.querySelector(s)
 $('header').insertAdjacentHTML('beforebegin','<button class="skip" data-do="skip">Skip to content</button>')
 $('nav').innerHTML=Object.entries(PAGES).map(([page,name])=>'<a href="#'+page+'">'+glyph(page)+'<span>'+name+'</span></a>').join('')
+$('#gear').innerHTML=glyph('gear')
 $('#help').innerHTML=glyph('guide')+'<span class="sr">How to play</span>'
 $('link[rel=icon]').href='data:image/svg+xml,'+encodeURIComponent($('.bee').outerHTML)
 
@@ -34,13 +35,6 @@ export function renderHeader({me,mode},loginUrl){
  write(user,mini(me.team[0])+'<span>'+esc(me.name)+'</span>')
  user.setAttribute('aria-label',me.name+', your account')
  write($('nav [href="#agents"] span'),'Agents'+(ready?'<i class="dot" title="You can upgrade an agent"><span class="sr"> (an upgrade is ready)</span></i>':''))
-}
-// The Arena has a second one, beside the other sounds.
-export function showMusic(on){
- $('#music').innerHTML=glyph(on?'music':'silence')
- $('#arena-music').innerHTML=icon('music')+'Music '+(on?'on':'off')
- $('#music').title='Turn the music '+(on?'off':'on')
- $('#music').setAttribute('aria-pressed',on)
 }
 // It is this player's turn, and they are on another page. seconds: left to pick, or null.
 export const countDown=seconds=>write($('nav [href="#arena"] span'),'Arena'+(seconds==null?'':'<i class="turn'+(seconds<=5?' short':'')+'"><span class="sr">. Your turn, seconds left: </span>'+seconds+'</i>'))

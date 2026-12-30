@@ -1,9 +1,10 @@
 // Entry point for the Sound Lab: every song with its layers, every effect and every element's attack.
-import {bindVolume,cue,effect,quiet,record,sing} from '../audio/cues.js'
+import {cue,effect,quiet,record,sing} from '../audio/cues.js'
 import {TYPES} from '../../shared/agents.js'
 import {EFFECTS} from '../audio/effects.js'
 import {readSong} from '../audio/score.js'
 import {SONGS} from '../audio/songs/index.js'
+import {bindVolume} from './volume.js'
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)]
 bindVolume()
 
