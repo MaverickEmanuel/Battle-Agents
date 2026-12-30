@@ -51,4 +51,7 @@ export function spriteScript() {
   return '<script>globalThis.SPRITE_DATA=' + JSON.stringify(data) + '</script>'
 }
 
+// For client/labs/volume.js.
+export const volumeSlider = '<label class=volume>Volume <input id=volume class=slider type=range min=0 max=100 value=50><span id=level></span></label>'
+
 export const stylesheetTag = '<link rel=stylesheet href="/style.css">'

@@ -1,15 +1,18 @@
 // What lies over the page: the dialog and the short messages. Also keeps the keyboard's place while the page is redrawn.
 const $=s=>document.querySelector(s),dialog=$('dialog')
 let timer,until=0,opener=null
-// A popover, so it also shows on top of an open dialog.
+// A popover, so it also shows on top of an open dialog. Older browsers, such as Safari 16, have none. There it is on the page
+// for as long as it says something.
 // wait: let the message that is on the screen finish first.
 export function toast(msg,{stay=false,ms=3200,wait=false}={}){
  if(wait&&until>Date.now())return setTimeout(toast,until-Date.now(),msg,{stay,ms,wait})
- const el=$('output'),hide=()=>{if(el.matches(':popover-open'))el.hidePopover()}
+ const el=$('output'),able='showPopover' in el,open=()=>able?el.matches(':popover-open'):!!el.textContent
+ const hide=()=>{if(open())able?el.hidePopover():el.textContent=''}
  clearTimeout(timer)
- if(stay&&el.matches(':popover-open')&&el.textContent===msg)return
+ if(stay&&open()&&el.textContent===msg)return
  hide()
- el.textContent=msg;el.showPopover()
+ el.textContent=msg
+ if(able)el.showPopover()
  until=stay?0:Date.now()+ms
  if(!stay)timer=setTimeout(hide,ms)
 }

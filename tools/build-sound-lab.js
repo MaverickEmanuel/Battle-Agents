@@ -1,7 +1,7 @@
 // Builds dist/sound-lab.html (plays every sound) and dist/battle-sounds.wav (all the effects in a row).
 import fs from 'node:fs'
 import path from 'node:path'
-import {bundle,dist,write} from './lib.js'
+import {bundle,dist,volumeSlider,write} from './lib.js'
 import {TYPES} from '../shared/agents.js'
 import {renderElement} from '../client/audio/element-audio.js'
 import {EFFECTS,renderEffect} from '../client/audio/effects.js'
@@ -21,7 +21,14 @@ fs.mkdirSync(dist,{recursive:true})
 fs.writeFileSync(path.join(dist,'battle-sounds.wav'),wav)
 const js=await bundle('client/labs/sound-lab.js')
 write('sound-lab.html',`<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><title>SwarmBrawl Sound Lab</title>
-<style>body{background:#20263f;color:ivory;font:bold 17px monospace;max-width:850px;margin:5vh auto;padding:20px}h1,h2{color:#ffda53}h2{margin:32px 0 12px}.pads{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}button{background:#fffbe8;color:#20263f;font:inherit;border:0;border-radius:7px;box-shadow:0 4px #999484;padding:16px;cursor:pointer}button:hover,button:focus,[aria-pressed=true]{background:#ffda53}button:active{transform:translateY(3px)}.volume{display:flex;align-items:center;gap:12px;margin:24px 0}#volume{width:min(55vw,340px);accent-color:#ffda53}</style>
-<h1>BATTLE AGENTS / SOUND LAB</h1><p>Start with your volume low.</p><label class="volume">Volume <input id="volume" type="range" min="0" max="100" value="20"><span id="level">20%</span></label><button data-stop>Stop</button>
-<h2>Effects</h2><div class=pads id=effects></div><h2>Element attacks</h2><p><label>Play as <select id=kind><option value=quick>Quick attack<option value=power selected>Power move<option value=repeat>Later shots of a volley</select></label></p><div class=pads id=elements></div><h2>Music</h2><div class=pads id=songs></div>
+<style>body{background:#20263f;color:ivory;font:bold 17px monospace;max-width:980px;margin:5vh auto;padding:20px}h1,h2{color:#ffda53}h2{margin:40px 0 12px}h3{margin:0;font-size:22px}
+.pads,.songs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}.songs{grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:22px}
+button{background:#fffbe8;color:#20263f;font:inherit;border:3px solid #0d1122;box-shadow:4px 4px #0d1122;padding:13px;cursor:pointer}button:hover,button:focus-visible,[aria-pressed=true]{background:#ffda53}button:active{transform:translate(3px,3px);box-shadow:1px 1px #0d1122}
+.song{background:#2d3558;border:3px solid #0d1122;box-shadow:7px 7px #0d1122;padding:18px;display:flex;flex-direction:column;gap:12px}.song p{margin:0;flex:1}.song .facts{color:#b9c2ea;font-size:14px;flex:none}.song.on{background:#3a4470}.song.on [data-play]{background:#ffda53}
+.parts{display:flex;position:relative;border:3px solid #0d1122}.parts button{box-shadow:none;border:0;border-right:2px solid #0d1122;padding:9px 0;min-width:0;overflow:hidden;font-size:11px;letter-spacing:-.6px}.parts button:last-of-type{border-right:0}.parts button:active{transform:none}.now{position:absolute;top:-6px;bottom:-6px;width:5px;margin-left:-2px;background:#ff5fa2;outline:2px solid #0d1122;display:none;pointer-events:none}.on .now{display:block}
+.mix{display:flex}.mix button{flex:1;font-size:13px;padding:10px 4px;margin-left:-3px;box-shadow:none}.mix button:first-child{margin-left:0}.mix button:active{transform:none}
+.hint{color:#b9c2ea;font-size:15px;line-height:1.5}.volume{display:flex;align-items:center;gap:12px;margin:24px 0}#volume{width:min(55vw,340px);accent-color:#ffda53}select{font:inherit}</style>
+<h1>SWARMBRAWL / SOUND LAB</h1><p>Start with your volume low.</p>${volumeSlider}<button data-stop>Stop everything</button>
+<h2>Songs</h2><p class=hint>Press a part of a song to go there. In a fight the music follows what happens: switch between the three while it plays. Every sound further down can be played over a song.</p><div class=songs id=songs></div>
+<h2>Element attacks</h2><p><label>Play as <select id=kind><option value=quick>Quick attack<option value=power selected>Power move<option value=repeat>Later shots of a volley</select></label></p><div class=pads id=elements></div><h2>Effects</h2><div class=pads id=effects></div>
 <script>${js}</script>`)

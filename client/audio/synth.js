@@ -3,16 +3,16 @@ export const SR=24000
 const SEMI={C:0,D:2,E:4,F:5,G:7,A:9,B:11}
 export const hz=n=>{const m=/^([A-G])([#b]?)(\d)$/.exec(n);return 440*2**((SEMI[m[1]]+(m[2]==='#')-(m[2]==='b')+12*(+m[3]+1)-69)/12)}
 const F=x=>typeof x==='string'?hz(x):x
-export function mixer(seconds,{loop=false}={}){
+export function mixer(seconds){
  const n=Math.round(seconds*SR),L=new Float32Array(n),R=new Float32Array(n)
  let seed=90210
  const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/2147483648)-1
- // Runs fn for each sample of a note and writes it with panning. Looped music wraps its tails round.
+ // Runs fn for each sample of a note and writes it with panning.
  function put(t,d,pan,fn){
   const s=Math.round(t*SR),len=Math.round(d*SR),l=Math.sqrt((1-pan)/2)*1.414,r=Math.sqrt((1+pan)/2)*1.414
   for(let j=0;j<len;j++){
-   let i=s+j
-   if(i>=n){if(!loop)break;i%=n}
+   const i=s+j
+   if(i>=n)break
    const v=fn(j/len,j/SR,j)
    if(i>=0){L[i]+=v*l;R[i]+=v*r}
   }
@@ -75,8 +75,8 @@ export function mixer(seconds,{loop=false}={}){
    let top=0
    const w=Math.round(SR*.06)
    for(let i=0;i<n;i+=w){let e=0;for(let j=i;j<i+w&&j<n;j++)e+=(L[j]**2+R[j]**2)/2;top=Math.max(top,Math.sqrt(e/w))}
-   const g=level/(top||1),fade=loop?0:Math.round(SR*.012)
-   for(const c of [L,R])for(let i=0;i<n;i++){const x=c[i]*g;c[i]=.5*Math.tanh(x*2)*(fade?Math.min(1,(n-1-i)/fade):1)}
+   const g=level/(top||1),fade=Math.round(SR*.012)
+   for(const c of [L,R])for(let i=0;i<n;i++){const x=c[i]*g;c[i]=.5*Math.tanh(x*2)*Math.min(1,(n-1-i)/fade)}
    return [L,R]
   }
  }

@@ -8,6 +8,7 @@ import {isPlayer,pageName,PAGES} from './words.js'
 const $=s=>document.querySelector(s)
 $('header').insertAdjacentHTML('beforebegin','<button class="skip" data-do="skip">Skip to content</button>')
 $('nav').innerHTML=Object.entries(PAGES).map(([page,name])=>'<a href="#'+page+'">'+glyph(page)+'<span>'+name+'</span></a>').join('')
+$('#gear').innerHTML=glyph('gear')
 $('#help').innerHTML=glyph('guide')+'<span class="sr">How to play</span>'
 $('link[rel=icon]').href='data:image/svg+xml,'+encodeURIComponent($('.bee').outerHTML)
 

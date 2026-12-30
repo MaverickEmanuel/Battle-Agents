@@ -1,31 +1,24 @@
-// Plays every sound in the game through one volume control. The sounds themselves are drawn in code by
-// element-audio.js (attacks), effects.js (everything else) and music.js.
+// Plays every sound in the game, and is the only file that talks to the browser's sound. The sounds themselves are drawn in
+// code by element-audio.js (attacks), effects.js (everything else) and music.js (songs). player.js says which song plays.
 import {TYPES} from '../../shared/agents.js'
 import {KINDS,renderElement} from './element-audio.js'
 import {EFFECTS,renderEffect} from './effects.js'
-import {renderSong} from './music.js'
+import {drawInPieces,MIX} from './music.js'
+import {createPlayer} from './player.js'
+import {SONGS} from './songs/index.js'
 import {SR} from './synth.js'
+import {DEFAULT,gainOf} from './volume.js'
 
-let context,output,musicBus,volume=.2,tuneEnds=0
+// Both levels, from 0 (off) to 100. Only setVolume() changes them.
+export const volumes={music:DEFAULT,effects:DEFAULT}
+// outputs: the last thing each kind of sound goes through. musicBus: turned down while a tune plays. player: only in the game.
+let context,outputs,musicBus,player,tuneEnds=0
 const live=new Set(),buffers=new Map()
-export function bindVolume(){
- const slider=document.getElementById('volume'),level=document.getElementById('level')
- const key='agentLeagueVolume'
- try{
-  const saved=localStorage.getItem(key)
-  if(saved!==null&&/^([0-9]{1,2}|100)$/.test(saved))slider.value=saved
- }catch{/* storage or audio unavailable: ignore */}
- function update(){
-  volume=Number(slider.value)/100
-  level.textContent=slider.value+'%'
-  slider.setAttribute('aria-valuetext',level.textContent)
-  if(output)output.gain.setTargetAtTime(volume,context.currentTime,.009)
- }
- update()
- slider.addEventListener('input',()=>{
-  update()
-  try{localStorage.setItem(key,slider.value)}catch{/* storage or audio unavailable: ignore */}
- })
+export function setVolume(name,level){
+ volumes[name]=level
+ outputs?.[name].gain.setTargetAtTime(gainOf(level),context.currentTime,.009)
+ if(name==='music'&&player)wake()
+ if(name==='effects'&&!level)quiet()
 }
 export function quiet(){
  for(const source of live)source.stop()
@@ -39,14 +32,18 @@ export function quiet(){
 function open(){
  if(!context){
   context=new (window.AudioContext||window.webkitAudioContext)()
-  output=context.createGain()
-  output.gain.value=volume
-  output.connect(context.destination)
+  outputs=Object.fromEntries(Object.entries(volumes).map(([name,level])=>{
+   const output=context.createGain()
+   output.gain.value=gainOf(level)
+   output.connect(context.destination)
+   return [name,output]
+  }))
   musicBus=context.createGain()
-  musicBus.connect(output)
+  musicBus.connect(outputs.music)
   warmUp()
  }
- if(context.state==='suspended')context.resume().catch(()=>{})
+ // Asleep, or interrupted by a phone call.
+ if(context.state!=='running')context.resume().catch(()=>{})
 }
 function bufferOf([l,r]){
  const b=context.createBuffer(2,l.length,SR)
@@ -65,7 +62,8 @@ async function warmUp(){
 // Browsers stay silent until the first click or key press. Sounds from before then would all burst out at once.
 const allowed=()=>navigator.userActivation?.hasBeenActive!==false
 function start(key,make,{gain=1,delay=0,rate=1,tune=false}={}){
- if(!allowed())return
+ // A tune that nobody hears would still turn the music down.
+ if(!volumes.effects||!allowed())return
  try{
   open()
   let b=buffers.get(key)
@@ -73,7 +71,7 @@ function start(key,make,{gain=1,delay=0,rate=1,tune=false}={}){
   const s=context.createBufferSource(),g=context.createGain(),now=context.currentTime
   const at=tune?Math.max(now+delay,tuneEnds):now+delay
   s.buffer=b;s.playbackRate.value=rate;g.gain.value=gain
-  s.connect(g);g.connect(output)
+  s.connect(g);g.connect(outputs.effects)
   live.add(s);s.onended=()=>live.delete(s)
   s.start(at)
   if(tune){
@@ -90,51 +88,64 @@ export const cue=(type,kind='quick')=>start(type+kind,()=>renderElement(type,kin
 // Any other sound, by its name in EFFECTS. delay is in seconds. rate: more than 1 is higher and faster.
 export const effect=(id,options)=>start(id,()=>renderEffect(id),{...options,tune:EFFECTS[id].tune})
 
-export function createMusic(){
- const key='agentLeagueBgm'
- let on=false,song='lobby',playing=null,source=null
- try{on=localStorage.getItem(key)==='true'}catch{/* storage or audio unavailable: ignore */}
- const songs=new Map()
- // Draws one bar at a time, so a duel doesn't freeze while its music is being made.
- function load(id){
-  if(!songs.has(id))songs.set(id,(async()=>{
-   const work=renderSong(id)
-   let step
-   while(!(step=work.next()).done)await new Promise(r=>setTimeout(r))
-   return bufferOf(step.value)
-  })())
-  return songs.get(id)
- }
- function stop(){
-  source?.stop()
-  source=playing=null
- }
- async function play(){
-  if(!on||playing===song)return
-  stop()
-  const mine=playing=song
-  try{
-   open()
-   const buffer=await load(mine)
-   if(!on||playing!==mine||source)return
-   source=context.createBufferSource()
-   source.buffer=buffer;source.loop=true
-   source.connect(musicBus)
-   source.start()
-   load(mine==='lobby'?'battle':'lobby').catch(()=>{})
-  }catch{playing=null}
- }
- return {
-  get on(){return on},
-  start(){play()},
-  toggle(){
-   on=!on
-   try{localStorage.setItem(key,String(on))}catch{/* storage or audio unavailable: ignore */}
-   if(on)play();else stop()
-  },
-  setBattle(battle){
-   song=battle?'battle':'lobby'
-   if(playing)play()
+// How fast songs rise and fade, and how fast a layer comes up for an attack and goes back down after it. All are the time
+// for two thirds of the way, in seconds.
+const FADE=.35,UP=.2,DOWN=.6
+function glide({gain},to,time){
+ gain.cancelScheduledValues(context.currentTime)
+ gain.setTargetAtTime(to,context.currentTime,time)
+}
+// Draws a song into the memory the browser plays from. An offline context gives that out, also before the first press.
+let memory
+export async function record(id,wanted=()=>true){
+ const {default:song}=await SONGS[id].load(),buffers=[]
+ memory??=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,SR)
+ const {seconds,layers}=await drawInPieces(song,(channels,length)=>{
+  const b=memory.createBuffer(channels,length,SR)
+  buffers.push(b)
+  return Array.from({length:channels},(_,c)=>b.getChannelData(c))
+ },async()=>{
+  await new Promise(r=>setTimeout(r))
+  if(!wanted())throw Error('Nobody wants this song any more')
+ })
+ return {seconds,parts:Object.keys(layers).map((layer,i)=>[layer,buffers[i]])}
+}
+// Plays a song from a second on, over and over. All layers start at the same moment, so they stay in time.
+export function sing({seconds,parts},{from=0,mood}){
+ try{
+  open()
+  const at=context.currentTime+.05,all=context.createGain()
+  all.gain.value=0;all.connect(musicBus)
+  const layers=parts.map(([layer,buffer])=>{
+   const s=context.createBufferSource(),g=context.createGain()
+   s.buffer=buffer;s.loop=true;g.gain.value=MIX[mood][layer]
+   s.connect(g);g.connect(all);s.start(at,from)
+   return {layer,s,g}
+  })
+  glide(all,1,FADE)
+  return {
+   place:()=>(from+Math.max(0,context.currentTime-at))%seconds,
+   mix(next){
+    if(next===mood)return
+    for(const {layer,g} of layers)glide(g,MIX[next][layer],MIX[next][layer]>MIX[mood][layer]?UP:DOWN)
+    mood=next
+   },
+   fade(up){glide(all,up?1:0,FADE)},
+   stop(){for(const {s} of layers)s.stop();all.disconnect()}
   }
- }
+ }catch{return null/* audio unavailable: the game goes on in silence */}
+}
+// A slider can wake the music too: on a phone, no click follows a drag.
+function wake(){
+ if(volumes.music&&!document.hidden&&allowed())try{open()}catch{/* audio unavailable: ignore */}
+ player.set({on:volumes.music>0,heard:!!context&&!document.hidden})
+}
+// The music of the game. It starts at the player's first press.
+export function createMusic(){
+ player=createPlayer({draw:record,play:sing,gone:FADE*6000})
+ player.set({on:volumes.music>0})
+ for(const press of ['click','keydown'])addEventListener(press,wake)
+ document.addEventListener('visibilitychange',wake)
+ // play: takes the answer of songFor() in soundtrack.js.
+ return {play:player.set}
 }

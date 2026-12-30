@@ -24,6 +24,8 @@ export const ready=a=>a.hp>0&&!a.compacting
 export const fillOf=(m,R=RULES)=>[R.quickFill,R.powerFill,R.shieldFill][m]
 export const powerOf=(level=1,R=RULES)=>1+R.growth*(level-1)
 export const hpOf=(level=1,R=RULES)=>Math.round(R.hp*powerOf(level,R))
+// Nearly out: a quarter of its HP, or less.
+export const isLow=a=>a.hp<=hpOf(a.level)*.25
 // What a move does when it lands.
 export const damageOf=(id,m,level=1,R=RULES)=>Math.round(agent(id).moves[m].d*[R.quickDamage,R.powerDamage,R.shieldDamage][m]*powerOf(level,R))
 export const smashOf=(id,level=1,R=RULES)=>Math.round(damageOf(id,QUICK,level,R)*R.smash)

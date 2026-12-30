@@ -5,7 +5,8 @@ import {createArena} from '../art/arena.js'
 import {draw} from '../art/field.js'
 import {mini} from '../art/minis.js'
 import {attackSounds} from '../audio/attack-sounds.js'
-import {bindVolume,cue,effect} from '../audio/cues.js'
+import {cue,effect} from '../audio/cues.js'
+import {bindVolume} from './volume.js'
 const $=s=>document.querySelector(s)
 let current='barista',move=1,running=false
 draw($('canvas'))

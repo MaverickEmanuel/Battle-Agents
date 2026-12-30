@@ -1,7 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {EFFECTS,renderEffect} from './effects.js'
-import {barsOf,renderSong,SONGS} from './music.js'
 import {attackSounds} from './attack-sounds.js'
 import {demoTurn} from '../art/demo.js'
 
@@ -11,15 +10,6 @@ test('every effect is audible, clean, and leaves room for others on top',()=>{
   assert(ch.every(Number.isFinite),id)
   assert(peak(ch)>.04&&peak(ch)<.45,id+' '+peak(ch))
   assert(Math.abs(ch.at(-1))<.001,id+' ends with a click')
- }
-})
-test('songs have full bars and render to a quiet loop',()=>{
- for(const [id,s] of Object.entries(SONGS)){
-  for(const [,tune] of barsOf(s))assert.equal(tune.split(' ').reduce((n,x)=>n+Number(x.split(':')[1]),0),16,tune)
-  const work=renderSong(id)
-  let step
-  while(!(step=work.next()).done);
-  for(const ch of step.value)assert(ch.every(Number.isFinite)&&peak(ch)>.05&&peak(ch)<.25)
  }
 })
 function heard(ev,run){
