@@ -2,10 +2,12 @@
 
 What changed in the game, newest day first. Add a line here when players or the owners will notice your change.
 
-## 27 December 2026
+## 29 December 2026
 
 - The game has a soundtrack of 20 songs. Every arena has its own, and so do the Boss, a win, a loss and the search for an opponent. It starts with your first click or key. In a fight it rises for the attacks, and it stays up when someone's last agent is nearly out.
-- The button with the note, at the top of every page, turns the music off and on. Your browser remembers it.
+- The gear at the top of every page opens **Settings**. Music and sound effects each have a switch and a slider there, and your browser remembers them. They used to share one volume.
+- The music is on for everyone until they turn it off in Settings. If you had chosen a volume, both start as loud as that. If you had turned the sound off, the sound effects stay off.
+- The bar under the fight no longer has switches for sound.
 - When you open another tab, the music stops. It goes on at the same place when you come back.
 
 ## 26 December 2026

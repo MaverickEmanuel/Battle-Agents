@@ -105,7 +105,7 @@ A fight has a `kind`. `server/fights.js` runs all three, and `settle()` in `shar
 | `client/live.js` | When to ask the server for news. It has no DOM and no network, so tests run it in Node |
 | `client/api.js` | The requests to `/api` and the event stream |
 | `client/words.js` | The text that differs between the ways to play |
-| `client/header.js` | The bar at the top: pages, trophies, coins and the player's name. Up to 900 pixels wide, the pages are a bar at the bottom, which a fight hides |
+| `client/header.js` | The bar at the top: pages, trophies, coins, the player's name and the button for Settings. Up to 900 pixels wide, the pages are a bar at the bottom, which a fight hides |
 | `client/landing.js` | The landing page |
 | `client/arena-page.js` | The Arena outside a fight: league, getting started, ways to fight, the team |
 | `client/fight.js` | The fight screen: team bars, choosing, the reveal and playing each round |
@@ -125,8 +125,9 @@ A fight has a `kind`. `server/fights.js` runs all three, and `settle()` in `shar
 | `client/dialogs.js` | What is in the dialogs |
 | `client/cards.js`, `road.js`, `stats.js`, `icons.js`, `ui.js` | Pieces that several pages share |
 | `client/audio/` | Every sound, drawn in code. [Songs](#songs) explains the music |
+| `client/sound-settings.js` | The volumes in the Settings dialog |
 | `client/keeper.js` | Saves the chosen team on the side, and again after a lost connection |
-| `client/store.js` | What this browser remembers, such as the team and the volume |
+| `client/store.js` | What this browser remembers, such as the team and the volumes |
 | `client/art/arenas.js` | The six valleys around your team: `field.js` in the colours of each league |
 | `client/art/stage.js`, `client/art/stages/` | Where a fight takes place. `stageOf()` picks one from the fight's code, `stage.js` shows it, and each stage has its own file |
 | `client/art/backdrop.js` | The honeycomb behind every page |
@@ -189,7 +190,9 @@ The songs are in `client/audio/songs/`, one file each, and `index.js` lists them
 
 **Changing songs.** `client/audio/player.js` keeps the old song going until the new one is drawn, and then fades from one to the other. It keeps two songs in memory at most, so before it draws a third one it drops the song that isn't playing. It stops drawing a song that nobody wants any more. A song that comes back goes on where it stopped, but a new fight starts its song from the top, unless that song is still playing. A song that can't be drawn gets another try once a different song is wanted, or the music is switched on again. It has no DOM and no sound, so tests run it in Node.
 
-**In the browser.** `client/audio/cues.js` draws a song into audio buffers with `record()` and plays it with `sing()`. All layers start at the same moment of the audio clock and loop by themselves, so they stay in time. Drawing starts before the first press, and the music starts with it, because browsers allow no sound before that. A hidden tab fades out and remembers the place. Without sound the game goes on: a song that can't be drawn leaves one warning in the console. Every press wakes a sound system that the browser has put to sleep. The music button writes `agentLeagueBgm` in `localStorage`. So does the switch for the other sounds, with what the music does at that moment. Until one of the two is pressed, the key is missing and the music is on.
+**In the browser.** `client/audio/cues.js` draws a song into audio buffers with `record()` and plays it with `sing()`. All layers start at the same moment of the audio clock and loop by themselves, so they stay in time. Drawing starts before the first press, and the music starts with it, because browsers allow no sound before that. A hidden tab fades out and remembers the place. Without sound the game goes on: a song that can't be drawn leaves one warning in the console. Every press wakes a sound system that the browser has put to sleep.
+
+**Volumes.** The music and the sound effects each have a level from 0 to 100, and 0 is off. Nothing else says whether it is on, so nothing can be on and silent. `client/audio/volume.js` turns a level into a gain, on a curve that suits ears, and reads what the browser has saved, also from before there were settings. `setVolume()` in `cues.js` applies a level. Each has a gain node of its own. The music has another one before that, which goes down while a tune plays. When the effects are off, none of them starts, because a silent tune would still turn the music down. `client/sound-settings.js` runs the rows in the Settings dialog, and saves a level under `music` or `effects` once the player changes it.
 
 `score.js` turns the text of a song into notes, `instruments.js` has the band, and `music.js` draws the notes. `drawSong()` is a generator that yields after about a millisecond of work. `drawInPieces()` does the same for a page. Both can draw into audio buffers that the page hands out, so that a song is never in memory twice.
 

@@ -60,7 +60,7 @@ Good to know:
 
 Every fight is in a random place. It looks different, but the rules are the same everywhere.
 
-**Music.** It plays from your first click on, and in a fight it rises with the attacks. The button with the note at the top of every page turns it off. The volume is in the Arena, next to the switch for the other sounds.
+**Music.** It plays from your first click on, and in a fight it rises with the attacks. To turn it down or off, press the gear at the top of any page. That opens **Settings**, with a switch and a slider for the music, and the same for the sound effects. Your browser remembers both.
 
 There are three kinds of fight:
 

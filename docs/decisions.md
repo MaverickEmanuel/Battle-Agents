@@ -4,13 +4,17 @@ Why the game works the way it does. Each entry says what was decided, the reason
 
 ## The game
 
-### Music plays everywhere, and it is on from the start (2026-12-26)
+### Music plays everywhere, and Settings turns it off (2026-12-29)
 
-Robert asked for a soundtrack for the game, everywhere but especially in fights. So every page has music, and in a fight it follows what happens: calmer while you choose, everything during the attacks. He heard the first three songs, liked the style, and asked for many more (2026-12-27). So every arena has a song in a style of its own, and six notes that all 20 songs share hold them together.
+Robert asked for a soundtrack for the game, everywhere but especially in fights (2026-12-26). So every page has music, and in a fight it follows what happens: calmer while you choose, everything during the attacks. He heard the first three songs, liked the style, and asked for many more (2026-12-27). So every arena has a song in a style of its own, and six notes that all 20 songs share hold them together.
 
-Robert didn't say whether it should be on for people who never chose. Claude decided that it is, and Robert can still change it. Someone who has to find a switch first would never hear it. Before this the music was off, and its button was only in the Arena. The price is that a page makes sound after the first click, which some people don't expect. So the button that turns it off is at the top of every page, and the browser remembers it. Whoever had switched the music on or off before keeps that.
+Robert decided on 2026-12-29 that the music is on by default, and that its controls belong in the settings, where most games have them. So a gear at the top of every page opens Settings, with a volume for the music and one for the sound effects. Turned down: a button for the music at the top of every page, and the switches and the volume in the bar under the fight. The price is that a page makes sound after the first click, and turning it off takes two presses.
 
-"Sound off" in the Arena still turns off only the other sounds. But someone who had pressed it before there was a soundtrack has asked for quiet. For them the music stays off until they press its button.
+The game starts from what a browser had saved before there were settings, but not from everything:
+
+- **The old music switch doesn't count.** It belonged to other, older music, which was off until someone turned it on. So "off" says nothing about these songs.
+- **The old sound switch counts for the sound effects only.** It was never about the music.
+- **The old volume counts for both,** because someone chose it. The sliders in Settings follow a curve that suits ears, so what used to be 20% is now 50%. It sounds the same.
 
 ### Players can send each other emotes, but only ours (2026-12-26)
 
